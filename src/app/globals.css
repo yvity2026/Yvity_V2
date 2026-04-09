@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
+@theme {
+  --font-cormorant: var(--font-cormorant), serif;
+  --font-nunito: var(--font-nunito), sans-serif;
+  --font-poppins: var(--font-poppins), sans-serif;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
-
