@@ -1,5 +1,5 @@
 import HowItWorks from "@/app/components/home/HowItWorks";
-import DiscoverAdvisors from "@/app/components/home/DiscoverAdvisors";
+import FindAdvisors from "@/app/components/home/FindAdvisors";
 import Testimonials from "@/app/components/home/Testimonials";
 import FAQ from "@/app/components/home/FAQ";
 import Footer from "./components/Footer";
