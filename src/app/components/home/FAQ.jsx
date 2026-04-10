@@ -1,103 +1,6 @@
-// 'use client';
-// import React, { useState } from 'react';
-
-// const faqs = [
-//   "How is YVITY Score calculated?",
-//   "What documents do i need to complete my profile?",
-//   "How do OTP verified testimonials work?",
-//   "How is YVITY Score calculated?",
-//   "What documents do i need to complete my profile?",
-//   "How do OTP verified testimonials work?",
-// ];
-
-// const FAQ = () => {
-//   const [openIndex, setOpenIndex] = useState(null);
-
-//   const toggleFaq = (index) => {
-//     setOpenIndex(openIndex === index ? null : index);
-//   };
-
-//   return (
-//     <section className="w-full bg-white py-16 md:py-24 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center">
-
-//       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-//         {/* Header */}
-//         <div className="mb-8">
-//           <p className="text-[#e28c33] text-sm font-bold tracking-[0.2em] uppercase mb-4">
-//             FAQ
-//           </p>
-//           <h2 className="text-4xl md:text-5xl font-serif text-[#162725] mb-4">
-//             Frequently Asked Questions
-//           </h2>
-//           <p className="text-gray-600 text-lg">
-//             Everything you need to know about YVITY.
-//           </p>
-//         </div>
-
-//         {/* Toggle */}
-//         <div className="inline-flex mb-12 ">
-//           <button className="bg-[#0a4d46] text-[#e28c33] hover:opacity-90 px-8 py-3 rounded-full text-sm font-semibold transition-all cursor-pointer">
-//             <span className="text-white">For</span> Advisors
-//           </button>
-//           <button className="text-gray-500 hover:bg-gray-50 px-8 py-3 rounded-full text-sm font-semibold transition-all cursor-pointer">
-//             For Customers
-//           </button>
-//         </div>
-
-//         {/* Accordion Container (Relative for localized background positioning) */}
-//         <div className="relative w-full mt-4">
-
-//           {/* Background Image Layer - Aligned exactly to the reference blue box */}
-//           <div
-//             className="absolute pointer-events-none z-0 left-1/2 -translate-x-1/2 top-0 w-[90%] max-w-[700px] h-[350px] md:h-[400px]"
-//             style={{
-//               backgroundImage: "url('/images/home/faq-bg-image.png')",
-//               backgroundPosition: "center top",
-//               backgroundSize: "contain",
-//               backgroundRepeat: "no-repeat"
-//             }}
-//           ></div>
-
-//           {/* Accordion List */}
-//           <div className="text-left w-full relative z-10">
-//             {faqs.map((faq, index) => (
-//               <div key={index} className="border-b border-gray-200">
-//                 <button
-//                   onClick={() => toggleFaq(index)}
-//                   className="w-full flex items-center justify-between py-5 text-left transition-colors hover:text-[#0a4d46] group cursor-pointer"
-//                 >
-//                   <span className="text-[16px] font-medium text-[#162725] group-hover:text-[#0a4d46]">{faq}</span>
-//                   <span className="ml-4 flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full border border-[#0a4d46] text-[#0a4d46] bg-white">
-//                      {openIndex === index ? (
-//                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-//                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-//                        </svg>
-//                      ) : (
-//                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-//                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-//                        </svg>
-//                      )}
-//                   </span>
-//                 </button>
-//                 {openIndex === index && (
-//                   <div className="pb-5 pr-10 text-gray-600 text-sm animate-fadeIn">
-//                     This is the placeholder answer for "{faq}". YVITY helps build trust and streamline processes.
-//                   </div>
-//                 )}
-//               </div>
-//             ))}
-//           </div>
-//         </div>
-
-//       </div>
-//     </section>
-//   );
-// };
-
-// export default FAQ;
 "use client";
-import React, { useState } from "react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const advisorFaqs = [
   {
@@ -201,72 +104,73 @@ const FAQ = () => {
   const currentFaqs = activeTab === "advisors" ? advisorFaqs : customerFaqs;
 
   return (
-    <section className="w-full bg-white py-16 md:py-14 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center">
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Header */}
+    <section
+      id="faq"
+      className="w-full bg-white py-16 p-3 md:py-14 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center"
+    >
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="mb-8">
-          <p
-            className="text-[#F59E0B]
-  text-center
-  font-poppins
-  text-[12px] sm:text-[13px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px]
-  font-semibold
-  leading-none
-  tracking-[1.4px] uppercase mb-4"
-          >
+          <p className="text-[#F59E0B] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px] font-semibold leading-none tracking-[1.4px] uppercase mb-4">
             FAQ
           </p>
 
-          <h2
-            className=" text-[#111827]
-  text-center
-  font-['Cormorant_Garamond']
-  text-[28px] sm:text-[36px] md:text-[42px] lg:text-[48px] xl:text-[52px] 2xl:text-[56px]
-  font-bold
-  leading-[35px] sm:leading-[42px] md:leading-[48px] lg:leading-[50px] xl:leading-[55px] 2xl:leading-[60px] mb-4"
-          >
+          <h2 className=" text-[#111827] text-center font-['Cormorant_Garamond'] text-[28px] sm:text-[36px] md:text-[42px] lg:text-[48px] xl:text-[52px] 2xl:text-[56px] font-bold leading-[35px] sm:leading-[42px] md:leading-[48px] lg:leading-[50px] xl:leading-[55px] 2xl:leading-[60px] mb-4">
             Frequently Asked Questions
           </h2>
 
-          <p
-            className=" text-[#374151]
-  text-center
-  font-nunito
-  text-[14px] sm:text-[15px] md:text-[16px] lg:text-[16px] xl:text-[17px] 2xl:text-[18px]
-  font-normal
-  leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px]"
-          >
+          <p className=" text-[#374151] text-center font-nunito text-[14px] sm:text-[15px] md:text-[16px] lg:text-[16px] xl:text-[17px] 2xl:text-[18px] font-normal leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px]">
             Everything you need to know about YVITY.
           </p>
         </div>
 
         {/* Toggle */}
-        <div className="inline-flex gap-6">
-          <button
-            onClick={() => handleTabSwitch("advisors")}
-            className={`px-14 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === "advisors"
-                ? "bg-[#0a4d46] text-[#e28c33]"
-                : "text-gray-500 border border-gray-300"
-            }`}
-          >
-            Advisors
-          </button>
-          <button
-            onClick={() => handleTabSwitch("customers")}
-            className={`px-8 py-3 rounded-full text-sm font-semibold transition-all cursor-pointer ${
-              activeTab === "customers"
-                ? "bg-[#0a4d46] text-[#e28c33]"
-                : "text-gray-500 border border-gray-300"
-            }`}
-          >
-            Customers
-          </button>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-col items-center"
+        >
+          <div className="p-2 sm:p-3 rounded-full inline-flex w-full sm:w-auto mb-3 relative z-20 font-poppins gap-3">
+            {/* Advisors */}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              type="button"
+              onClick={() => handleTabSwitch("advisors")}
+              className={`relative z-10 w-full sm:w-auto px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors duration-300
+        ${activeTab === "advisors" ? "bg-[#0A4A4A]" : "border border-gray-700"}`}
+            >
+              <span
+                className={`transition-colors duration-300 whitespace-nowrap ${
+                  activeTab === "advisors" ? "text-[#F59E0B]" : "text-gray-500"
+                }`}
+              >
+                For Advisors
+              </span>
+            </motion.button>
 
-        {/* Accordion Container (Relative for localized background positioning) */}
-        <div className="relative w-full mt-4">
-          {/* Background Image Layer - Aligned exactly to the reference blue box */}
+            {/* Customers */}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              type="button"
+              onClick={() => handleTabSwitch("customers")}
+              className={`relative z-10 w-full sm:w-auto px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors duration-300
+        ${activeTab === "customers" ? "bg-[#0A4A4A]" : "border border-gray-700"}`}
+            >
+              <span
+                className={`transition-colors duration-300 whitespace-nowrap ${
+                  activeTab === "customers" ? "text-[#F59E0B]" : "text-gray-500"
+                }`}
+              >
+                For Customers
+              </span>
+            </motion.button>
+          </div>
+        </motion.div>
+
+        <div className="relative w-full">
           <div
             className="absolute pointer-events-none z-0 left-1/2 -translate-x-1/2 top-0 w-[90%] max-w-[700px] h-[350px] md:h-[400px]"
             style={{
@@ -288,17 +192,11 @@ const FAQ = () => {
                   onClick={() => toggleFaq(index)}
                   className="w-full flex items-center justify-between py-5 text-left transition-colors hover:text-[#0a4d46] group cursor-pointer"
                 >
-                  <span
-                    className=" text-[#111827]
-  font-nunito
-  text-[14px] sm:text-[15px] md:text-[16px] lg:text-[16px] xl:text-[17px] 2xl:text-[18px]
-  font-semibold
-  leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px]"
-                  >
+                  <span className=" text-[#111827] font-nunito text-[14px] sm:text-[15px] md:text-[16px] lg:text-[16px] xl:text-[17px] 2xl:text-[18px] font-semibold leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px]">
                     {faq.question}
                   </span>
                   <span
-                    className={`ml-4 flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full ${
+                    className={`ml-4 flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full transition-colors duration-300 ${
                       openIndex === index
                         ? "bg-[#0a4d46] border-[#0a4d46]"
                         : "border border-[#0a4d46] bg-white"
@@ -335,17 +233,23 @@ const FAQ = () => {
                     )}
                   </span>
                 </button>
-                {openIndex === index && (
-                  <div
-                    className="pb-5 pr-10   text-[#374151]
-  font-nunito
-  text-[10px] sm:text-[11px] md:text-[12px] lg:text-[12px] xl:text-[13px] 2xl:text-[14px]
-  font-normal
-  leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px] animate-fadeIn"
-                  >
-                    {faq.answer}
-                  </div>
-                )}
+
+                <AnimatePresence initial={false}>
+                  {openIndex === index && (
+                    <motion.div
+                      key="content"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: "easeInOut" }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pb-2 pr-10 text-[#374151] font-nunito text-[10px] sm:text-[11px] md:text-[12px] lg:text-[12px] xl:text-[13px] 2xl:text-[14px] font-normal leading-[22px] sm:leading-[24px] md:leading-[26px] lg:leading-[26px] xl:leading-[28px] 2xl:leading-[30px]">
+                        {faq.answer}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ))}
           </div>
