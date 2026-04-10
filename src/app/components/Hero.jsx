@@ -41,20 +41,20 @@ const Hero = () => {
     },
   ];
   return (
-    <div className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-hidden">
+    <section id="home" className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-hidden pt-45.5">
       <div className="h-184 w-full md:w-300 mx-auto mt-28 grid sm:grid-cols-1 md:grid-cols-2 gap-10 items-center">
         {/* Left side Panel */}
-        <div className="flex flex-col h-full justify-between text-xs md:text-sm gap-6">
-          <span className="flex items-center gap-2.5 py-3.5 px-5.5 rounded-[30px] border border-[#D7D7D7] bg-white text-xs md:text-sm w-max">
+        <div className="flex flex-col h-full justify-between gap-6">
+          <span className="flex items-center gap-2.5 py-3.5 px-5.5 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
             <span className="h-2 w-2 rounded-full bg-orange-300"></span>
-            <p>India's First Credibility Platform for Insurance Advisors</p>
+            <p className="font-poppins text-xs md:text-sm">India's First Credibility Platform for Insurance Advisors</p>
           </span>
-          <p className="text-(--ct-as-badges-accents,#F59E0B) text-2xl md:text-5xl">One Credible Profile.</p>
-          <span className="text-(--primary-900,#0A4A4A) text-2xl md:text-3xl">
+          <p className="text-(--ct-as-badges-accents,#F59E0B) text-xl md:text-7xl font-cormorant font-bold leading-16">One Credible Profile.</p>
+          <span className="text-(--primary-900,#0A4A4A) text-2xl md:text-[64px] font-cormorant font-bold leading-16">
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className="w-107 leading-9">
+          <p className="w-107 leading-9 font-poppins text-(--Body-content,#374151) text-sm md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
@@ -72,7 +72,7 @@ const Hero = () => {
         </div>
       </div>
       {/* Count Bar */}
-      <div className="grid grid-cols-1  md:grid-cols-3 items-center mt-8  mb-16 md:px-18.5 lg:px-37.5 bg-(--primary-900,#0A4A4A) ">
+      <div className="grid grid-cols-1  md:grid-cols-3 items-center mt-21.25  mb-16 md:px-18.5 lg:px-37.5 bg-(--primary-900,#0A4A4A) font-poppins ">
         {CountData.map((item, index) => (
           <div key={index} className="flex flex-col md:flex-row items-center gap-4 border-r border-r-[#919191] p-4">
             <CountUp value={item.count} />
@@ -80,7 +80,7 @@ const Hero = () => {
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 
