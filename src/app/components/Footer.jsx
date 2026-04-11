@@ -19,9 +19,9 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="w-full bg-(--Primary-950,#003234) py-10">
+    <footer className="w-full bg-(--Primary-950,#003234) py-13">
       {/* First Layer */}
-      <div className="max-w-[1300px] mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-10">
+      <div className="max-w-[1300px] mx-auto px-30 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-10">
         {/* Logo & Description */}
         <div className="flex flex-col gap-4 text-[#B5B5B5]">
           <Image src="/Landing/NavbarLogo.png" alt="logo" width={70} height={70} />
