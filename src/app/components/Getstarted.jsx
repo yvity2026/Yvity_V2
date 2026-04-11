@@ -52,7 +52,7 @@ const Getstarted = () => {
                                 ))
                             }
                         </ul>
-                        <button className={`${item.buttonStyle} h-10 sm:h-11 w-full sm:w-auto px-4 sm:px-6 text-white hover:rounded-[24px] hover:bg-[linear-gradient(90deg,rgba(217,119,6,0.9)_0%,rgba(255,169,70,0.9)_100%)] hover:shadow-2xl cursor-pointer`}>{item.buttonText} <FaArrowRight /></button>
+                        <button className={`${item.buttonStyle} h-10 sm:h-11 w-full sm:w-auto px-4 sm:px-6 text-white hover:rounded-3xl hover:bg-[linear-gradient(90deg,rgba(217,119,6,0.9)_0%,rgba(255,169,70,0.9)_100%)] hover:shadow-3xl cursor-pointer`}>{item.buttonText} <FaArrowRight /></button>
                     </div>
                 ))
             }

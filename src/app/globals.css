@@ -10,3 +10,28 @@
   --background: #ffffff;
   --foreground: #171717;
 }
+
+.shine {
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.6) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  animation: shineMove 2.2s infinite;
+}
+
+@keyframes shineMove {
+  0% {
+    left: -70%;
+  }
+  100% {
+    left: 130%;
+  }
+}
