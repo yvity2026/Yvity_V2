@@ -22,12 +22,12 @@ const Footer = () => {
     <footer className="w-full bg-(--Primary-950,#003234) py-10 md:py-13">
       
       {/* First Layer */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
+      <div className="max-w-384 mx-auto px-4 sm:px-1 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
         
         {/* Logo & Description */}
         <div className="flex flex-col gap-4 text-[#B5B5B5]">
           <Image
-            src="/Landing/NavbarLogo.png"
+            src="/Landing/Navbarlogo.png"
             alt="logo"
             width={70}
             height={70}
