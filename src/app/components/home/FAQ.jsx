@@ -106,9 +106,9 @@ const FAQ = () => {
   return (
     <section
       id="faq"
-      className="w-full bg-white py-16 p-3 md:py-14 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center"
+      className="w-full bg-white px-1 sm:px-16 py-16 p-3 md:py-14 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center"
     >
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-384 w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="mb-8">
           <p className="text-[#F59E0B] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px] font-semibold leading-none tracking-[1.4px] uppercase mb-4">
             FAQ
@@ -123,7 +123,6 @@ const FAQ = () => {
           </p>
         </div>
 
-        {/* Toggle */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -131,36 +130,47 @@ const FAQ = () => {
           transition={{ duration: 0.6 }}
           className="flex flex-col items-center"
         >
-          <div className="p-2 sm:p-3 rounded-full inline-flex w-full sm:w-auto mb-3 relative z-20 font-poppins gap-3">
-            {/* Advisors */}
+          <div className="bg-[#F8F6F1] p-2 sm:p-3 rounded-full inline-flex w-full sm:w-auto mb-3 relative z-20 font-poppins gap-2">
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               type="button"
               onClick={() => handleTabSwitch("advisors")}
-              className={`relative z-10 w-full sm:w-auto px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors duration-300
-        ${activeTab === "advisors" ? "bg-[#0A4A4A]" : "border border-gray-700"}`}
+              className="relative flex-1 sm:flex-none px-4 md:px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer text-center"
             >
+              {activeTab === "advisors" && (
+                <motion.div
+                  layoutId="faq-pill"
+                  className="absolute inset-0 bg-[#0A4A4A] rounded-full"
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                />
+              )}
+
               <span
-                className={`transition-colors duration-300 whitespace-nowrap ${
+                className={`relative z-10 transition-colors duration-300 whitespace-nowrap ${
                   activeTab === "advisors" ? "text-[#F59E0B]" : "text-gray-500"
                 }`}
               >
                 For Advisors
               </span>
             </motion.button>
-
-            {/* Customers */}
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               type="button"
               onClick={() => handleTabSwitch("customers")}
-              className={`relative z-10 w-full sm:w-auto px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer flex items-center justify-center transition-colors duration-300
-        ${activeTab === "customers" ? "bg-[#0A4A4A]" : "border border-gray-700"}`}
+              className="relative flex-1 sm:flex-none px-8 sm:px-10 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-semibold cursor-pointer text-center"
             >
+              {activeTab === "customers" && (
+                <motion.div
+                  layoutId="faq-pill"
+                  className="absolute inset-0 bg-[#0A4A4A] rounded-full"
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                />
+              )}
+
               <span
-                className={`transition-colors duration-300 whitespace-nowrap ${
+                className={`relative z-10 transition-colors duration-300 whitespace-nowrap ${
                   activeTab === "customers" ? "text-[#F59E0B]" : "text-gray-500"
                 }`}
               >
@@ -181,7 +191,6 @@ const FAQ = () => {
             }}
           ></div>
 
-          {/* Accordion List */}
           <div className="text-left w-full relative z-10">
             {currentFaqs.map((faq, index) => (
               <div
