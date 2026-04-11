@@ -77,10 +77,10 @@ const Pricing = () => {
     >
       <div className="flex flex-col w-full max-w-384 px-4 lg:px-12 md:px-6  sm:px-1">
         <span className="flex flex-col justify-center items-center md:gap-4 md:items-start">
-          <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm font-semibold">
+          <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm uppercase font-semibold">
             Pricing
           </p>
-          <p className=" text-sm md:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
+          <p className=" text-[22px] sm:text-[28px] md:text-[36px] lg:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
             Simple, Tranparent Pricing
           </p>
           <p className="text-sm md:text-[16px] font-normal md:self-stretch md:leading-6.5 text-black font-nunito text-center md:text-left">

@@ -105,7 +105,7 @@ const Hero = () => {
       id="home"
       className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-32 md:pt-45.5"
     >
-      <div className="lg:min-h-184 h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-12 sm:px-1 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="lg:min-h-184 h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-12 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
         {/* Left side Panel */}
         <div className="flex flex-col h-full gap-6 items-center lg:items-start  lg:col-span-7">
           <span className="flex items-center gap-2 py-1 xl:py-1 px-3 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
