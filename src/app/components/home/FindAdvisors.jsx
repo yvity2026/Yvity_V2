@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
+import { motion } from 'framer-motion'
 export const advisors = [
   {
     name: "Krishna Mohan",
     title: "Chief Life Planner",
     location: "Nellore, AP",
-    score: 20,
+    score: 80,
     scoreLabel: "Top 10% Advisor",
     exp: "14+",
     reviews: 32,
@@ -375,7 +376,7 @@ export default function FindAdvisors() {
   return (
     <section
       id="find-advisors"
-      className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3"
+      className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3 overflow-x-hidden"
     >
       <div className="max-w-384 mx-auto px-1 md:px-1 lg:px-8">
         <motion.div

@@ -22,7 +22,7 @@ const scrollToSection = (id) => {
 const Navbar = () => {
   const [isopen, setIsOpen] = useState(false);
   return (
-    <nav className="fixed top-0 h-14 lg:h-17.5 w-full z-50 ">
+    <nav className="fixed top-0 h-14 lg:h-17.5 w-full z-50">
       {/* <div className="h-full flex items-center justify-between w-full max-w-7xl mx-auto p-4 px-8 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 backdrop-blur-sm bg-[#FAFAFA]"> */}
       <div className="h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-4 md:px-6 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 bg-[#FAFAFA]">
         <div className="flex items-center justify-center ">
