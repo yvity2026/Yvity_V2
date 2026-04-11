@@ -99,7 +99,7 @@ export default function HowItWorks() {
       id="how-it-works"
       className="w-full sm:px-16 md:px-8 bg-white py-16 md:py-14 p-3"
     >
-      <div className="max-w-384 mx-auto px-2 sm:px-6 md:px-2 lg:px-8">
+      <div className="max-w-384 mx-auto px-2 sm:px-6 md:px-2 lg:px-12">
         {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, x: -60 }}
