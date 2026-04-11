@@ -61,7 +61,7 @@ const Hero = () => {
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
             <div
               key={n}
-              className="h-[40px] text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
+              className="h-[40px] text-md md:text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
             >
               {n}
             </div>
@@ -79,7 +79,7 @@ const Hero = () => {
         {digits.map((d, i) => (
           <RollingDigit key={i} digit={Number(d)} />
         ))}
-        <span className="ml-1 text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">
+        <span className="ml-1 text-sm md:text-2xl xl:text-3xl font-semibold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">
           +
         </span>
       </div>
@@ -105,7 +105,7 @@ const Hero = () => {
       id="home"
       className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-32 md:pt-45.5"
     >
-      <div className="h-184 w-full xl:w-300 mx-auto px-4 mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div className="lg:min-h-184 h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-12 sm:px-1 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
         {/* Left side Panel */}
         <div className="flex flex-col h-full gap-6 items-center lg:items-start  lg:col-span-7">
           <span className="flex items-center gap-2 py-1 xl:py-1 px-3 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
@@ -138,25 +138,30 @@ const Hero = () => {
           </button>
         </div>
         {/* Right side pannel */}
-        <div className="xl:pr-25 md:mx-auto h-full  lg:col-span-5">
-          {/* <div className="h-full z-0 relative"> */}
-          <AdvisorCard {...advisors[0]} />
-          {/* </div> */}
+        {/* <div className="xl:pr-25 md:mx-auto h-full lg:col-span-5"> */}
+        {/* <div className="h-full z-0 relative">   Dup*/}
+        {/* <AdvisorCard {...advisors[0]} /> */}
+        {/* </div>  Dup */}
+        {/* </div> */}
+        {/* Right side pannel */}
+        <div className="xl:pr-25 md:mx-auto h-full lg:col-span-5">
+          <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
+            <AdvisorCard {...advisors[0]} />
+          </div>
         </div>
       </div>
       {/* Count Bar */}
-      <div className="grid grid-cols-1 w-full md:grid-cols-3 items-center mt-96 lg:mt-2.25 mb-16 md:px-4.5 lg:px-20.5 xl:px-37.5 bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mt-20 lg:mt-2.25 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}
-            className="flex flex-col md:flex-row items-center gap-4 p-4"
+            className="flex flex-col md:flex-row items-center md:gap-4 py-2"
           >
             <RollingNumber value={item.count} />
 
-            <p className="text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
+            <p className="text-[7px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
               {item.title}
             </p>
-
             {index !== CountData.length - 1 && (
               <span className="hidden md:block  w-0.5 h-12 bg-[#919191]"></span>
             )}
