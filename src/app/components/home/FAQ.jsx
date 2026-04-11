@@ -108,7 +108,7 @@ const FAQ = () => {
       id="faq"
       className="w-full bg-white px-1 sm:px-16 py-16 p-3 md:py-14 font-sans relative overflow-hidden text-center min-h-[600px] flex flex-col items-center"
     >
-      <div className="max-w-384 w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-384 w-full mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
         <div className="mb-8">
           <p className="text-[#F59E0B] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px] font-semibold leading-none tracking-[1.4px] uppercase mb-4">
             FAQ

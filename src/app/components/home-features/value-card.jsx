@@ -14,7 +14,7 @@ export default function ValueCard({ title, description, icon, titleColor, index 
         },
       }}
       whileHover={{ y: -8, transition: { duration: 0.2 } }}
-      className="bg-[#F8F6F1] rounded-2xl p-8 text-center flex flex-col items-center"
+      className="bg-[#F8F6F1] rounded-2xl p-8 md:p-5 lg:p-7 text-center flex flex-col items-center"
     >
       <div className="w-14 h-14 bg-[#0A4A4A] rounded-xl flex items-center justify-center mb-6">
         <img src={icon} alt={title} />

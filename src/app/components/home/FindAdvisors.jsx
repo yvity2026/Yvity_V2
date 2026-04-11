@@ -378,7 +378,7 @@ export default function FindAdvisors() {
       id="find-advisors"
       className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3 overflow-x-hidden"
     >
-      <div className="max-w-384 mx-auto px-1 md:px-1 lg:px-8">
+      <div className="max-w-384 mx-auto px-1 md:px-1 lg:px-12">
         <motion.div
           initial={{ opacity: 0, x: 60 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -525,7 +525,7 @@ export default function FindAdvisors() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-4 px-1 md:px-2 lg:px-1 lg:gap-4 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-4  lg:gap-8 px-1 md:px-2 lg:px-1 mb-12">
           {filteredAdvisors.map((advisor, index) => (
             <AdvisorCard key={index} {...advisor} />
           ))}

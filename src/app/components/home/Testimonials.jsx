@@ -44,7 +44,7 @@ const Testimonials = () => {
       id="testimonials"
       className="w-full sm:px-16 md:px-3 bg-white py-16 md:py-14 p-3"
     >
-      <div className="max-w-384 mx-auto px-4 sm:px-6 md:px-2 lg:px-10">
+      <div className="max-w-384 mx-auto px-4 sm:px-6 md:px-1 lg:px-12">
         <motion.div
           initial={{ opacity: 0, x: -60 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -69,12 +69,12 @@ const Testimonials = () => {
           {testimonialsData.map((testimonial) => (
             <div
               key={testimonial.id}
-              className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300"
+              className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-4 lg:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300"
             >
               <span className="absolute left-0 top-0 h-full w-[5px] bg-[#0D6060] origin-center scale-y-0 transition-transform duration-500 ease-in-out group-hover:scale-y-100"></span>{" "}
               {/* Card Header */}
               <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 md:gap-2 ">
                   <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
                     {testimonial.name
                       .split(" ")
@@ -82,7 +82,7 @@ const Testimonials = () => {
                       .join("")}
                   </div>
                   <div>
-                    <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-poppins">
+                    <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
                       {testimonial.name}
                     </h4>
                     <p className="text-gray-500 text-xs font-poppins">
@@ -92,7 +92,7 @@ const Testimonials = () => {
                 </div>
 
                 {testimonial.type === "Advisor" ? (
-                  <span className="bg-blue-50 text-blue-600 text-xs px-3 py-1 rounded-full flex items-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                  <span className="bg-blue-50 text-blue-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
                     <img
                       src="/svgs/fluent-emoji-flat_shield.svg"
                       alt="Advisor"
@@ -101,7 +101,7 @@ const Testimonials = () => {
                     Advisor
                   </span>
                 ) : (
-                  <span className="bg-green-50 text-green-600 text-xs px-3 py-1 rounded-full flex items-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                  <span className="bg-green-50 text-green-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
                     <img
                       src="/svgs/clarity_user-solid.svg"
                       alt="Advisor"
