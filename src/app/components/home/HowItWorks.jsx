@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+
+import ValueCard from "../home-features/value-card";
+
 export default function HowItWorks() {
   const [activeTab, setActiveTab] = useState("advisors");
 
@@ -65,11 +68,38 @@ export default function HowItWorks() {
     },
   ];
 
+  const valueCards = [
+    {
+      title: "Identity",
+      description:
+        "Verify who you are. Selfie verification, mobile OTP, and IRDAI license validation - so clients know you are real and trustworthy.",
+      icon: "/svgs/identity.svg",
+      titleColor: "text-[#162725]",
+    },
+    {
+      title: "Visibility",
+      description:
+        "Get discovered. A complete Shareable profile with QR code, directory listing, and intro video - so the right clients find you first.",
+      icon: "/svgs/eye.svg",
+      titleColor: "text-[#111827]",
+    },
+    {
+      title: "Trust",
+      description:
+        "Prove your worth. OTP-verified testimonials, client recommendations, MDRT achievements - all in one scored, trusted profile.",
+      icon: "/svgs/trophy.svg",
+      titleColor: "text-[#111827]",
+    },
+  ];
+
   const currentSteps = activeTab === "advisors" ? advisorSteps : customerSteps;
 
   return (
-    <section id="how-it-works" className="w-full bg-white py-16 md:py-14 p-3">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section
+      id="how-it-works"
+      className="w-full sm:px-16 md:px-8 bg-white py-16 md:py-14 p-3"
+    >
+      <div className="max-w-384 mx-auto px-2 sm:px-6 md:px-2 lg:px-8">
         {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, x: -60 }}
@@ -99,72 +129,11 @@ export default function HowItWorks() {
             hidden: { opacity: 0 },
             visible: { opacity: 1, transition: { staggerChildren: 0.2 } },
           }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16"
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4 mb-16"
         >
-          {/* Card 1 */}
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 30 },
-              visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-            }}
-            whileHover={{ y: -8, transition: { duration: 0.2 } }}
-            className="bg-[#F8F6F1] rounded-2xl p-8 text-center flex flex-col items-center"
-          >
-            <div className="w-14 h-14 bg-[#0A4A4A] rounded-xl flex items-center justify-center mb-6">
-              <img src="/svgs/identity.svg" alt="Identity" />
-            </div>
-            <h2 className="text-xl text-[#162725] mb-4 font-bold font-cormorant">
-              Identity
-            </h2>
-            <p className="text-[#374151] font-nunito text-sm leading-relaxed">
-              Verify who you are. Selfie verification, mobile OTP, and IRDAI
-              license validation - so clients know you are real and trustworthy.
-            </p>
-          </motion.div>
-
-          {/* Card 2 */}
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 30 },
-              visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-            }}
-            whileHover={{ y: -8, transition: { duration: 0.2 } }}
-            className="bg-[#F8F6F1] rounded-2xl p-8 text-center flex flex-col items-center"
-          >
-            <div className="w-14 h-14 bg-[#0A4A4A] rounded-xl flex items-center justify-center mb-6">
-              <img src="/svgs/eye.svg" alt="Visibility" />
-            </div>
-            <h3 className="text-xl text-[#111827] mb-4 font-bold font-cormorant">
-              Visibility
-            </h3>
-            <p className="text-[#374151] font-nunito text-sm leading-relaxed">
-              Get discovered. A complete Shareable profile with QR code,
-              directory listing, and intro video - so the right clients find you
-              first.
-            </p>
-          </motion.div>
-
-          {/* Card 3 */}
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 30 },
-              visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
-            }}
-            whileHover={{ y: -8, transition: { duration: 0.2 } }}
-            className="bg-[#F8F6F1] rounded-2xl p-8 text-center flex flex-col items-center"
-          >
-            <div className="w-14 h-14 bg-[#0A4A4A] rounded-xl flex items-center justify-center mb-6">
-              <img src="/svgs/trophy.svg" alt="Trust" />
-            </div>
-            <h3 className="text-xl text-[#111827] mb-4 font-bold font-cormorant">
-              Trust
-            </h3>
-            <p className="text-[#374151] font-nunito text-sm leading-relaxed">
-              Prove your worth. OTP-verified testimonials, client
-              recommendations, MDRT achievements - all in one scored, trusted
-              profile.
-            </p>
-          </motion.div>
+          {valueCards.map((card, index) => (
+            <ValueCard key={index} {...card} index={index} />
+          ))}
         </motion.div>
 
         {/* Toggle & Timeline Component Container */}
