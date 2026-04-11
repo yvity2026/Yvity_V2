@@ -34,57 +34,57 @@ const Hero = () => {
     );
   };
 
- 
+  const DIGIT_HEIGHT = 40; // adjust based on font size
 
-const DIGIT_HEIGHT = 40; // adjust based on font size
+  const RollingDigit = ({ digit }) => {
+    const y = useMotionValue(0);
+    const [currentDigit, setCurrentDigit] = useState(0);
 
-const RollingDigit = ({ digit }) => {
-  const y = useMotionValue(0);
-  const [currentDigit, setCurrentDigit] = useState(0);
+    useEffect(() => {
+      const controls = animate(currentDigit, digit, {
+        duration: 1.5,
+        ease: "easeOut",
+        onUpdate: (latest) => {
+          setCurrentDigit(latest);
+        },
+      });
 
-  useEffect(() => {
-    const controls = animate(currentDigit, digit, {
-      duration: 1.5,
-      ease: "easeOut",
-      onUpdate: (latest) => {
-        setCurrentDigit(latest);
-      },
-    });
+      return () => controls.stop();
+    }, [digit]);
 
-    return () => controls.stop();
-  }, [digit]);
+    return (
+      <div className="h-[40px] overflow-hidden">
+        <motion.div
+          style={{ y: -(currentDigit * DIGIT_HEIGHT) }}
+          className="flex flex-col"
+        >
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+            <div
+              key={n}
+              className="h-[40px] text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
+            >
+              {n}
+            </div>
+          ))}
+        </motion.div>
+      </div>
+    );
+  };
 
-  return (
-    <div className="h-[40px] overflow-hidden">
-      <motion.div
-        style={{ y: -(currentDigit * DIGIT_HEIGHT) }}
-        className="flex flex-col"
-      >
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-          <div
-            key={n}
-            className="h-[40px] text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
-          >
-            {n}
-          </div>
+  const RollingNumber = ({ value }) => {
+    const digits = String(value).split("");
+
+    return (
+      <div className="flex items-center">
+        {digits.map((d, i) => (
+          <RollingDigit key={i} digit={Number(d)} />
         ))}
-      </motion.div>
-    </div>
-  );
-};
-
-const RollingNumber = ({ value }) => {
-  const digits = String(value).split("");
-
-  return (
-    <div className="flex items-center">
-      {digits.map((d, i) => (
-        <RollingDigit key={i} digit={Number(d)} />
-      ))}
-      <span className="ml-1 text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">+</span>
-    </div>
-  );
-};
+        <span className="ml-1 text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">
+          +
+        </span>
+      </div>
+    );
+  };
 
   const CountData = [
     {
@@ -108,8 +108,12 @@ const RollingNumber = ({ value }) => {
       <div className="h-184 w-full xl:w-300 mx-auto px-4 mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         {/* Left side Panel */}
         <div className="flex flex-col h-full gap-6 items-center lg:items-start  lg:col-span-7">
-          <span className="flex items-center gap-2.5 py-2 xl:py-3.5 px-5.5 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
-            <span className="h-2 w-2 rounded-full bg-orange-300"></span>
+          <span className="flex items-center gap-2 py-1 xl:py-1 px-3 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
+            <motion.span
+              className="h-2 w-2 rounded-full bg-orange-300"
+              animate={{ scale: [0.5, 1, 0.5] }}
+              transition={{ duration: 1.2, repeat: Infinity }}
+            />
             <p className="font-poppins text-[10px] text-center lg:text-left md:text-sm">
               India's First Credibility Platform for Insurance Advisors
             </p>
@@ -121,13 +125,13 @@ const RollingNumber = ({ value }) => {
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className=" w-full xl:min-w-107 leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-center lg:text-left text-[10px] px-15 md:px-5 md:text-lg">
+          <p className="w-full xl:min-w-107 leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-center lg:text-left text-[10px] px-15 md:px-5 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
           </p>
-          <button className="w-74.75 h-13 py-3.5 px-5.5 flex items-center gap-2 bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B) text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition duration-300">
-            <p>create your Free Profile</p>
+          <button className="w-74.75 h-13 font-poppins py-3.5 px-5.5 flex items-center gap-1 bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B) text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition duration-300">
+            <p className="mx-auto">create your Free Profile</p>
             <span>
               <FaArrowRight />
             </span>
