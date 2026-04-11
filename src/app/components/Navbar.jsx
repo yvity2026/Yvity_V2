@@ -24,7 +24,7 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 h-14 lg:h-17.5 w-full z-50 ">
       {/* <div className="h-full flex items-center justify-between w-full max-w-7xl mx-auto p-4 px-8 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 backdrop-blur-sm bg-[#FAFAFA]"> */}
-      <div className="h-full flex items-center justify-between w-full max-w-7xl mx-auto p-4 px-8 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 bg-[#FAFAFA]">
+      <div className="h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-4 md:px-6 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 bg-[#FAFAFA]">
         <div className="flex items-center justify-center ">
           <Image
             src="/Landing/NavbarLogo.png"
@@ -35,9 +35,9 @@ const Navbar = () => {
         </div>
         {/* Desktop */}
         {/* <div className="hidden md:flex md:items-center h-full md:w-full border-2 border-red-500"> */}
-        <div className="hidden md:flex md:items-center h-full justify-end md:gap-4 lg:gap-16">
+        <div className="hidden md:flex md:items-center h-full justify-end md:gap-4 lg:gap-8 xl:gap-16">
           {/* Navbar Items */}
-          <ul className="flex items-center md:gap-4 md:text-sm lg:font-medium lg:gap-10 font-poppins">
+          <ul className="flex items-center md:gap-2 lg:gap-5 md:text-xs lg:text-sm xl:font-medium xl:gap-10 font-poppins">
             {Navitems.map((item, index) => (
               // <li key={index} className="">
                 <li href={item.link} key={index} onClick={() => scrollToSection(item.link)} className="items-stretch relative inline-block group cursor-pointer">
@@ -48,8 +48,8 @@ const Navbar = () => {
             ))}
           </ul>
           {/* Buttons */}
-          <div className="flex items-center gap-3 lg:gap-6 font-poppins font-medium">
-            <button className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) hover:text-white font-semibold cursor-pointer">
+          <div className="flex items-center gap-3 lg:gap-4 xl:gap-6 font-poppins font-medium">
+            <button className="h-6 md:text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) hover:text-white font-semibold cursor-pointer">
               Login
             </button>
             <button className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer">

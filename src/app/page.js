@@ -14,13 +14,12 @@ export default function Home() {
     <Navbar/>
     <Hero/>
     <HowItWorks/>
-    <DiscoverAdvisors/>
+    <FindAdvisors/>
     <Testimonials/>
     <Pricing/>
     <Getstarted/>
     <FAQ/>
     <Footer/>
     </>
-    
   );
 }

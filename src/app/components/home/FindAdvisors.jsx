@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { useState } from "react";
-const advisors = [
+export const advisors = [
   {
     name: "Krishna Mohan",
     title: "Chief Life Planner",
@@ -99,7 +99,7 @@ const tagConfig = {
   },
 };
 
-const AdvisorCard = ({
+ export const AdvisorCard = ({
   name,
   title,
   location,
@@ -375,7 +375,7 @@ export default function FindAdvisors() {
 
   return (
     <section
-      id="discover-advisors"
+      id="find-advisors"
       className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-2">

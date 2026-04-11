@@ -1,16 +1,19 @@
 "use client";
-import { animate, useMotionValue } from "framer-motion";
+import { animate, useMotionValue, motion } from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { AdvisorCard, advisors } from "./home/FindAdvisors";
+import { FaArrowRight } from "react-icons/fa";
+//  import { motion, animate, useMotionValue } from "framer-motion";
+// import { useEffect, useState } from "react";
 
 const Hero = () => {
-
   const formatWithPlus = (num) => {
-  if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
-  if (num >= 100) return Math.floor(num / 10) * 10 + "+";
-  return num + "+";
-};
+    if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
+    if (num >= 100) return Math.floor(num / 10) * 10 + "+";
+    return num + "+";
+  };
 
   const CountUp = ({ value }) => {
     const motionValue = useMotionValue(0);
@@ -24,8 +27,65 @@ const Hero = () => {
 
       return () => controls.stop();
     }, [value, motionValue]);
-    return <p className="text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)">{formatWithPlus(display)}</p>;
+    return (
+      <p className="text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)">
+        {formatWithPlus(display)}
+      </p>
+    );
   };
+
+ 
+
+const DIGIT_HEIGHT = 40; // adjust based on font size
+
+const RollingDigit = ({ digit }) => {
+  const y = useMotionValue(0);
+  const [currentDigit, setCurrentDigit] = useState(0);
+
+  useEffect(() => {
+    const controls = animate(currentDigit, digit, {
+      duration: 1.5,
+      ease: "easeOut",
+      onUpdate: (latest) => {
+        setCurrentDigit(latest);
+      },
+    });
+
+    return () => controls.stop();
+  }, [digit]);
+
+  return (
+    <div className="h-[40px] overflow-hidden">
+      <motion.div
+        style={{ y: -(currentDigit * DIGIT_HEIGHT) }}
+        className="flex flex-col"
+      >
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+          <div
+            key={n}
+            className="h-[40px] text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
+          >
+            {n}
+          </div>
+        ))}
+      </motion.div>
+    </div>
+  );
+};
+
+const RollingNumber = ({ value }) => {
+  const digits = String(value).split("");
+
+  return (
+    <div className="flex items-center">
+      {digits.map((d, i) => (
+        <RollingDigit key={i} digit={Number(d)} />
+      ))}
+      <span className="ml-1 text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">+</span>
+    </div>
+  );
+};
+
   const CountData = [
     {
       count: 1000,
@@ -41,20 +101,27 @@ const Hero = () => {
     },
   ];
   return (
-    <section id="home" className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-hidden pt-45.5">
-      <div className="h-184 w-full md:w-300 mx-auto mt-28 grid sm:grid-cols-1 md:grid-cols-2 gap-10 items-center">
+    <section
+      id="home"
+      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-32 md:pt-45.5"
+    >
+      <div className="h-184 w-full xl:w-300 mx-auto px-4 mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         {/* Left side Panel */}
-        <div className="flex flex-col h-full justify-between gap-6">
-          <span className="flex items-center gap-2.5 py-3.5 px-5.5 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
+        <div className="flex flex-col h-full gap-6 items-center lg:items-start  lg:col-span-7">
+          <span className="flex items-center gap-2.5 py-2 xl:py-3.5 px-5.5 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
             <span className="h-2 w-2 rounded-full bg-orange-300"></span>
-            <p className="font-poppins text-xs md:text-sm">India's First Credibility Platform for Insurance Advisors</p>
+            <p className="font-poppins text-[10px] text-center lg:text-left md:text-sm">
+              India's First Credibility Platform for Insurance Advisors
+            </p>
           </span>
-          <p className="text-(--ct-as-badges-accents,#F59E0B) text-xl md:text-7xl font-cormorant font-bold leading-16">One Credible Profile.</p>
-          <span className="text-(--primary-900,#0A4A4A) text-2xl md:text-[64px] font-cormorant font-bold leading-16">
+          <p className="text-(--ct-as-badges-accents,#F59E0B) text-5xl text-center md:text-left md:text-6xl xl:text-7xl font-cormorant font-bold leading-16">
+            One Credible Profile.
+          </p>
+          <span className="text-(--primary-900,#0A4A4A) text-4xl md:text-[64px] font-cormorant font-bold leading-10 md:leading-16 lg:leading-16">
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className="w-107 leading-9 font-poppins text-(--Body-content,#374151) text-sm md:text-lg">
+          <p className=" w-full xl:min-w-107 leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-center lg:text-left text-[10px] px-15 md:px-5 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
@@ -62,21 +129,33 @@ const Hero = () => {
           <button className="w-74.75 h-13 py-3.5 px-5.5 flex items-center gap-2 bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B) text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition duration-300">
             <p>create your Free Profile</p>
             <span>
-              <MoveRight />
+              <FaArrowRight />
             </span>
           </button>
         </div>
         {/* Right side pannel */}
-        <div className="md:pr-25 h-full">
-          <div className="h-full"></div>
+        <div className="xl:pr-25 md:mx-auto h-full  lg:col-span-5">
+          {/* <div className="h-full z-0 relative"> */}
+          <AdvisorCard {...advisors[0]} />
+          {/* </div> */}
         </div>
       </div>
       {/* Count Bar */}
-      <div className="grid grid-cols-1  md:grid-cols-3 items-center mt-21.25  mb-16 md:px-18.5 lg:px-37.5 bg-(--primary-900,#0A4A4A) font-poppins ">
+      <div className="grid grid-cols-1 w-full md:grid-cols-3 items-center mt-96 lg:mt-2.25 mb-16 md:px-4.5 lg:px-20.5 xl:px-37.5 bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
-          <div key={index} className="flex flex-col md:flex-row items-center gap-4 border-r border-r-[#919191] p-4">
-            <CountUp value={item.count} />
-            <p className="text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">{item.title}</p>
+          <div
+            key={index}
+            className="flex flex-col md:flex-row items-center gap-4 p-4"
+          >
+            <RollingNumber value={item.count} />
+
+            <p className="text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
+              {item.title}
+            </p>
+
+            {index !== CountData.length - 1 && (
+              <span className="hidden md:block  w-0.5 h-12 bg-[#919191]"></span>
+            )}
           </div>
         ))}
       </div>
