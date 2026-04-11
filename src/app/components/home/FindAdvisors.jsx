@@ -1,5 +1,4 @@
 "use client";
-import { motion } from "framer-motion";
 import { useState } from "react";
 export const advisors = [
   {
@@ -12,7 +11,7 @@ export const advisors = [
     reviews: 32,
     recs: 12,
     clients: "200+",
-    tags: ["Life Insurance", "Health Insurance", "Founding"],
+    tags: ["Life Insurance", "Health Insurance", "MDRT", "Founding"],
   },
   {
     name: "Priya Sharma",
@@ -48,7 +47,7 @@ export const advisors = [
     reviews: 38,
     recs: 15,
     clients: "180+",
-    tags: ["Life Insurance", "Health Insurance", "Founding"],
+    tags: ["Life Insurance", "Health Insurance", "MDRT", "Founding"],
   },
   {
     name: "Suresh Babu",
@@ -378,8 +377,14 @@ export default function FindAdvisors() {
       id="find-advisors"
       className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-2">
-        <div className="mb-10">
+      <div className="max-w-384 mx-auto px-1 md:px-1 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, x: 60 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="mb-10"
+        >
           <p className="text-[#F59E0B] text-sm font-semibold tracking-[0.15em] uppercase mb-4 font-poppins">
             FIND ADVISORS
           </p>
@@ -390,10 +395,10 @@ export default function FindAdvisors() {
           <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
             Search from 500+ YVITY verified insurance advisors across India.
           </p>
-        </div>
+        </motion.div>
 
         <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-200 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x md:divide-gray-600 lg:divide-gray-600 font-poppins">
-          <div className="w-full md:flex-[1.5] py-3 md:py-1 pl-4 pr-2 flex items-center gap-1 text-[#374151] ml-2">
+          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151]  lg:ml-8">
             {" "}
             <img
               src="/svgs/home/advisor_card/boxicons_location.svg"
@@ -405,7 +410,7 @@ export default function FindAdvisors() {
               placeholder="City (e.g. Nellore, Hyderabad)"
               value={searchCity}
               onChange={(e) => setSearchCity(e.target.value)}
-              className="w-full outline-none text-[14px] placeholder-[#374151] bg-transparent text-[#374151] truncate font-medium "
+              className="w-full outline-none text-[13px] placeholder-[#374151] bg-transparent text-[#374151] truncate font-medium "
             />
           </div>
 
@@ -415,7 +420,7 @@ export default function FindAdvisors() {
               alt="services"
               className="mr-1"
             />
-            <select className="w-full md:w-32 outline-none text-[14px] font-medium bg-transparent cursor-pointer text-[#374151] appearance-none">
+            <select className="w-full md:w-32 truncate outline-none text-[13px] font-medium bg-transparent cursor-pointer text-[#374151] appearance-none">
               <option>All States</option>
             </select>
           </div>
@@ -426,7 +431,7 @@ export default function FindAdvisors() {
               alt="services"
               className="w-4 h-4 flex-shrink-0"
             />
-            <select className="w-full md:w-32 outline-none text-[14px] font-medium bg-transparent cursor-pointer text-[#374151] appearance-none">
+            <select className="w-full md:w-32 outline-none text-[13px] font-medium bg-transparent cursor-pointer text-[#374151] appearance-none">
               <option>All Services</option>
             </select>
           </div>
@@ -444,7 +449,7 @@ export default function FindAdvisors() {
                 placeholder="Search by name.."
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
-                className="w-full outline-none text-[14px] placeholder-[#374151]  bg-transparent text-[#111827] truncate font-medium"
+                className="w-full outline-none text-[13px] placeholder-[#374151]  bg-transparent text-[#111827] truncate font-medium"
               />
             </div>
             <button className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#F59E0B] px-6 py-3 md:py-3.5 md:px-10 lg:mr-3 rounded-full text-sm font-semibold transition-colors flex z-10 flex-shrink-0 items-center gap-2 md:ml-2 w-full md:w-auto justify-center">
@@ -466,10 +471,10 @@ export default function FindAdvisors() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 mb-10 font-nunito">
+        <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden  items-center gap-3 mb-10 font-nunito">
           <button
             onClick={() => setActiveFilter("all")}
-            className={`cursor-pointer px-5 py-2.5 rounded-full text-[12px] font-semibold shadow-sm tracking-wide border ${
+            className={`cursor-pointer whitespace-nowrap px-5 py-2.5 rounded-full text-[12px] font-semibold shadow-sm tracking-wide border ${
               activeFilter === "all"
                 ? "bg-[#115e59] text-white"
                 : "bg-white text-[#374151] border-gray-200"
@@ -480,7 +485,7 @@ export default function FindAdvisors() {
 
           <button
             onClick={() => setActiveFilter("top")}
-            className={`cursor-pointer px-5 py-2.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shadow-sm tracking-wide border ${
+            className={`cursor-pointer whitespace-nowrap px-5 py-2.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shadow-sm tracking-wide border ${
               activeFilter === "top"
                 ? "bg-[#115e59] text-white"
                 : "bg-white text-[#374151] border-gray-200"
@@ -492,7 +497,7 @@ export default function FindAdvisors() {
 
           <button
             onClick={() => setActiveFilter("verified")}
-            className={`cursor-pointer px-5 py-2.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shadow-sm tracking-wide border ${
+            className={`cursor-pointer px-5 py-2.5  rounded-full text-[12px] font-semibold flex items-center justify-center gap-1.5 shadow-sm tracking-wide border ${
               activeFilter === "verified"
                 ? "bg-[#115e59] text-white"
                 : "bg-white text-[#374151] border-gray-200"
@@ -519,7 +524,7 @@ export default function FindAdvisors() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-4 px-1 md:px-2 lg:px-1 lg:gap-4 mb-12">
           {filteredAdvisors.map((advisor, index) => (
             <AdvisorCard key={index} {...advisor} />
           ))}

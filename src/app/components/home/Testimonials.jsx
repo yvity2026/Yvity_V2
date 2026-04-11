@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const testimonialsData = [
   {
@@ -39,9 +40,18 @@ const waveHeights = [40, 70, 30, 90, 50, 100, 60, 40, 80, 30, 70, 50, 90, 40];
 
 const Testimonials = () => {
   return (
-    <section id="testimonials" className="w-full bg-white py-16 md:py-14 p-3">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6  lg:px-8">
-        <div className="mb-8 lg:mb-12">
+    <section
+      id="testimonials"
+      className="w-full sm:px-16 md:px-3 bg-white py-16 md:py-14 p-3"
+    >
+      <div className="max-w-384 mx-auto px-4 sm:px-6 md:px-2 lg:px-10">
+        <motion.div
+          initial={{ opacity: 0, x: -60 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="mb-8 lg:mb-12"
+        >
           <p className="text-[#F59E0B] font-poppins text-sm md:text-base lg:text-[14px] font-semibold tracking-[1.4px] leading-none uppercase mb-4">
             Testimonials
           </p>
@@ -53,9 +63,9 @@ const Testimonials = () => {
             See how YVITY is helping advisors build credibility and customers
             find trusted professionals.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-3 lg:gap-6">
           {testimonialsData.map((testimonial) => (
             <div
               key={testimonial.id}
