@@ -17,6 +17,7 @@ const Hero = () => {
   };
 
   const CountUp = ({ value }) => {
+
     const motionValue = useMotionValue(0);
     const [display, setDisplay] = useState(0);
 
