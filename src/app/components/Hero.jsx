@@ -104,18 +104,24 @@ const Hero = () => {
   return (
     <section
       id="home"
-      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-32 md:pt-45.5"
+      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-20 md:pt-45.5 lg:pt-25.5"
     >
-      <div className="lg:min-h-184 h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-12 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-12 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
         {/* Left side Panel */}
-        <div className="flex flex-col h-full gap-6 items-center lg:items-start  lg:col-span-7">
+        <motion.div
+          className="flex flex-col h-full gap-6 items-center  justify-between lg:items-start lg:col-span-7"
+          initial={{ x: -100, opacity: 0 }}
+          whileInView={{ x: 0, opacity: 1 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          viewport={{ once: true, margin: "-100px" }}
+        >
           <span className="flex items-center gap-2 py-1 xl:py-1 px-3 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
             <motion.span
               className="h-2 w-2 rounded-full bg-orange-300"
               animate={{ scale: [0.5, 1, 0.5] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <p className="font-poppins text-[10px] text-center lg:text-left md:text-sm">
+            <p className="font-poppins text-[10px] text-center lg:text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
@@ -137,7 +143,7 @@ const Hero = () => {
               <FaArrowRight />
             </span>
           </button>
-        </div>
+        </motion.div>
         {/* Right side pannel */}
         {/* <div className="xl:pr-25 md:mx-auto h-full lg:col-span-5"> */}
         {/* <div className="h-full z-0 relative">   Dup*/}
@@ -145,14 +151,20 @@ const Hero = () => {
         {/* </div>  Dup */}
         {/* </div> */}
         {/* Right side pannel */}
-        <div className="xl:pr-25 md:mx-auto h-full lg:col-span-5">
+        <motion.div
+          className="xl:pr-25 md:mx-auto h-full lg:col-span-5"
+          initial={{ x: 100, opacity: 0 }}
+          whileInView={{ x: 0, opacity: 1 }}
+          transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+          viewport={{ once: true, margin: "-100px" }}
+        >
           <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
             <AdvisorCard {...advisors[0]} />
           </div>
-        </div>
+        </motion.div>
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mt-20 lg:mt-2.25 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-20 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}
