@@ -41,13 +41,13 @@ export const AdvisorCard = ({
   tags,
 }) => {
   return (
-    <div className="bg-white rounded-[32px] p-2 sm:p-2.5 md:p-3 lg:p-2 xl:p-3 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
-      <div className="bg-white rounded-[32px] p-5 md:p-3 border-[1.5px] border-[#f59e0b] relative group shadow-sm flex flex-col h-full font-sans">
+    <div className="bg-white rounded-[32px] p-2 sm:p-2.5 md:p-3 lg:p-2 xl:p-4 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
+      <div className="bg-white rounded-[inherit] p-5 md:p-3 border-[1.5px] border-[#f59e0b] relative group shadow-sm flex flex-col h-full font-sans">
         <div className="flex items-center gap-3 sm:gap-4 md:gap-5">
           <div className="relative flex-shrink-0">
             <div className=" rounded-full border-[2.5px] border-[#f59e0b] flex items-center justify-center">
-              <div className="w-[52px] h-[52px] sm:w-[56px] sm:h-[56px] md:w-[62px] md:h-[62px] rounded-full bg-[#115e59] text-center text-white font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex items-center justify-center justify-center">
-                <p>
+              <div className="w-[59px] h-[59px] sm:w-[64px] sm:h-[64px] md:w-[68px] md:h-[68px] xl:h-[73px] xl:w-[73px] rounded-full bg-[#115e59] text-center text-white font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex items-center justify-center justify-center">
+                <p className="text-[16px] md:text-[19px] lg:text-[22px]">
                   {name
                     .split(" ")
                     .map((n) => n[0])
@@ -158,7 +158,7 @@ export const AdvisorCard = ({
               />
             </div>
 
-            <div className="absolute right-0 w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] md:w-[84px] md:h-[84px] lg:h-[70px] lg:w-[70px] xl:w-[85px] xl:h-[85px] rounded-full p-[3.5px] bg-gradient-to-br from-[#0a4d46] via-[#376b5d] to-[#F59E0B] shadow-[0_4px_12px_rgba(10,77,70,0.3)] z-20 flex items-center justify-center">
+            <div className="absolute right-0 w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] md:w-[71px] md:h-[71px] lg:h-[71px] lg:w-[71px] xl:w-[75px] xl:h-[75px] rounded-full p-[3.5px] bg-gradient-to-br from-[#0a4d46] via-[#376b5d] to-[#F59E0B] shadow-[0_4px_12px_rgba(10,77,70,0.3)] z-20 flex items-center justify-center">
               {/*  Dynamic water waves Fill Layer */}
               <div className="w-full h-full bg-white rounded-full flex items-center justify-center p-1 relative overflow-hidden">
                 <motion.div
@@ -194,10 +194,10 @@ export const AdvisorCard = ({
                 </motion.div>
 
                 <div className="relative z-10 flex items-baseline translate-y-[1px] font-poppins">
-                  <span className="text-[24px] sm:text-[26px] md:text-[28px] lg:text-[24px] xl:text-[24px] font-black text-[#0a4d46] leading-none tracking-tight">
+                  <span className="text-[24px] sm:text-[26px] md:text-[24px] lg:text-[24px] xl:text-[24px] font-black text-[#0a4d46] leading-none tracking-tight">
                     {score}
                   </span>
-                  <span className="text-[11px] sm:text-[12px] md:text-[14px] lg:text-[13px] font-extrabold text-[#0a4d46] leading-none">
+                  <span className="text-[11px] sm:text-[12px] md:text-[13px] lg:text-[13px] font-extrabold text-[#0a4d46] leading-none">
                     /100
                   </span>
                 </div>
