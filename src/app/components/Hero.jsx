@@ -22,7 +22,7 @@ const Hero = () => {
     useEffect(() => {
       const controls = animate(motionValue, value, {
         duration: 3, // seconds
-        onUpdate: (v) => setDisplay(Math.floor(v)), // update displayed value
+        onUpdate: (v) => setDisplay(Math.floor(v)), // update displayed  
       });
 
       return () => controls.stop();
