@@ -1,25 +1,30 @@
 import { motion } from "framer-motion";
 
+import ShieldIcon from "../../../../public/svgs/home/advisor_card/twemoji_shield.svg";
+import CapsuleIcon from "../../../../public/svgs/home/advisor_card/bi_capsule.svg";
+import TrophyIcon from "../../../../public/svgs/home/advisor_card/noto_trophy.svg";
+import StarIcon from "../../../../public/svgs/home/advisor_card/noto_star.svg";
+
 const tagConfig = {
   "Life Insurance": {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
-    icon: "/svgs/home/advisor_card/twemoji_shield.svg",
+    icon: ShieldIcon,
   },
   "Health Insurance": {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
-    icon: "/svgs/home/advisor_card/bi_capsule.svg",
+    icon: CapsuleIcon,
   },
   MDRT: {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
-    icon: "/svgs/home/advisor_card/noto_trophy.svg",
+    icon: TrophyIcon,
   },
   Founding: {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
-    icon: "/svgs/home/advisor_card/noto_star.svg",
+    icon: StarIcon,
   },
 };
 
@@ -36,7 +41,7 @@ export const AdvisorCard = ({
   tags,
 }) => {
   return (
-    <div className="bg-white rounded-[32px] p-4 sm:p-5 md:p-6 lg:p-4 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
+    <div className="bg-white rounded-[32px] p-2 sm:p-2.5 md:p-3 lg:p-2 xl:p-3 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
       <div className="bg-white rounded-[32px] p-5 md:p-3 border-[1.5px] border-[#f59e0b] relative group shadow-sm flex flex-col h-full font-sans">
         <div className="flex items-center gap-3 sm:gap-4 md:gap-5">
           <div className="relative flex-shrink-0">
@@ -54,7 +59,7 @@ export const AdvisorCard = ({
             <div className="absolute bottom-0 right-0 bg-white rounded-full p-[2px] shadow-sm">
               <div className="bg-white rounded-full flex items-center justify-center">
                 <img
-                  src="/svgs/home/advisor_card/vector1.svg"
+                  src="/svgs/home/advisor_card/verified.svg"
                   alt="Verified"
                   className="w-3.5 h-3.5"
                 />
@@ -79,7 +84,10 @@ export const AdvisorCard = ({
             </div>
           </div>
         </div>
+
+        {/* Diamond Line Divider */}
         <div className="flex items-center w-[90%] sm:w-[85%] md:w-[80%] mx-auto my-3 text-[#c8ada7]">
+          {/* Left Diamond (Concave edges) */}
           <svg
             width="14"
             height="14"
@@ -89,11 +97,17 @@ export const AdvisorCard = ({
           >
             <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" />
           </svg>
+          {/* Left Circle */}
           <div className="w-1.5 h-1.5 rounded-full bg-current ml-0.5"></div>
+          {/* Left Line */}
           <div className="h-[1.5px] bg-current flex-1"></div>
+          {/* Center Circle */}
           <div className="w-1.5 h-1.5 rounded-full bg-current mx-0"></div>
+          {/* Right Line */}
           <div className="h-[1.5px] bg-current flex-1"></div>
+          {/* Right Circle */}
           <div className="w-1.5 h-1.5 rounded-full bg-current mr-0.5"></div>
+          {/* Right Diamond (Concave edges) */}
           <svg
             width="14"
             height="14"
@@ -105,15 +119,17 @@ export const AdvisorCard = ({
           </svg>
         </div>
 
+        {/* Tags */}
         <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-6">
           {tags.map((tag) => {
             const config = tagConfig[tag];
+            const Icon = config.icon;
             return (
               <span
                 key={tag}
                 className={`${config.bg} ${config.text} text-[#0A4A4A] text-[10px] sm:text-[11px] md:text-[12px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5 font-medium font-nunito`}
               >
-                <img src={config.icon} alt={tag} className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5" />
                 {tag}
               </span>
             );
@@ -142,13 +158,46 @@ export const AdvisorCard = ({
               />
             </div>
 
-            <div className="absolute right-0 w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] md:w-[84px] md:h-[84px] rounded-full p-[3.5px] bg-gradient-to-br from-[#0a4d46] via-[#376b5d] to-[#F59E0B] shadow-[0_4px_12px_rgba(10,77,70,0.3)] z-20 flex items-center justify-center">
-              <div className="w-full h-full bg-white rounded-full flex items-center justify-center p-1">
-                <div className="flex items-baseline translate-y-[1px] font-poppins">
-                  <span className="text-[24px] sm:text-[26px] md:text-[28px] lg:text-[31px] font-black text-[#0a4d46] leading-none tracking-tight">
+            <div className="absolute right-0 w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] md:w-[84px] md:h-[84px] lg:h-[70px] lg:w-[70px] xl:w-[85px] xl:h-[85px] rounded-full p-[3.5px] bg-gradient-to-br from-[#0a4d46] via-[#376b5d] to-[#F59E0B] shadow-[0_4px_12px_rgba(10,77,70,0.3)] z-20 flex items-center justify-center">
+              {/*  Dynamic water waves Fill Layer */}
+              <div className="w-full h-full bg-white rounded-full flex items-center justify-center p-1 relative overflow-hidden">
+                <motion.div
+                  initial={{ height: 0 }}
+                  whileInView={{ height: `${score}%` }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.2, ease: "easeOut" }}
+                  className="absolute bottom-0 left-0 w-full"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, #F59E0B 0%, #CFA24D 35%, #7A8B4F 65%, #0D6060 100%)",
+                    zIndex: 0,
+                  }}
+                >
+                  {/*  Water Wave Effect */}
+                  <div className="absolute bottom-full left-0 w-full h-[14px] translate-y-[2px] pointer-events-none">
+                    <motion.div
+                      animate={{ x: ["0%", "-50%"] }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 1.5,
+                        ease: "linear",
+                      }}
+                      className="w-[200%] h-full"
+                      style={{
+                        // The fill='%23F59E0B' exactly matches the top color of your linear gradient
+                        backgroundImage: `url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='20' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0,10 Q25,0 50,10 T100,10 L100,20 L0,20 Z' fill='%23F59E0B'/%3E%3C/svg%3E")`,
+                        backgroundSize: "50% 100%", // Ensures the wave pattern scales correctly to the container
+                        backgroundRepeat: "repeat-x",
+                      }}
+                    />
+                  </div>
+                </motion.div>
+
+                <div className="relative z-10 flex items-baseline translate-y-[1px] font-poppins">
+                  <span className="text-[24px] sm:text-[26px] md:text-[28px] lg:text-[24px] xl:text-[24px] font-black text-[#0a4d46] leading-none tracking-tight">
                     {score}
                   </span>
-                  <span className="text-[11px] sm:text-[12px] md:text-[14px] font-extrabold text-[#0a4d46] leading-none">
+                  <span className="text-[11px] sm:text-[12px] md:text-[14px] lg:text-[13px] font-extrabold text-[#0a4d46] leading-none">
                     /100
                   </span>
                 </div>
@@ -179,17 +228,17 @@ export const AdvisorCard = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
-          <div className="flex flex-col items-center justify-center p-1 -pt-2 gap-1 px-1 rounded-[8px] border border-[#C7C7C7] bg-[#F8F6F1] shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:gap-2 xl:gap-3 mb-3">
+          <div className="flex flex-col items-center justify-center p-1  lg:p-2 -pt-2 -lg:pt-8 xl:pt-2 gap-1 px-1 rounded-[8px] border border-[#C7C7C7] bg-[#F8F6F1] shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
             <img
               src="/svgs/home/advisor_card/uim_bag.svg"
               alt="Reviews"
               className="w-5 h-5 text-[#facc15] mb-1"
             />
-            <span className="text-[#0A4A4A] text-center text-[10px] sm:text-[12] md:text-[13px] lg:text-[15px] font-semibold leading-none font-poppins">
+            <span className="text-[#0A4A4A] text-center text-[10px] sm:text-[12] md:text-[13px] lg:text-[12px] xl:text-[15px] font-semibold leading-none font-poppins">
               {exp}
             </span>
-            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] font-normal leading-none">
+            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[13px] xl:text-[15px] font-normal leading-none">
               Exp
             </span>
           </div>
@@ -199,10 +248,10 @@ export const AdvisorCard = ({
               alt="Reviews"
               className="w-5 h-5 text-[#facc15] mb-1"
             />
-            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[15px] leading-tight font-poppins">
+            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[12px] xl:text-[15px] leading-tight font-poppins">
               {reviews}
             </span>
-            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] font-normal leading-none">
+            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[13px] xl:text-[15px] font-normal leading-none">
               Reviews
             </span>
           </div>
@@ -212,10 +261,10 @@ export const AdvisorCard = ({
               alt="Reviews"
               className="w-5 h-5 text-[#facc15] mb-1"
             />
-            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[15px] leading-tight font-poppins">
+            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[12px] xl:text-[15px] leading-tight font-poppins">
               {recs}
             </span>
-            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] font-normal leading-none">
+            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[13px] xl:text-[15px] font-normal leading-none">
               Recs
             </span>
           </div>
@@ -225,15 +274,16 @@ export const AdvisorCard = ({
               alt="Reviews"
               className="w-5 h-5 text-[#facc15] mb-1"
             />
-            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[15px] leading-tight font-poppins">
+            <span className="font-bold text-[#115e59] text-[10px] sm:text-[12] md:text-[13px] lg:text-[12px] xl:text-[15px] leading-tight font-poppins">
               {clients}
             </span>
-            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] font-normal leading-none">
+            <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[13px] xl:text-[15px] font-normal leading-none">
               Clients
             </span>
           </div>
         </div>
 
+        {/* Button */}
         <button className="cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] text-[#115e59] font-extrabold  hover:bg-[#076868] hover:text-[#F59E0B] transition-colors flex items-center justify-center gap-2 mt-auto mb-2">
           View Profile
           <svg
