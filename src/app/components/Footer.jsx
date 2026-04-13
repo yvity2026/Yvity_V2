@@ -22,7 +22,7 @@ const Footer = () => {
     <footer className="w-full bg-(--Primary-950,#003234) py-10 md:py-13">
       
       {/* First Layer */}
-      <div className="max-w-384 mx-auto px-4 sm:px-1 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
+      <div className="max-w-384 mx-auto text-wrap px-4 sm:px-1 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-34 xl:gap-96 w-full">
         
         {/* Logo & Description */}
         <div className="flex flex-col gap-4 text-[#B5B5B5]">
@@ -33,21 +33,21 @@ const Footer = () => {
             height={70}
           />
 
-          <p className="text-sm md:text-base leading-relaxed">
+          <p className="text-sm md:text-base leading-relaxed font-nunito">
             India's First Credibility Platform for Insurance Advisors — Where every Insurance Advisor builds one verified profile that proves their Identity, Visibility and Trust to every client.
           </p>
 
-          <p className="text-sm md:text-base font-semibold text-(--ct-as-badges-accents,#F59E0B)">
+          <p className="text-sm md:text-base font-semibold text-(--ct-as-badges-accents,#F59E0B) font-nunito">
             Credibility That Connects.
           </p>
         </div>
 
         {/* Footer Links */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 text-white">
+        <div className="grid grid-cols-2 sm:grid-cols-3 justify-items-center gap-8 text-white font-poppins">
           {FooterItems.map((item, index) => (
             <div key={index} className="flex flex-col gap-3">
               
-              <h1 className="text-base md:text-lg font-bold">
+              <h1 className="text-xs md:text-lg font-semibold leading-normal lg:text-sm xl:text-base">
                 {item.title}
               </h1>
 
@@ -55,9 +55,9 @@ const Footer = () => {
                 {item.items.map((subitem, subindex) => (
                   <li
                     key={subindex}
-                    className="text-xs md:text-sm text-[#B5B5B5] hover:text-white transition cursor-pointer"
+                    className="text-xs xl:text-sm font-normal text-[#B5B5B5] hover:text-white transition cursor-pointer font-nunito self-stretch"
                   >
-                    {subitem}
+                    <a href={item.link}>{subitem}</a>
                   </li>
                 ))}
               </ul>
@@ -70,7 +70,7 @@ const Footer = () => {
       <div className="border-t border-gray-600/50 mt-10"></div>
 
       {/* Second Layer */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center py-6 gap-3 text-xs md:text-sm text-gray-400 text-center md:text-left">
+      <div className="max-w-384 mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center py-6 gap-3 text-xs md:text-sm text-gray-400 text-center md:text-left font-nunito">
         <p>
           &copy; 2026 Medhaara Innovations Private Limited. All rights reserved.
         </p>

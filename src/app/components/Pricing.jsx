@@ -1,9 +1,46 @@
+"use client";
 import { Check, X } from "lucide-react";
 import React from "react";
 import { FaArrowRight, FaCheck } from "react-icons/fa";
 import { RxCross2 } from "react-icons/rx";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 
 const Pricing = () => {
+  const container = {
+    hidden: {},
+    show: {
+      transition: {
+        staggerChildren: 0,
+      },
+    },
+  };
+
+  const itemstyle = {
+    hidden: { opacity: 0, x: -85 },
+    show: { opacity: 1, x: 0 },
+  };
+  const cardsRef = useRef([]);
+  const [visible, setVisible] = useState([]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const index = entry.target.dataset.index;
+
+          if (entry.isIntersecting) {
+            setVisible((prev) => [...new Set([...prev, index])]);
+          }
+        });
+      },
+      { threshold: 0.2 },
+    );
+
+    cardsRef.current.forEach((el) => el && observer.observe(el));
+
+    return () => observer.disconnect();
+  }, []);
   const pricingData = [
     {
       title: "Free",
@@ -18,7 +55,7 @@ const Pricing = () => {
         "Priority Directory",
       ],
       cardStyle:
-        "hover:rounded-[16px] hover:border hover:border-[#0D6060] bg-white hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] hover:transition hover:duration-500",
+        "hover:rounded-[16px] hover:border border-transparent hover:border-[#0D6060] bg-white hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)]",
       buttonText: "Start Free",
       buttonStyle:
         "flex items-center justify-center gap-2 w-full lg:min-h-[44px] rounded-full text-sm md:text-base px-4 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 border-2 border-transparent bg-[#F8F6F1] hover:border-[#0D6060] hover:bg-[#F8F6F1] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[var(--labels-secondary-info,#6B7280)]",
@@ -36,7 +73,7 @@ const Pricing = () => {
       ],
       nonFeatures: ["Vedio Testimonials", "QR Code Download"],
       cardStyle:
-        "hover:rounded-[16px] hover:border hover:border-[#C0C0C0] bg-white hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] hover:transition hover:duration-500",
+        "hover:rounded-[16px] hover:border border-transparent  hover:border-[#0D6060] bg-white hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)]",
       buttonText: "Get Silver",
       buttonStyle:
         "flex items-center justify-center gap-2 w-full xl:min-h-[44px] rounded-full text-sm  md:text-base px-4 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 bg-(--primary-900,#0A4A4A) text-(--ct-as-badges-accents,#F59E0B) hover:bg-(--Primary-800,#076868) hover:text-(--ct-as-badges-accents,#F59E0B) hover:shadow-[0_4px_12px_rgba(13,96,96,0.25)] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[ var(--ct-as-badges-accents,#F59E0B)]",
@@ -60,7 +97,7 @@ const Pricing = () => {
       //   "No priority support",
       // ],
       cardStyle:
-        "hover:rounded-[16px] hover:border hover:border-[#F59E0B] bg-white hover:shadow-[0_0_4px_2px_rgba(217,119,6,0.25)] hover:transition hover:duration-500",
+        "hover:rounded-[16px] hover:border border-[#F59E0B] bg-white hover:shadow-[0_0_4px_2px_rgba(217,119,6,0.25)]",
       buttonText: "Get Gold",
       buttonStyle:
         "flex items-center justify-center gap-2 w-full xl:min-h-[44px] rounded-full text-xs sm:text-sm md:text-base px-4 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3 bg-gradient-to-r from-[rgba(217,119,6,0.9)] to-[rgba(255,169,70,0.9)] hover:shadow-[0_4px_12px_rgba(217,119,6,0.25)] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[var(--Pearl-Whitepage-background,#F8F6F1)]",
@@ -87,13 +124,20 @@ const Pricing = () => {
             Start free and upgrade when you’re ready. No hidden charges.
           </p>
         </span>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 place-items-center w-full px-6 md:px-1 lg:px-6.25 xl:px-[50px] my-4 md:mt-[37px]">
+        <motion.div
+          variants={container}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.2 }}
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 place-items-center w-full px-6 md:px-1 lg:px-6.25 xl:px-[50px] my-4 md:mt-[37px]"
+        >
           {pricingData.map((item, index) => (
-            <div
+            <motion.div
               key={index}
-              className={`${item.cardStyle} relative h-auto md:min-h-[420px] w-full md:max-w-[350px] p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-1 items-center sm:items-start text-center sm:text-left rounded-2xl transition duration-500`}
+              variants={itemstyle}
+              className={`${item.cardStyle} relative h-auto md:min-h-[520px] w-full md:max-w-[450px] p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-1 items-center sm:items-start text-center sm:text-left rounded-2xl hover:transition-all hover:duration-300 hover:bg-[#FFF] hover:ease-in-out transition-all duration-300 ease-in-out`}
             >
-              <p className="text-xl md:text-2xl font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) font-poppins leading-none">
+              <p className="text-sm md:text-lg font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) uppercase font-poppins leading-none">
                 {item.title}
               </p>
               <p className="text-xl sm:text-2xl lg:text-3xl font-bold font-poppins text-[#111827]">
@@ -111,7 +155,7 @@ const Pricing = () => {
               )}
               {/* <p className="text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-nunito">{item.message}</p> */}
               <div className="h-0.5 w-full bg-gray-300"></div>
-              <div className="flex flex-col justify-between gap-4 h-full w-full">
+              <div className="flex flex-col justify-between gap-4 md:gap-8 h-full w-full">
                 <ul className="flex flex-col justify-start items-start gap-2 mt-2 md:pt-6">
                   {item.features.map((feature, idx) => (
                     <li
@@ -149,9 +193,9 @@ const Pricing = () => {
                   {item.cover}
                 </span>
               )}
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );
