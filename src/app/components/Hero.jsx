@@ -3,8 +3,9 @@ import { animate, useMotionValue, motion } from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { AdvisorCard, advisors } from "./home/FindAdvisors";
+import { advisors } from "./home/FindAdvisors";
 import { FaArrowRight } from "react-icons/fa";
+import { AdvisorCard } from "./home-features/advisor-card";
 //  import { motion, animate, useMotionValue } from "framer-motion";
 // import { useEffect, useState } from "react";
 
