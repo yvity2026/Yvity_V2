@@ -127,7 +127,7 @@ export default function FindAdvisors() {
           </p>
           <h2 className="text-4xl md:text-5xl font-bold font-cormorant text-[#111827] mb-4 leading-[1.1]">
             Discover Verified Advisors
-            <br className="hidden md:block" /> Near You
+            <br className="hidden lg:block" /> Near You
           </h2>
           <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
             Search from 500+ YVITY verified insurance advisors across India.

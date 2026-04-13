@@ -39,6 +39,8 @@ export const AdvisorCard = ({
   recs,
   clients,
   tags,
+  isButtonHover,
+  ButtonText
 }) => {
   return (
     <div className="bg-white rounded-[32px] p-2 sm:p-2.5 md:p-3 lg:p-2 xl:p-3 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
@@ -284,8 +286,15 @@ export const AdvisorCard = ({
         </div>
 
         {/* Button */}
-        <button className="cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] text-[#115e59] font-extrabold  hover:bg-[#076868] hover:text-[#F59E0B] transition-colors flex items-center justify-center gap-2 mt-auto mb-2">
-          View Profile
+        <button 
+        // className={`${ isButtonHover ? "hover:bg-[#076868] hover:text-[#F59E0B]" : ``} cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] text-[#115e59] font-extrabold  hover:bg-[#076868] hover:text-[#F59E0B] transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
+        className={`${
+    isButtonHover
+      ? "bg-(--primary-900,#0A4A4A) text-[#F59E0B] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)]" // always active
+      : "text-[#115e59] hover:bg-[#076868] hover:text-[#F59E0B]"
+  } cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] font-extrabold transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
+        >
+          {ButtonText ? "View Sample Profile" : "View Profile"}
           <svg
             className="w-4 h-4"
             fill="none"

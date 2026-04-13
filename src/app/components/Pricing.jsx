@@ -97,7 +97,7 @@ const Pricing = () => {
       //   "No priority support",
       // ],
       cardStyle:
-        "hover:rounded-[16px] hover:border border-[#F59E0B] bg-white hover:shadow-[0_0_4px_2px_rgba(217,119,6,0.25)]",
+        "hover:rounded-[16px] border border-[#F59E0B] bg-white hover:shadow-[0_0_4px_2px_rgba(217,119,6,0.25)]",
       buttonText: "Get Gold",
       buttonStyle:
         "flex items-center justify-center gap-2 w-full xl:min-h-[44px] rounded-full text-xs sm:text-sm md:text-base px-4 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3 bg-gradient-to-r from-[rgba(217,119,6,0.9)] to-[rgba(255,169,70,0.9)] hover:shadow-[0_4px_12px_rgba(217,119,6,0.25)] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[var(--Pearl-Whitepage-background,#F8F6F1)]",
@@ -112,7 +112,7 @@ const Pricing = () => {
       id="pricing"
       className="py-12 sm:py-16 md:py-20 flex flex-col items-center md:gap-10  lg:py-[71px] bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden"
     >
-      <div className="flex flex-col w-full max-w-384 px-4 lg:px-12 md:px-6  sm:px-1">
+      <div className="flex flex-col w-full max-w-384 px-4 lg:px-12 md:px-1  sm:px-6">
         <span className="flex flex-col justify-center items-center md:gap-4 md:items-start">
           <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm uppercase font-semibold">
             Pricing
