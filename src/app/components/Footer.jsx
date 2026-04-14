@@ -37,7 +37,7 @@ const Footer = () => {
   return (
     <footer className="w-full bg-(--Primary-950,#003234) py-10 md:py-13">
       {/* First Layer */}
-      <div className="max-w-384 mx-auto text-wrap px-4 sm:px-1 md:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-34 xl:gap-96 w-full">
+      <div className="max-w-384 mx-auto text-wrap px-4 sm:px-1 md:px-6 lg:px-16 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-34 xl:gap-96 w-full">
         {/* Logo & Description */}
         <div className="flex flex-col gap-4 text-[#B5B5B5]">
           <Image
@@ -85,7 +85,7 @@ const Footer = () => {
       <div className="border-t border-gray-600/50 mt-10"></div>
 
       {/* Second Layer */}
-      <div className="max-w-384 mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center py-6 gap-3 text-xs md:text-sm text-gray-400 text-center md:text-left font-nunito">
+      <div className="max-w-384 mx-auto px-4 sm:px-1 md:px-4 lg:px-16 flex flex-col md:flex-row justify-between items-center py-6 gap-3 text-xs md:text-sm text-gray-400 text-center md:text-left font-nunito">
         <p>
           &copy; 2026 Medhaara Innovations Private Limited. All rights reserved.
         </p>

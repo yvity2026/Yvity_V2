@@ -103,7 +103,7 @@ const Pricing = () => {
         "flex items-center justify-center gap-2 w-full xl:min-h-[44px] rounded-full text-xs sm:text-sm md:text-base px-4 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3 bg-gradient-to-r from-[rgba(217,119,6,0.9)] to-[rgba(255,169,70,0.9)] hover:shadow-[0_4px_12px_rgba(217,119,6,0.25)] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[var(--Pearl-Whitepage-background,#F8F6F1)]",
       cover: "most popular",
       coverStyle:
-        "absolute top-0  left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-(--primary-900,#0A4A4A) text-[var(--Pearl-Whitepage-background,#F8F6F1)] rounded-[16px] bg-gradient-to-r from-[#D97706] to-[#FF8900] xl:text-[10px]  text-xs px-1 xl:px-3 py-1 rounded-full",
+        "absolute top-0  left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-(--primary-900,#0A4A4A) text-[var(--Pearl-Whitepage-background,#F8F6F1)] rounded-[16px] bg-gradient-to-r from-[#D97706] to-[#FF8900] xl:text-[13px]  text-xs px-1 xl:px-3 py-1 rounded-full",
     },
   ];
 
@@ -112,7 +112,7 @@ const Pricing = () => {
       id="pricing"
       className="py-12 sm:py-16 md:py-20 flex flex-col items-center md:gap-10  lg:py-[71px] bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden"
     >
-      <div className="flex flex-col w-full max-w-384 px-4 lg:px-12 md:px-1  sm:px-6">
+      <div className="flex flex-col w-full max-w-384 px-1 lg:px-16 md:px-6  sm:px-1">
         <span className="flex flex-col justify-center items-center md:gap-4 md:items-start">
           <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm uppercase font-semibold">
             Pricing
@@ -129,25 +129,31 @@ const Pricing = () => {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 place-items-center w-full px-6 md:px-1 lg:px-6.25 xl:px-[50px] my-4 md:mt-[37px]"
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-2 lg:gap-8 place-items-center w-full px-6 md:px-1 lg:px-6 xl:px-[50px] my-4 md:mt-[37px]"
         >
           {pricingData.map((item, index) => (
             <motion.div
               key={index}
               variants={itemstyle}
-              className={`${item.cardStyle} relative h-auto md:min-h-[520px] w-full md:max-w-[450px] p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-1 items-center sm:items-start text-center sm:text-left rounded-2xl hover:transition-all hover:duration-300 hover:bg-[#FFF] hover:ease-in-out transition-all duration-300 ease-in-out`}
+              className={`${item.cardStyle} relative h-auto min-h-96 md:min-h-[520px] w-full md:max-w-[450px] p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-2 items-center sm:items-start text-center sm:text-left rounded-2xl hover:transition-all hover:duration-300 hover:bg-[#FFF] hover:ease-in-out transition-all duration-300 ease-in-out`}
             >
-              <p className="text-sm md:text-lg font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) uppercase font-poppins leading-none">
+              <p className="text-xl md:text-2xl font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) uppercase font-poppins leading-none">
                 {item.title}
               </p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-bold font-poppins text-[#111827]">
-                ₹{item.price.split("/")[0]}
+              <p
+                className={`text-xl sm:text-2xl lg:text-3xl font-bold font-poppins text-[#111827] ${
+                  Number(item.price?.split("/")[0] || 0) === 0
+                    ? "invisible"
+                    : ""
+                }`}
+              >
+                ₹{Number(item.price?.split("/")[0] || 0)}
                 <span className="text-gray-400 text-base font-bold">
                   {item.period}
                 </span>
               </p>
               {item.message ? (
-                <p className=" text-[10px] lg:text-[13px] xl:text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-nunito">
+                <p className=" text-[15px] md:text-[11px] lg:text-[13px] xl:text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-nunito">
                   {item.message}
                 </p>
               ) : (
@@ -155,12 +161,12 @@ const Pricing = () => {
               )}
               {/* <p className="text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-nunito">{item.message}</p> */}
               <div className="h-0.5 w-full bg-gray-300"></div>
-              <div className="flex flex-col justify-between gap-4 md:gap-8 h-full w-full">
-                <ul className="flex flex-col justify-start items-start gap-2 mt-2 md:pt-6">
+              <div className="flex flex-col justify-between min-h-86 md:gap-8  w-full">
+                <ul className="flex flex-col justify-start items-start gap-3 md:gap-2 mt-2 md:pt-6">
                   {item.features.map((feature, idx) => (
                     <li
                       key={idx}
-                      className="lg:text-base md:text-md text-xs xl:font-normal md:leading-[26px] text-slate-700 font-nunito flex items-center gap-2"
+                      className="lg:text-base md:text-sm text-md xl:font-normal md:leading-[26px] text-slate-700 font-nunito flex items-center gap-4"
                     >
                       <FaCheck className="text-green-400" />
                       {feature}
@@ -171,7 +177,7 @@ const Pricing = () => {
                   {item.nonFeatures?.map((nonFeature, idx) => (
                     <li
                       key={idx}
-                      className="lg:text-base md:text-md text-xs font-normal md:leading-[26px] text-slate-700 font-nunito flex md:items-center gap-2"
+                      className="lg:text-base md:text-sm text-md font-normal md:leading-[26px] text-slate-700 font-nunito flex md:items-center gap-4"
                     >
                       <RxCross2 />
                       {nonFeature}
@@ -187,7 +193,7 @@ const Pricing = () => {
               </div>
               {item.cover && (
                 <span
-                  className={`${item.coverStyle} flex items-center gap-1 font-poppins md:gap-2 md:w-32`}
+                  className={`${item.coverStyle} flex items-center gap-1 font-poppins font-semibold md:gap-2 md:w-36`}
                 >
                   <Check size={16} />
                   {item.cover}

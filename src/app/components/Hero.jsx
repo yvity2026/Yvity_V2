@@ -17,14 +17,13 @@ const Hero = () => {
   };
 
   const CountUp = ({ value }) => {
-
     const motionValue = useMotionValue(0);
     const [display, setDisplay] = useState(0);
 
     useEffect(() => {
       const controls = animate(motionValue, value, {
         duration: 3, // seconds
-        onUpdate: (v) => setDisplay(Math.floor(v)), // update displayed  
+        onUpdate: (v) => setDisplay(Math.floor(v)), // update displayed
       });
 
       return () => controls.stop();
@@ -116,30 +115,30 @@ const Hero = () => {
           transition={{ duration: 0.8, ease: "easeOut" }}
           viewport={{ once: true, margin: "-100px" }}
         >
-          <span className="flex items-center gap-2 py-1 xl:py-1 px-3 rounded-[30px] border border-[#D7D7D7] bg-white w-max">
+          <span className="flex items-center gap-2 py-1 xl:py-1 px-2 rounded-[30px] border border-[#D7D7D7] bg-white max-w-full">
             <motion.span
               className="h-2 w-2 rounded-full bg-orange-300"
               animate={{ scale: [0.5, 1, 0.5] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <p className="font-poppins text-[9px] text-left md:text-left lg:text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
+            <p className="font-poppins text-[13px] break-words whitespace-normal text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
-          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-4xl md:text-[64px] font-cormorant font-bold leading-10 md:leading-16 lg:leading-16">
-          <p className="text-(--ct-as-badges-accents,#F59E0B) text-3xl text-left md:text-left md:text-6xl xl:text-7xl font-cormorant font-bold md:leading-16">
-            One Credible Profile.
-          </p>
+          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-5xl  md:text-[64px] font-cormorant font-bold leading-10 md:leading-16 lg:leading-16">
+            <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-5xl text-left md:text-left md:text-6xl xl:text-7xl font-cormorant font-bold md:leading-16">
+              Build a Credible Profile.
+            </p>
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className="w-full xl:max-w-xl leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-left lg:text-left text-[10px] px-1 md:px-1 md:text-lg">
+          <p className="w-full xl:max-w-xl leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-left lg:text-left text-[15px] px-1 md:px-1 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
           </p>
-          <button className="w-52 md:w-74.75 h-10 md:h-13 font-poppins py-3.5 px-5.5 flex items-start gap-1 bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-xs md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300">
-            <p className="mx-auto">Create Your Free Profile</p>
+          <button className="w-62 md:w-74.75 h-13 md:h-13 font-poppins py-3.5 px-3 md:px-5 flex items-center gap- bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300">
+            <p className="mx-auto font-semibold">Create Your Free Profile</p>
             <span>
               <FaArrowRight />
             </span>
@@ -160,7 +159,11 @@ const Hero = () => {
           viewport={{ once: true, margin: "-100px" }}
         >
           <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
-            <AdvisorCard {...advisors[0]} isButtonHover={true} ButtonText={true} />
+            <AdvisorCard
+              {...advisors[0]}
+              isButtonHover={true}
+              ButtonText={true}
+            />
           </div>
         </motion.div>
       </div>
