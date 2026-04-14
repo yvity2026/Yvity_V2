@@ -71,7 +71,7 @@ export const AdvisorCard = ({
             <h3 className="text-black font-poppins text-[13px] sm:text-[14px] md:text-[16px] lg:text-[16px] xl:lg:text-[15px] 2xl:text-[18px] font-semibold leading-none">
               {name}
             </h3>
-            <p className="text-[#F59E0B] font-nunito text-[11px] sm:text-[12px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px] font-normal leading-none mt-2">
+            <p className="text-[#F59E0B] font-poppins text-[11px] sm:text-[12px] md:text-[14px] lg:text-[14px] xl:text-[15px] 2xl:text-[16px] font-normal leading-none mt-2">
               {title}
             </p>
             <div className="flex items-center gap-1.5 text-[#6B7280] font-poppins text-[9px] sm:text-[10px] md:text-[12px] lg:text-[12px] xl:text-[13px] 2xl:text-[14px] font-normal leading-none mt-2">
@@ -127,7 +127,7 @@ export const AdvisorCard = ({
             return (
               <span
                 key={tag}
-                className={`${config.bg} ${config.text} text-[#0A4A4A] text-[10px] sm:text-[11px] md:text-[12px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5 font-medium font-nunito`}
+                className={`${config.bg} ${config.text} text-[#0A4A4A] text-[10px] sm:text-[11px] md:text-[12px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5 font-medium font-poppins`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 {tag}
@@ -222,7 +222,7 @@ export const AdvisorCard = ({
               }}
             />
 
-            <p className="text-[#F59E0B] font-nunito text-[14px] font-bold pt-1.5 relative z-10">
+            <p className="text-[#F59E0B] font-poppins text-[14px] font-bold pt-1.5 relative z-10">
               {scoreLabel}
             </p>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 const testimonialsData = [
   {
@@ -65,112 +65,255 @@ const Testimonials = () => {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-3 lg:gap-6">
-          {testimonialsData.map((testimonial) => (
-            <div
-              key={testimonial.id}
-              className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-4 lg:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300"
-            >
-              <span className="absolute left-0 top-0 h-full w-[5px] bg-[#0D6060] origin-center scale-y-0 transition-transform duration-500 ease-in-out group-hover:scale-y-100"></span>{" "}
-              {/* Card Header */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-4 md:gap-2 ">
-                  <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
-                    {testimonial.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
-                      {testimonial.name}
-                    </h4>
-                    <p className="text-gray-500 text-xs font-poppins">
-                      {testimonial.role}
-                    </p>
-                  </div>
-                </div>
+        {/* Removed pb-4 from this wrapper */}
+        <div className="w-full overflow-x-auto overflow-y-hidden no-scrollbar">
+          <div
+            className="
+              flex lg:grid 
+              lg:grid-cols-3 
+              lg:gap-6 
+              w-max lg:w-full 
+              animate-marquee lg:animate-none 
+              pause-on-interaction
+            "
+          >
+            {/* --- GROUP 1 (Visible everywhere) --- */}
+            <div className="flex gap-6 md:gap-3 lg:contents pr-6 md:pr-3 lg:pr-0">
+              {testimonialsData.map((testimonial) => (
+                <div
+                  key={`group1-${testimonial.id}`}
 
-                {testimonial.type === "Advisor" ? (
-                  <span className="bg-blue-50 text-blue-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
-                    <img
-                      src="/svgs/fluent-emoji-flat_shield.svg"
-                      alt="Advisor"
-                      className="w-3 h-3"
-                    />
-                    Advisor
-                  </span>
-                ) : (
-                  <span className="bg-green-50 text-green-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
-                    <img
-                      src="/svgs/clarity_user-solid.svg"
-                      alt="Advisor"
-                      className="w-3 h-3"
-                    />
-                    Customer
-                  </span>
-                )}
-              </div>
-              {testimonial.hasAudio && (
-                <div className="bg-white rounded-xl p-3 flex items-center gap-3 mb-4 shadow-sm border border-gray-100">
-                  <button className="w-8 h-8 rounded-full cursor-pointer bg-[#0a4d46] flex flex-shrink-0 items-center justify-center text-white">
-                    <img src="/svgs/line-md_play-filled.svg" alt="Play Audio" />
-                  </button>
-                  <div className="flex-1 flex items-center gap-[3px] h-6">
-                    {waveHeights.map((height, i) => {
-                      const isActive = i < 5;
+                  className="w-[88vw] sm:w-[400px] md:w-[42vw] lg:w-auto flex-shrink-0 lg:flex-shrink-0 py-3"
+                >
+                  <div className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-4 lg:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300">
+                    <span className="absolute left-0 top-0 h-full w-[5px] bg-[#0D6060] origin-center scale-y-0 transition-transform duration-500 ease-in-out group-hover:scale-y-100"></span>
 
-                      return (
-                        <div
-                          key={i}
-                          className={`w-[2px] rounded-full transition-all duration-300 ${
-                            isActive ? "bg-[#0a4d46]" : "bg-gray-300"
-                          }`}
-                          style={{
-                            height: `${height}%`,
-                            opacity: isActive ? 1 : 0.6,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                  <span className="text-xs font-medium text-gray-500 w-8 text-right">
-                    {testimonial.audioDuration}
-                  </span>
-                </div>
-              )}
-              <p
-                className={`text-gray-600 text-[12px] lg:text-[14px] font-nunito leading-relaxed italic mb-5 ${testimonial.hasAudio ? "line-clamp-3" : ""}`}
-              >
-                {testimonial.text}
-              </p>
-              <div className="flex items-center justify-between mt-auto">
-                <div className="flex text-amber-400 gap-1">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <svg
-                      key={i}
-                      className="w-4 h-4 fill-current"
-                      viewBox="0 0 20 20"
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-4 md:gap-2">
+                        <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
+                          {testimonial.name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")}
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
+                            {testimonial.name}
+                          </h4>
+                          <p className="text-gray-500 text-xs font-poppins">
+                            {testimonial.role}
+                          </p>
+                        </div>
+                      </div>
+
+                      {testimonial.type === "Advisor" ? (
+                        <span className="bg-blue-50 text-blue-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                          <img
+                            src="/svgs/fluent-emoji-flat_shield.svg"
+                            alt="Advisor"
+                            className="w-3 h-3"
+                          />
+                          Advisor
+                        </span>
+                      ) : (
+                        <span className="bg-green-50 text-green-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                          <img
+                            src="/svgs/clarity_user-solid.svg"
+                            alt="Customer"
+                            className="w-3 h-3"
+                          />
+                          Customer
+                        </span>
+                      )}
+                    </div>
+
+                    {testimonial.hasAudio && (
+                      <div className="bg-white rounded-xl p-3 flex items-center gap-3 mb-4 shadow-sm border border-gray-100">
+                        <button className="w-8 h-8 rounded-full cursor-pointer bg-[#0a4d46] flex flex-shrink-0 items-center justify-center text-white">
+                          <img
+                            src="/svgs/line-md_play-filled.svg"
+                            alt="Play Audio"
+                          />
+                        </button>
+                        <div className="flex-1 flex items-center gap-[3px] h-6">
+                          {waveHeights.map((height, i) => {
+                            const isActive = i < 5;
+                            return (
+                              <div
+                                key={i}
+                                className={`w-[2px] rounded-full transition-all duration-300 ${
+                                  isActive ? "bg-[#0a4d46]" : "bg-gray-300"
+                                }`}
+                                style={{
+                                  height: `${height}%`,
+                                  opacity: isActive ? 1 : 0.6,
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="text-xs font-medium text-gray-500 w-8 text-right">
+                          {testimonial.audioDuration}
+                        </span>
+                      </div>
+                    )}
+
+                    <p
+                      className={`text-gray-600 text-[12px] lg:text-[14px] font-nunito leading-relaxed italic mb-5 ${testimonial.hasAudio ? "line-clamp-3" : ""}`}
                     >
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
+                      {testimonial.text}
+                    </p>
+
+                    <div className="flex items-center justify-between mt-auto">
+                      <div className="flex text-amber-400 gap-1">
+                        {[...Array(testimonial.rating)].map((_, i) => (
+                          <svg
+                            key={i}
+                            className="w-4 h-4 fill-current"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
+                      <span className="text-[#0a4d46] text-xs font-semibold flex items-center gap-1 font-poppins">
+                        <img
+                          src={
+                            testimonial.status === "Verified"
+                              ? "/svgs/mdi_shield-tick.svg"
+                              : "/svgs/mdi_tick.svg"
+                          }
+                          alt="Status"
+                          className="w-4 h-4"
+                        />
+                        {testimonial.status}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <span className="text-[#0a4d46] text-xs font-semibold flex items-center gap-1 font-poppins">
-                  <img
-                    src={
-                      testimonial.status === "Verified"
-                        ? "/svgs/mdi_shield-tick.svg"
-                        : "/svgs/mdi_tick.svg"
-                    }
-                    alt="Status"
-                    className="w-4 h-4"
-                  />
-                  {testimonial.status}
-                </span>
-              </div>
+              ))}
             </div>
-          ))}
+
+            {/* --- GROUP 2 (Duplicate for seamless mobile loop, hidden on desktop) --- */}
+            <div
+              aria-hidden="true"
+              className="flex gap-6 md:gap-3 lg:hidden pr-6 md:pr-3"
+            >
+              {testimonialsData.map((testimonial) => (
+                <div
+                  key={`group2-${testimonial.id}`}
+                  /* ADDED py-3 here too! */
+                  className="w-[88vw] sm:w-[400px] md:w-[42vw] flex-shrink-0 py-3"
+                >
+                  <div className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-4 lg:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300">
+                    <span className="absolute left-0 top-0 h-full w-[5px] bg-[#0D6060] origin-center scale-y-0 transition-transform duration-500 ease-in-out group-hover:scale-y-100"></span>
+
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-4 md:gap-2">
+                        <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
+                          {testimonial.name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")}
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
+                            {testimonial.name}
+                          </h4>
+                          <p className="text-gray-500 text-xs font-poppins">
+                            {testimonial.role}
+                          </p>
+                        </div>
+                      </div>
+
+                      {testimonial.type === "Advisor" ? (
+                        <span className="bg-blue-50 text-blue-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                          <img
+                            src="/svgs/fluent-emoji-flat_shield.svg"
+                            alt="Advisor"
+                            className="w-3 h-3"
+                          />
+                          Advisor
+                        </span>
+                      ) : (
+                        <span className="bg-green-50 text-green-600 text-xs px-3 py-1 rounded-full flex items-center justify-center gap-1.5 font-medium whitespace-nowrap font-poppins">
+                          <img
+                            src="/svgs/clarity_user-solid.svg"
+                            alt="Customer"
+                            className="w-3 h-3"
+                          />
+                          Customer
+                        </span>
+                      )}
+                    </div>
+
+                    {testimonial.hasAudio && (
+                      <div className="bg-white rounded-xl p-3 flex items-center gap-3 mb-4 shadow-sm border border-gray-100">
+                        <button className="w-8 h-8 rounded-full cursor-pointer bg-[#0a4d46] flex flex-shrink-0 items-center justify-center text-white">
+                          <img
+                            src="/svgs/line-md_play-filled.svg"
+                            alt="Play Audio"
+                          />
+                        </button>
+                        <div className="flex-1 flex items-center gap-[3px] h-6">
+                          {waveHeights.map((height, i) => {
+                            const isActive = i < 5;
+                            return (
+                              <div
+                                key={i}
+                                className={`w-[2px] rounded-full transition-all duration-300 ${
+                                  isActive ? "bg-[#0a4d46]" : "bg-gray-300"
+                                }`}
+                                style={{
+                                  height: `${height}%`,
+                                  opacity: isActive ? 1 : 0.6,
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="text-xs font-medium text-gray-500 w-8 text-right">
+                          {testimonial.audioDuration}
+                        </span>
+                      </div>
+                    )}
+
+                    <p
+                      className={`text-gray-600 text-[12px] lg:text-[14px] font-nunito leading-relaxed italic mb-5 ${testimonial.hasAudio ? "line-clamp-3" : ""}`}
+                    >
+                      {testimonial.text}
+                    </p>
+
+                    <div className="flex items-center justify-between mt-auto">
+                      <div className="flex text-amber-400 gap-1">
+                        {[...Array(testimonial.rating)].map((_, i) => (
+                          <svg
+                            key={i}
+                            className="w-4 h-4 fill-current"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
+                      <span className="text-[#0a4d46] text-xs font-semibold flex items-center gap-1 font-poppins">
+                        <img
+                          src={
+                            testimonial.status === "Verified"
+                              ? "/svgs/mdi_shield-tick.svg"
+                              : "/svgs/mdi_tick.svg"
+                          }
+                          alt="Status"
+                          className="w-4 h-4"
+                        />
+                        {testimonial.status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -103,7 +103,7 @@ const Pricing = () => {
         "flex items-center justify-center gap-2 w-full xl:min-h-[44px] rounded-full text-xs sm:text-sm md:text-base px-4 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3 bg-gradient-to-r from-[rgba(217,119,6,0.9)] to-[rgba(255,169,70,0.9)] hover:shadow-[0_4px_12px_rgba(217,119,6,0.25)] transition-all duration-500 active:scale-[0.98] cursor-pointer text-[var(--Pearl-Whitepage-background,#F8F6F1)]",
       cover: "most popular",
       coverStyle:
-        "absolute top-0  left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-(--primary-900,#0A4A4A) text-[var(--Pearl-Whitepage-background,#F8F6F1)] rounded-[16px] bg-gradient-to-r from-[#D97706] to-[#FF8900] xl:text-[10px]  text-xs px-1 xl:px-3 py-1 rounded-full",
+        "absolute top-0  left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-(--primary-900,#0A4A4A) text-[var(--Pearl-Whitepage-background,#F8F6F1)] rounded-[16px] bg-gradient-to-r from-[#D97706] to-[#FF8900] xl:text-[10px] text-center  text-xs px-1 xl:px-3 py-1 rounded-full",
     },
   ];
 
@@ -141,7 +141,7 @@ const Pricing = () => {
                 {item.title}
               </p>
               <p className="text-xl sm:text-2xl lg:text-3xl font-bold font-poppins text-[#111827]">
-                ₹{item.price.split("/")[0]}
+                ₹ {item.price.split("/")[0]}
                 <span className="text-gray-400 text-base font-bold">
                   {item.period}
                 </span>
