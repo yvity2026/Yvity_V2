@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { motion } from 'framer-motion'
+import { motion } from "framer-motion";
 import { AdvisorCard } from "../home-features/advisor-card";
 export const advisors = [
   {
@@ -76,7 +76,6 @@ export const advisors = [
     tags: ["Life Insurance", "Health Insurance", "MDRT", "Founding"],
   },
 ];
-
 
 export default function FindAdvisors() {
   const [searchName, setSearchName] = useState("");
@@ -261,10 +260,47 @@ export default function FindAdvisors() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-4 lg:gap-3 xl:gap-6 px-1 md:px-2 lg:px-1 mb-12">
-          {filteredAdvisors.map((advisor, index) => (
-            <AdvisorCard key={index} {...advisor} />
-          ))}
+        <div className="w-full overflow-x-auto overflow-y-hidden px-1 md:px-2 lg:px-1 mb-12 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            className="
+      flex lg:grid 
+      lg:grid-cols-3 
+      lg:gap-3 xl:gap-6 
+      w-max lg:w-full 
+      py-4
+      animate-marquee lg:animate-none 
+      pause-on-interaction
+    "
+          >
+            {/* --- GROUP 1 (Visible everywhere) --- */}
+            {/* On desktop, 'lg:contents' makes this wrapper disappear so cards join the parent grid normally */}
+            <div className="flex gap-8 md:gap-4 lg:contents pr-8 md:pr-4 lg:pr-0">
+              {filteredAdvisors.map((advisor, index) => (
+                <div
+                  key={`group1-${index}`}
+                  className="w-[88vw] sm:w-[400px] md:w-[46vw] lg:w-auto flex-shrink-0 lg:flex-shrink-0"
+                >
+                  <AdvisorCard {...advisor} />
+                </div>
+              ))}
+            </div>
+
+            {/* --- GROUP 2 (Duplicate for seamless mobile loop) --- */}
+            {/* Hidden entirely on desktop using 'lg:hidden' */}
+            <div
+              aria-hidden="true"
+              className="flex gap-8 md:gap-4 lg:hidden pr-8 md:pr-4"
+            >
+              {filteredAdvisors.map((advisor, index) => (
+                <div
+                  key={`group2-${index}`}
+                  className="w-[88vw] sm:w-[400px] md:w-[46vw] flex-shrink-0"
+                >
+                  <AdvisorCard {...advisor} />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex justify-center mt-6">

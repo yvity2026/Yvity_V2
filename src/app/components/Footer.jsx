@@ -59,7 +59,7 @@ const Footer = () => {
         </div>
 
         {/* Footer Links */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 justify-items-center gap-8 text-white font-poppins">
+        <div className="grid grid-cols-2 sm:grid-cols-3 justify-items-center gap-8 text-white font-poppins w-full">
           {FooterItems.map((item, index) => (
             <div key={index} className="flex flex-col gap-3">
               <h1 className="text-xs md:text-lg font-semibold leading-normal lg:text-sm xl:text-base">
