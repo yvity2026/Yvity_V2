@@ -38,7 +38,7 @@ const Getstarted = () => {
   ];
   return (
     <section className="py-12 md:py-16 lg:py-20 w-full bg-[linear-gradient(104deg,#073232_12.09%,#0E7B7B_97.27%)] flex justify-center items-center overflow-x-hidden">
-      <div className="w-full max-w-384 px-4 sm:px-1 md:px-6 lg:px-12 flex flex-col justify-center items-center md:items-start gap-[43px]">
+      <div className="w-full max-w-384 px-4 sm:px-1 md:px-6 lg:px-16 flex flex-col justify-center items-center md:items-start gap-[43px]">
         <span className="flex flex-col items-center md:items-start gap-4">
           <p className="text-[#F59E0B] font-poppins text-sm font-semibold uppercase tracking-[1.4px]">
             Get Started
