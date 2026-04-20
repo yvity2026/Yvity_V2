@@ -17,12 +17,10 @@
   left: -70%;
   width: 50%;
   height: 100%;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.6) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(120deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.6) 50%,
+      transparent 100%);
   transform: skewX(-20deg);
   animation: shineMove 2.2s infinite;
 }
@@ -31,6 +29,7 @@
   0% {
     left: -70%;
   }
+
   100% {
     left: 130%;
   }
@@ -42,27 +41,34 @@
   --animate-marquee: marquee 30s linear infinite;
 
   @keyframes marquee {
-    0% { transform: translateX(0%); }
-    100% { transform: translateX(-50%); }
+    0% {
+      transform: translateX(0%);
+    }
+
+    100% {
+      transform: translateX(-50%);
+    }
   }
 }
 
-/* 2. Add custom utilities */
+
 @layer utilities {
+
   .pause-on-interaction:hover,
   .pause-on-interaction:active {
     animation-play-state: paused;
   }
 
-  /* Completely hides the scrollbar track and thumb on all browsers */
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
     width: 0px;
     height: 0px;
     background: transparent;
   }
+
   .no-scrollbar {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

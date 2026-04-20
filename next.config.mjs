@@ -31,6 +31,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
+    allowedDevOrigins: ['192.168.1.53'],
 
   webpack(config) {
     const fileLoaderRule = config.module.rules.find((rule) =>
