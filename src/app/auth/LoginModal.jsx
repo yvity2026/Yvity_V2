@@ -282,16 +282,25 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const mobileValue = watch("mobile") || "";
   const otpValue = watch("otp") || "";
 
-  // Reset state when opened
+  // Reset state and manage body scroll when opened
   useEffect(() => {
     if (isOpen) {
       setStep(1);
       reset(); // Resets React Hook Form
       setOtpArray(["", "", "", ""]);
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
     }
+
+    return () => {
+      document.body.style.overflow = "unset";
+    };
   }, [isOpen, reset]);
 
   if (!isOpen) return null;
+
+  
 
 const handleMobileChange = (e) => {
     // 1. \D completely removes non-numbers
