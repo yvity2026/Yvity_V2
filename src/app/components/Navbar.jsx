@@ -4,6 +4,8 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
+import LoginModal from "../auth/LoginModal";
+import RegistrationModal from "../auth/RegistrationModal";
 const Navitems = [
   {
     name: "Home",
@@ -21,11 +23,10 @@ const scrollToSection = (id) => {
 
 const Navbar = () => {
   const [isopen, setIsOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isSignupOpen, setIsSignupOpen] = useState(false);
   return (
     <nav className="fixed top-0 h-14 lg:h-17.5 w-full z-50">
-      {/* <div className="h-full flex items-center justify-between w-full max-w-7xl mx-auto p-4 px-8 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 backdrop-blur-sm bg-[#FAFAFA]"> */}
-      {/* <div className="relative h-full flex items-center justify-between w-full md:max-w-[770px] lg:max-w-[1026px] xl:max-w-[1282px] mx-auto p-4 md:px-4 lg:px-6.5 md:py-3 lg:py-3 rounded-[100px] border bg-gradient-to-r from-[#0D6060] to-[#F59E0B] md:mt-9 shadow-2xl md:hover:scale-105 md:transition md:duration-800 bg-[#FAFAFA]">
-      <div className=" absolute z-50 h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-4 md:px-6 lg:px-8.5 md:py-5 lg:py-5 rounded-[100px] border border-[#0D6060] md:mt-11 shadow-2xl md:hover:scale-105 md:transition md:duration-800 bg-[#FAFAFA]"> */}
       <div className="relative h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-[1px]  rounded-b-[25px] sm:rounded-[100px] bg-gradient-to-r from-[#0D6060] to-[#F59E0B] md:mt-9 shadow-2xl md:hover:scale-105 md:transition md:duration-800">
   <div className="relative z-10 h-full flex items-center justify-between w-full mx-auto p-4 md:px-6 lg:px-8.5 md:py-5 lg:py-5 rounded-b-[25px]  sm:rounded-[100px] bg-[#FAFAFA]">
         <div className="flex items-center justify-center ">
@@ -34,10 +35,10 @@ const Navbar = () => {
             alt="logo"
             width={70}
             height={70}
+            loading="eager"
           />
         </div>
         {/* Desktop */}
-        {/* <div className="hidden md:flex md:items-center h-full md:w-full border-2 border-red-500"> */}
         <div className="hidden md:flex md:items-center h-full justify-end md:gap-4 lg:gap-8 xl:gap-16">
           {/* Navbar Items */}
           <ul className="flex items-center md:gap-2 lg:gap-5 md:text-xs lg:text-sm xl:font-medium xl:gap-10 font-poppins">
@@ -52,10 +53,14 @@ const Navbar = () => {
           </ul>
           {/* Buttons */}
           <div className="flex items-center gap-3 lg:gap-4 xl:gap-6 font-poppins font-medium">
-            <button className="h-6 md:text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) hover:text-white font-semibold cursor-pointer">
+            <button 
+              onClick={() => setIsLoginOpen(true)}
+              className="h-6 md:text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) hover:text-white font-semibold cursor-pointer">
               Login
             </button>
-            <button className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer">
+            <button 
+              onClick={() => setIsSignupOpen(true)}
+              className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer">
               Create Profile
             </button>
           </div>
@@ -83,7 +88,6 @@ const Navbar = () => {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 100, damping: 20 }}
-              //   className="md:hidden absolute top-17.5 left-0 w-full bg-amber-300 flex flex-col items-center gap-6 py-6"
               className="md:hidden fixed top-0 right-0 h-full w-64 bg-(--Pearl-Whitepage-background,#F8F6F1) flex flex-col items-start gap-6 py-6 px-6 z-50"
             >
               <button
@@ -101,16 +105,38 @@ const Navbar = () => {
                 </a>
               ))}
               <div className="self-end flex flex-col h-full gap-2 mt-4 w-full">
-                <button className="w-full h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) text-gray-700 font-semibold cursor-pointer">
+                <button 
+                  onClick={() => setIsLoginOpen(true)}
+                  className="w-full h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl leading-none border-2 border-(--Primary-700,#028382)  hover:border-2 hover:border-(--Primary-800,#076868) hover:bg-(--Primary-800,#076868) text-gray-700 font-semibold cursor-pointer">
                   Login
                 </button>
-                <button className="w-full mt-3 h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer">
+                <button 
+                  onClick={() => setIsSignupOpen(true)}
+                  className="w-full mt-3 h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer">
                   Create Profile
                 </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Modals */}
+        <LoginModal 
+          isOpen={isLoginOpen} 
+          onClose={() => setIsLoginOpen(false)} 
+          onSwitchToRegister={() => {
+            setIsLoginOpen(false);
+            setIsSignupOpen(true);
+          }} 
+        />
+        <RegistrationModal 
+          isOpen={isSignupOpen} 
+          onClose={() => setIsSignupOpen(false)} 
+          onSwitchToLogin={() => {
+            setIsSignupOpen(false);
+            setIsLoginOpen(true);
+          }}
+        />
     </nav>
   );
 };
