@@ -64,18 +64,18 @@ const Navbar = () => {
               Create Profile
             </button>
           </div>
+        </div>
 
-          {/* Mobile */}
-          <div className="md:hidden mr-1 max-w-full">
-            <button
-              onClick={() => {
-                setIsOpen((prev) => !prev);
-              }}
-              className="text-3xl"
-            >
-              <Menu size={30} />
-            </button>
-          </div>
+        {/* Mobile */}
+        <div className="md:hidden mr-1 max-w-full">
+          <button
+            onClick={() => {
+              setIsOpen((prev) => !prev);
+            }}
+            className="text-3xl"
+          >
+            <Menu size={30} />
+          </button>
         </div>
       </div>
       </div>
@@ -89,24 +89,30 @@ const Navbar = () => {
               transition={{ type: "spring", stiffness: 100, damping: 20 }}
               className="md:hidden fixed top-0 right-0 h-full w-64 bg-(--Pearl-Whitepage-background,#F8F6F1) flex flex-col items-start gap-6 py-6 px-6 z-50"
             >
-              <X size={30} />
-            </button>
-            <ul className="flex flex-col gap-6">
-              {Navitems.map((item, index) => (
-                <li key={index}>
-                  <a
-                    href={item.link}
-                    onClick={(e) => {
-                      e.preventDefault(); // prevent default anchor jump
-                      scrollToSection(item.link);
-                      setIsOpen((prev) => !prev);
-                    }}
-                    className="block text-lg font-medium text-gray-700 hover:text-black hover:scale-105 transition duration-300"
-                  >
-                    {item.name}
-                  </a>
-                </li>
-              ))}
+              <button 
+                onClick={() => setIsOpen(false)} 
+                className="self-end cursor-pointer text-gray-700 hover:text-black"
+                aria-label="Close menu"
+              >
+                <X size={30} />
+              </button>
+              <ul className="flex flex-col gap-6 w-full">
+                {Navitems.map((item, index) => (
+                  <li key={index}>
+                    <a
+                      href={item.link}
+                      onClick={(e) => {
+                        e.preventDefault(); // prevent default anchor jump
+                        scrollToSection(item.link);
+                        setIsOpen((prev) => !prev);
+                      }}
+                      className="block text-lg font-medium text-gray-700 hover:text-black hover:scale-105 transition duration-300"
+                    >
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
               <div className="self-end flex flex-col h-full gap-2 mt-4 w-full">
                 <button 
                   onClick={() => setIsLoginOpen(true)}
@@ -119,8 +125,11 @@ const Navbar = () => {
                   Create Profile
                 </button>
               </div>
+             
             </motion.div>
+            
           )}
+          
         </AnimatePresence>
 
         {/* Modals */}
