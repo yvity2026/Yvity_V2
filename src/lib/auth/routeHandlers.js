@@ -5,6 +5,7 @@ import { sendWhatsAppTemplate } from "@/lib/whatsapp/sender";
 import { NextResponse } from "next/server";
 
 const OTP_TTL_SECONDS = 5 * 60;
+const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_OTP_COOKIE = "yvity_email_otp";
@@ -26,6 +27,7 @@ const normalizeIndianMobile = (phone) => {
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
 const formatIndianPhone = (phone) => `91${normalizeIndianMobile(phone)}`;
+const normalizeDeviceToken = (token) => String(token || "").trim().slice(0, 255);
 
 const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
 
@@ -180,6 +182,70 @@ async function findUserByMobile(mobile) {
   return data;
 }
 
+const toValidDeviceTokenArray = (value) => {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter(
+    (entry) =>
+      entry &&
+      typeof entry === "object" &&
+      typeof entry.token === "string" &&
+      entry.token.trim()
+  );
+};
+
+const buildDeviceTokenEntry = (token, request, existingEntry = null) => {
+  const now = new Date();
+  const expiresAt = new Date(
+    now.getTime() + DEVICE_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000
+  );
+  const userAgent = request.headers.get("user-agent") || null;
+
+  return {
+    token,
+    platform: "web",
+    source: "browser_local",
+    user_agent: userAgent,
+    created_at: existingEntry?.created_at || now.toISOString(),
+    last_seen_at: now.toISOString(),
+    expires_at: expiresAt.toISOString(),
+  };
+};
+
+async function saveDeviceTokenForUser({ supabase, userId, deviceToken, request }) {
+  const normalizedToken = normalizeDeviceToken(deviceToken);
+
+  if (!userId || !normalizedToken) return;
+
+  const { data, error: selectError } = await supabase
+    .from("users")
+    .select("device_tokens")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (selectError) {
+    throw new Error(selectError.message);
+  }
+
+  const existingTokens = toValidDeviceTokenArray(data?.device_tokens);
+  const existingEntry =
+    existingTokens.find((entry) => entry.token === normalizedToken) || null;
+
+  const mergedTokens = [
+    ...existingTokens.filter((entry) => entry.token !== normalizedToken),
+    buildDeviceTokenEntry(normalizedToken, request, existingEntry),
+  ];
+
+  const { error: updateError } = await supabase
+    .from("users")
+    .update({ device_tokens: mergedTokens })
+    .eq("id", userId);
+
+  if (updateError) {
+    throw new Error(updateError.message);
+  }
+}
+
 async function findUserDebugByMobile(mobile) {
   try {
     const supabase = createAdminClient();
@@ -266,7 +332,7 @@ export async function sendOtpHandler(request) {
 
 export async function verifyOtpHandler(request) {
   try {
-    const { phone, token } = await request.json();
+    const { phone, token, deviceToken } = await request.json();
     const mobile = normalizeIndianMobile(phone);
 
     console.info("[auth:verify-otp] request", {
@@ -297,6 +363,17 @@ export async function verifyOtpHandler(request) {
     }
 
     const userRow = await findUserByMobile(mobile);
+
+    if (userRow?.id && normalizeDeviceToken(deviceToken)) {
+      const supabase = createAdminClient();
+      await saveDeviceTokenForUser({
+        supabase,
+        userId: userRow.id,
+        deviceToken,
+        request,
+      });
+    }
+
     const response = NextResponse.json({
       success: true,
       isNewUser: !userRow,
@@ -406,8 +483,17 @@ export async function verifyEmailOtpHandler(request) {
 
 export async function registerHandler(request) {
   try {
-    const { fullName, phone, dob, gender, email, city, profession } =
-      await request.json();
+    const {
+      fullName,
+      phone,
+      dob,
+      gender,
+      email,
+      city,
+      profession,
+      selfieUrl,
+      deviceToken,
+    } = await request.json();
     const mobile = normalizeIndianMobile(phone);
     const normalizedEmail = normalizeEmail(email);
 
@@ -462,6 +548,7 @@ export async function registerHandler(request) {
         email: normalizedEmail,
         city,
         profession,
+        selfie_url: selfieUrl,
         mobile_verified: true,
         email_verified: true,
       },
@@ -470,6 +557,15 @@ export async function registerHandler(request) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (normalizeDeviceToken(deviceToken)) {
+      await saveDeviceTokenForUser({
+        supabase,
+        userId,
+        deviceToken,
+        request,
+      });
     }
 
     const response = NextResponse.json({

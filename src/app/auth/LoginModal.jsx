@@ -12,6 +12,7 @@ import * as z from "zod";
 
 import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
+import { getOrCreateDeviceToken } from "@/lib/deviceToken";
 
 // Zod Validation Schema
 const loginSchema = z.object({
@@ -145,7 +146,11 @@ const handleMobileChange = (e) => {
       mobile: data.mobile,
       otpLength: String(data.otp || "").length,
     });
-    const result = await verifyOtp(data.mobile, data.otp);
+    const result = await verifyOtp(
+      data.mobile,
+      data.otp,
+      getOrCreateDeviceToken()
+    );
 
     if (result.error) {
       toast.error(result.error);
