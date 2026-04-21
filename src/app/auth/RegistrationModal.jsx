@@ -19,6 +19,8 @@ import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
 import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
 import { getOrCreateDeviceToken } from "@/lib/deviceToken";
 
+const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
+
 // Zod Validation Schema
 const registrationSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -470,7 +472,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
-      window.location.href = result.redirectUrl || "http://localhost:3001/dashboard";
+      window.location.href = result.redirectUrl || DASHBOARD_REDIRECT_FALLBACK;
     } finally {
       setIsSubmittingRegistration(false);
     }
