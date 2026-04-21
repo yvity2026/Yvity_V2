@@ -28,6 +28,7 @@ const loginSchema = z.object({
 const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const [step, setStep] = useState(1);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isResendingOtp, setIsResendingOtp] = useState(false);
   const otpRefs = useRef([]);
   
   // Local state purely for the individual OTP boxes to keep focus/paste logic intact
@@ -56,6 +57,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
     if (isOpen) {
       setStep(1);
       setIsSendingOtp(false);
+      setIsResendingOtp(false);
       reset(); // Resets React Hook Form
       setOtpArray(["", "", "", "", "", ""]);
       document.body.style.overflow = "hidden";
@@ -129,9 +131,14 @@ const handleMobileChange = (e) => {
     if (!isMobileValid) return;
 
     setIsSendingOtp(true);
-    const result = await sendOtp(mobileValue);
+    const result = await sendOtp(mobileValue, "login");
     if (result.error) {
       setIsSendingOtp(false);
+      if (result.redirectToRegister) {
+        toast.error(result.error);
+        onSwitchToRegister();
+        return;
+      }
       toast.error(result.error);
       return;
     }
@@ -146,19 +153,16 @@ const handleMobileChange = (e) => {
       mobile: data.mobile,
       otpLength: String(data.otp || "").length,
     });
-    const result = await verifyOtp(
-      data.mobile,
-      data.otp,
-      getOrCreateDeviceToken()
-    );
+    
+    const result = await verifyOtp(data.mobile, data.otp, getOrCreateDeviceToken(), "login");
 
     if (result.error) {
+      if (result.redirectToRegister) {
+        toast.error(result.error);
+        onSwitchToRegister();
+        return;
+      }
       toast.error(result.error);
-      return;
-    }
-
-    if (result.isNewUser) {
-      onSwitchToRegister();
       return;
     }
 
@@ -338,13 +342,38 @@ const handleMobileChange = (e) => {
                       Remember this device for 30 days
                     </label>
 
-                    <p className="text-gray-500 text-sm mt-2">
-                      <span className="text-[#0A4A4A] font-semibold cursor-pointer">
-                        Resend
-                      </span>{" "}
-                      in <span className="font-bold text-[#374151]">30</span>{" "}
-                      sec
-                    </p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (isResendingOtp) return;
+
+                        const isMobileValid = await trigger("mobile");
+                        if (!isMobileValid) {
+                          toast.error("Enter valid phone number");
+                          return;
+                        }
+
+                        setIsResendingOtp(true);
+                        const result = await sendOtp(mobileValue, "login");
+                        setIsResendingOtp(false);
+
+                        if (result.error) {
+                          if (result.redirectToRegister) {
+                            toast.error(result.error);
+                            onSwitchToRegister();
+                            return;
+                          }
+                          toast.error(result.error);
+                          return;
+                        }
+
+                        toast.success("OTP resent");
+                      }}
+                      disabled={isResendingOtp}
+                      className="text-gray-500 text-sm mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
+                    >
+                      {isResendingOtp ? "Resending..." : "Resend OTP"}
+                    </button>
                   </div>
                 </motion.div>
               )}

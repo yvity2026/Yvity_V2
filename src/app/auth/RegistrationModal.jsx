@@ -28,20 +28,29 @@ const registrationSchema = z.object({
   email: z.string().email("Enter a valid email address"),
   city: z.string().min(1, "City is required"),
   profession: z.string().min(1, "Profession is required"),
-  emailOtp: z.string().length(4, "4-digit OTP required").optional().or(z.literal("")),
+  emailOtp: z.string().length(6, "6-digit OTP required").optional().or(z.literal("")),
 });
 
 const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [step, setStep] = useState(1);
   const [isSendingPhoneOtp, setIsSendingPhoneOtp] = useState(false);
+  const [isResendingPhoneOtp, setIsResendingPhoneOtp] = useState(false);
+  const [isVerifyingPhoneOtp, setIsVerifyingPhoneOtp] = useState(false);
+  const [isSendingEmailOtp, setIsSendingEmailOtp] = useState(false);
+  const [isResendingEmailOtp, setIsResendingEmailOtp] = useState(false);
+  const [isVerifyingEmailOtp, setIsVerifyingEmailOtp] = useState(false);
   
   // Local array states purely for UI interaction (focus, paste, backspace)
   const [phoneOtp, setPhoneOtp] = useState(["", "", "", "", "", ""]);
   const phoneOtpRefs = useRef([]);
   const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   
-  const [otp, setOtp] = useState(["", "", "", ""]); // Email OTP
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]); // Email OTP
   const otpRefs = useRef([]);
+  const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const contentRef = useRef(null);
 
   // Selfie simulation state
   const [selfieState, setSelfieState] = useState("instructions"); // 'instructions', 'capture', 'capturing', 'uploading', 'success'
@@ -83,14 +92,29 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const phoneValue = watch("phone") || "";
   const emailValue = watch("email") || "";
 
+  const resetEmailVerificationState = () => {
+    setOtp(["", "", "", "", "", ""]);
+    setValue("emailOtp", "", { shouldValidate: false });
+    setIsEmailOtpSent(false);
+    setIsEmailVerified(false);
+  };
+
   useEffect(() => {
     if (isOpen) {
       setStep(1);
       setIsSendingPhoneOtp(false);
+      setIsResendingPhoneOtp(false);
+      setIsVerifyingPhoneOtp(false);
+      setIsResendingEmailOtp(false);
       reset(); // Reset form state
       setPhoneOtp(["", "", "", "", "", ""]);
       setIsPhoneOtpSent(false);
-      setOtp(["", "", "", ""]);
+      setIsPhoneVerified(false);
+      setOtp(["", "", "", "", "", ""]);
+      setIsSendingEmailOtp(false);
+      setIsVerifyingEmailOtp(false);
+      setIsEmailOtpSent(false);
+      setIsEmailVerified(false);
       setSelfieState("instructions");
       setSelfieUrl("");
       setCaptureProgress(0);
@@ -106,6 +130,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     };
   }, []);
 
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [step]);
+  
   useEffect(() => {
     let isMounted = true;
     const loadModel = async () => {
@@ -305,7 +333,7 @@ const handlePhoneChange = (e) => {
     setValue("emailOtp", newOtp.join(""), { shouldValidate: true });
 
     // Auto focus next
-    if (value && index < 3) {
+    if (value && index < otp.length - 1) {
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -318,7 +346,7 @@ const handlePhoneChange = (e) => {
 
   const handleEmailPaste = (e) => {
     const pasteData = e.clipboardData.getData("text").trim();
-    if (!/^\d{4}$/.test(pasteData)) return;
+    if (!/^\d{6}$/.test(pasteData)) return;
 
     const newOtp = pasteData.split("");
     setOtp(newOtp);
@@ -326,7 +354,7 @@ const handlePhoneChange = (e) => {
 
     // Focus last input
     setTimeout(() => {
-      otpRefs.current[3]?.focus();
+      otpRefs.current[5]?.focus();
     }, 0);
   };
 
@@ -422,7 +450,7 @@ const handlePhoneChange = (e) => {
         </div>
 
         {/* Form Body container */}
-        <div className="px-6 py-6 md:p-8 overflow-y-auto min-h-0 custom-scrollbar flex-1">
+        <div ref={contentRef} className="px-6 py-6 md:p-8 overflow-y-auto min-h-0 custom-scrollbar flex-1">
           {/* Progress Bar */}
           <div className="flex items-center justify-between relative mb-8 px-4" style={{ display: step === 1 ? 'none' : 'flex' }}>
             <div className="absolute left-8 right-8 top-1/2 -translate-y-1/2 h-[1px] bg-gray-200" />
@@ -494,7 +522,7 @@ const handlePhoneChange = (e) => {
                             }
 
                             setIsSendingPhoneOtp(true);
-                            const result = await sendOtp(phoneValue);
+                            const result = await sendOtp(phoneValue, "register");
                             if (result.error) {
                               setIsSendingPhoneOtp(false);
                               toast.error(result.error);
@@ -504,6 +532,7 @@ const handlePhoneChange = (e) => {
                             toast.success("OTP sent");
                             setIsSendingPhoneOtp(false);
                             setIsPhoneOtpSent(true);
+                            setIsPhoneVerified(false);
                           }}
                           disabled={isSendingPhoneOtp}
                           className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer">
@@ -541,8 +570,31 @@ const handlePhoneChange = (e) => {
                           </div>
                           {errors.phoneOtp && <p className="text-red-500 text-xs mt-2 text-center">{errors.phoneOtp.message}</p>}
                           <div className="flex justify-end mt-3">
-                            <button type="button" className="text-sm font-semibold text-gray-500 hover:text-gray-800 cursor-pointer">
-                              Resend OTP
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const isPhoneValid = await trigger("phone");
+                                if (!isPhoneValid) {
+                                  toast.error("Enter valid phone number");
+                                  return;
+                                }
+
+                                setIsResendingPhoneOtp(true);
+                                const result = await sendOtp(phoneValue, "register");
+                                setIsResendingPhoneOtp(false);
+
+                                if (result.error) {
+                                  toast.error(result.error);
+                                  return;
+                                }
+
+                                setIsPhoneVerified(false);
+                                toast.success("OTP resent");
+                              }}
+                              disabled={isResendingPhoneOtp}
+                              className="text-sm font-semibold text-gray-500 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              {isResendingPhoneOtp ? "Resending..." : "Resend OTP"}
                             </button>
                           </div>
                         </motion.div>
@@ -556,14 +608,15 @@ const handlePhoneChange = (e) => {
                       onClick={async (event) => {
                         event.preventDefault();
                         event.stopPropagation();
+                        if (isVerifyingPhoneOtp || isPhoneVerified) return;
                         console.info("[register] verify phone clicked", {
                           otpLength: phoneOtp.join("").length,
                         });
                         const isValid = await trigger(["fullName", "phone"]);
-                            if (!isValid || phoneOtp.join("").length !== 6) {
-                              toast.error("Please complete all fields and verify phone");
-                              return;
-                            }
+                        if (!isValid || phoneOtp.join("").length !== 6) {
+                          toast.error("Please complete all fields and verify phone");
+                          return;
+                        }
 
                             const result = await verifyOtp(
                               phoneValue,
@@ -574,19 +627,47 @@ const handlePhoneChange = (e) => {
                               toast.error(result.error);
                               return;
                             }
+                        setIsVerifyingPhoneOtp(true);
+                        const result = await verifyOtp(phoneValue, phoneOtp.join(""), "register");
+                        setIsVerifyingPhoneOtp(false);
 
-                            if (!result.isNewUser) {
-                              window.location.href = result.redirectUrl || "/";
-                              return;
-                            }
+                        if (result.error) {
+                          toast.error(result.error);
+                          return;
+                        }
 
-                            setStep(2);
-                          }}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        if (!result.isNewUser) {
+                          toast.error("Account already exists. Please login.");
+                          onSwitchToLogin?.();
+                          return;
+                        }
+
+                        setIsPhoneVerified(true);
+                        toast.success("Phone number verified successfully");
+                        setStep(2);
+                      }}
+                      disabled={!isPhoneOtpSent || phoneOtp.join("").length !== 6 || isVerifyingPhoneOtp}
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      Verify Identity <ArrowRight size={18} />
+                      {isVerifyingPhoneOtp ? "Verifying..." : "Verify Identity"} {!isVerifyingPhoneOtp && <ArrowRight size={18} />}
                     </button>
                   </div>
+
+                  {isPhoneVerified && (
+                    <div className="mt-4 rounded-2xl border border-[#cfe6dc] bg-[#f3fbf7] p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0f4f4f] text-white">
+                          <Check size={18} strokeWidth={3} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[#0f4f4f]">Phone number verified</p>
+                          <p className="mt-1 text-sm leading-6 text-[#48615f]">
+                            Your mobile number is confirmed. You can continue to the next step now.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="mt-6 text-center text-sm text-gray-500">
                     Already have an account?{" "}
@@ -656,12 +737,171 @@ const handlePhoneChange = (e) => {
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
-                        {...register("email")}
+                        {...register("email", {
+                          onChange: () => {
+                            resetEmailVerificationState();
+                          },
+                        })}
                         placeholder="you@email.com"
                         className="w-full bg-[#F7F4ED] border border-gray-200 rounded-lg px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
                       />
                       {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+                      {!isEmailVerified && (
+                        <div className="flex justify-end mt-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                            if (isSendingEmailOtp) return;
+
+                              const isEmailValid = await trigger("email");
+                              if (!isEmailValid) {
+                                toast.error("Enter a valid email address");
+                                return;
+                              }
+
+                              setIsSendingEmailOtp(true);
+                              const result = await sendEmailOtp(emailValue);
+                              setIsSendingEmailOtp(false);
+
+                              if (result.error) {
+                                toast.error(result.error);
+                                return;
+                              }
+
+                              setIsEmailOtpSent(true);
+                              setIsEmailVerified(false);
+                              setOtp(["", "", "", "", "", ""]);
+                              setValue("emailOtp", "", { shouldValidate: false });
+                              toast.success(isEmailOtpSent ? "A new 6-digit OTP has been sent to your email" : "6-digit OTP sent to your email");
+                            }}
+                            disabled={isSendingEmailOtp}
+                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            {isSendingEmailOtp ? "Sending..." : "Send OTP"}
+                          </button>
+                        </div>
+                      )}
                     </div>
+
+                    <AnimatePresence>
+                      {isEmailOtpSent && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          className="overflow-hidden"
+                        >
+                          {!isEmailVerified && (
+                            <>
+                              <p className="text-[#0f4f4f] font-semibold mb-4 text-center text-lg">
+                                Enter Email OTP
+                              </p>
+                              <div className="flex justify-center gap-3">
+                                {otp.map((digit, idx) => (
+                                  <input
+                                    key={`email-otp-${idx}`}
+                                    ref={(element) => {
+                                      otpRefs.current[idx] = element;
+                                    }}
+                                    type="text"
+                                    className="w-11 h-12 md:w-[54px] md:h-[58px] rounded-2xl border bg-[#fcfbf9] text-center text-lg md:text-xl font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
+                                    value={digit}
+                                    onChange={(e) => handleOtpChange(idx, e.target.value)}
+                                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                                    onPaste={handleEmailPaste}
+                                    style={{
+                                      borderColor: digit ? "#F49F0F" : "#B7B7B7",
+                                      boxShadow: digit ? "0 0 4px 2px rgba(245, 158, 11, 0.25)" : "none",
+                                      background: digit ? "#FFF" : "#F7F4ED",
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                              {errors.emailOtp && <p className="text-red-500 text-xs mt-2 text-center">{errors.emailOtp.message}</p>}
+
+                              <div className="flex items-center justify-between mt-4 gap-3">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                if (isResendingEmailOtp) return;
+
+                                    const isEmailValid = await trigger("email");
+                                    if (!isEmailValid) {
+                                      toast.error("Enter a valid email address");
+                                      return;
+                                    }
+
+                                    setIsResendingEmailOtp(true);
+                                    const result = await sendEmailOtp(emailValue);
+                                    setIsResendingEmailOtp(false);
+
+                                    if (result.error) {
+                                      toast.error(result.error);
+                                      return;
+                                    }
+
+                                    setIsEmailVerified(false);
+                                    setOtp(["", "", "", "", "", ""]);
+                                    setValue("emailOtp", "", { shouldValidate: false });
+                                    toast.success("A new 6-digit OTP has been sent");
+                                  }}
+                                  disabled={isResendingEmailOtp}
+                                  className="text-sm font-semibold text-gray-500 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                  {isResendingEmailOtp ? "Resending..." : "Resend OTP"}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const isValid = await trigger("emailOtp");
+                                    if (!isValid || otp.join("").length !== 6) {
+                                      toast.error("Enter the 6-digit email OTP");
+                                      return;
+                                    }
+
+                                    setIsVerifyingEmailOtp(true);
+                                    const result = await verifyEmailOtp(emailValue, otp.join(""));
+                                    setIsVerifyingEmailOtp(false);
+
+                                    if (result.error) {
+                                      toast.error(result.error);
+                                      return;
+                                    }
+
+                                    setIsEmailVerified(true);
+                                    toast.success("Email verified successfully");
+                                  }}
+                                  disabled={isVerifyingEmailOtp}
+                                  className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                  {isVerifyingEmailOtp ? "Verifying..." : "Verify OTP"}
+                                </button>
+                              </div>
+                            </>
+                          )}
+
+                          {isEmailVerified && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="mt-4 rounded-2xl border border-[#cfe6dc] bg-[#f3fbf7] p-4"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0f4f4f] text-white">
+                                  <Check size={18} strokeWidth={3} />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-semibold text-[#0f4f4f]">Email verified</p>
+                                  <p className="mt-1 text-sm leading-6 text-[#48615f]">
+                                    Your email is confirmed. You can continue to the next step now.
+                                  </p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     <div>
                       <label className="block text-gray-800 font-semibold mb-2">
@@ -697,118 +937,17 @@ const handlePhoneChange = (e) => {
                           toast.error("Please fill required fields correctly");
                           return;
                         }
-
-                        const result = await sendEmailOtp(emailValue);
-                        if (result.error) {
-                          toast.error(result.error);
-                          return;
-                        }
-
-                        toast.success("Email OTP sent");
-                        setStep(3);
-                      }}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      Continue <ArrowRight size={18} />
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-              {step === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
-                  >
-                    <ArrowLeft size={16} /> Back to details
-                  </button>
-
-                  <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-4 rounded-r-lg mb-8">
-                    <p className="text-gray-600 text-sm md:text-base">
-                      We sent a 4 - digit OTP to your email <span className="font-semibold">{emailValue || 'you@email.com'}</span> to verify it's yours.
-                    </p>
-                  </div>
-
-                  <div className="text-center mb-6">
-                    <p className="text-[#0f4f4f] font-semibold mb-4 text-lg">
-                      Enter Email OTP
-                    </p>
-                    <div className="flex justify-center gap-3">
-                      {otp.map((digit, idx) => (
-                        <input
-                          key={`email-otp-${idx}`}
-                          ref={(element) => {
-                            otpRefs.current[idx] = element;
-                          }}
-                          type="text"
-                          className="w-14 h-14 md:w-[60px] md:h-[60px] rounded-2xl border bg-[#fcfbf9] text-center text-xl font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
-                          value={digit}
-                          onChange={(e) => handleOtpChange(idx, e.target.value)}
-                          onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                          onPaste={handleEmailPaste}
-                          style={{
-                            borderColor: digit ? '#F49F0F' : '#B7B7B7',
-                            boxShadow: digit ? '0 0 4px 2px rgba(245, 158, 11, 0.25)' : 'none',
-                            background: digit ? '#FFF': '#F7F4ED',
-                          }}
-                        />
-                      ))}
-                    </div>
-                    {errors.emailOtp && <p className="text-red-500 text-xs mt-2">{errors.emailOtp.message}</p>}
-                    <div className="flex justify-end mt-4">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const isEmailValid = await trigger("email");
-                          if (!isEmailValid) {
-                            toast.error("Enter a valid email address");
-                            return;
-                          }
-
-                          const result = await sendEmailOtp(emailValue);
-                          if (result.error) {
-                            toast.error(result.error);
-                            return;
-                          }
-
-                          toast.success("Email OTP resent");
-                        }}
-                        className="text-sm font-semibold text-gray-500 hover:text-gray-800 cursor-pointer"
-                      >
-                        Resend OTP
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-8">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const isValid = await trigger("emailOtp");
-                        if (!isValid || otp.join("").length !== 4) {
-                          toast.error("Enter the 4-digit email OTP");
-                          return;
-                        }
-
-                        const result = await verifyEmailOtp(emailValue, otp.join(""));
-                        if (result.error) {
-                          toast.error(result.error);
+                        if (!isEmailVerified) {
+                          toast.error("Please verify your email OTP");
                           return;
                         }
 
                         setStep(4);
                       }}
-                      disabled={otp.join("").length !== 4}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      disabled={!isEmailVerified}
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      Verify Email <ArrowRight size={18} />
+                      Continue <ArrowRight size={18} />
                     </button>
                   </div>
                 </motion.div>
@@ -825,7 +964,7 @@ const handlePhoneChange = (e) => {
                     <div>
                       <button
                         type="button"
-                        onClick={() => setStep(3)}
+                        onClick={() => setStep(2)}
                         className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Back

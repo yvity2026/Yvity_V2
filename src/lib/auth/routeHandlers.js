@@ -8,7 +8,6 @@ const OTP_TTL_SECONDS = 5 * 60;
 const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
-const EMAIL_OTP_COOKIE = "yvity_email_otp";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
 
 const getDashboardUrl = () => process.env.DASHBOARD_URL || "/";
@@ -30,6 +29,7 @@ const formatIndianPhone = (phone) => `91${normalizeIndianMobile(phone)}`;
 const normalizeDeviceToken = (token) => String(token || "").trim().slice(0, 255);
 
 const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
+const generateEmailOtp = () => crypto.randomInt(100000, 1000000).toString();
 
 const sign = (value) =>
   crypto.createHmac("sha256", getOtpSecret()).update(value).digest("base64url");
@@ -72,16 +72,6 @@ const clearAuthCookie = (response, name) => {
     path: "/",
     maxAge: 0,
   });
-};
-
-const readValidOtpCookie = (request, cookieName, identifier, token) => {
-  const payload = unpackCookie(request.cookies.get(cookieName)?.value);
-
-  if (!payload || payload.identifier !== identifier) return null;
-  if (!payload.expiresAt || Date.now() > payload.expiresAt) return null;
-  if (payload.otpHash !== hashOtp(token)) return null;
-
-  return payload;
 };
 
 const readVerifiedCookie = (request, cookieName, identifier) => {
@@ -151,16 +141,51 @@ async function sendEmailOtp(email, otp) {
   await sendSmtpCommand(socket, `RCPT TO:<${email}>`, 250);
   await sendSmtpCommand(socket, "DATA", 354);
 
+  const boundary = `yvity-boundary-${crypto.randomUUID()}`;
+  const html = `
+    <div style="margin:0;padding:32px;background:#f4f7f6;font-family:Arial,sans-serif;color:#143434;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4ebe9;">
+        <div style="background:#0f4f4f;padding:28px 32px;color:#ffffff;">
+          <div style="font-size:13px;letter-spacing:1.2px;text-transform:uppercase;opacity:.8;">YVITY</div>
+          <h1 style="margin:12px 0 0;font-size:28px;line-height:1.2;">Your email verification code</h1>
+        </div>
+        <div style="padding:32px;">
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#3d5555;">
+            Use the code below to verify your email address and continue your registration.
+          </p>
+          <div style="margin:24px 0;padding:20px;border-radius:16px;background:#f8fbfa;border:1px solid #dce9e6;text-align:center;">
+            <div style="font-size:12px;color:#6b7d7c;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Verification code</div>
+            <div style="font-size:34px;font-weight:700;letter-spacing:10px;color:#0f4f4f;">${otp}</div>
+          </div>
+          <div style="margin:20px 0 0;padding:16px 18px;border-left:4px solid #f59e0b;background:#fff8eb;border-radius:12px;">
+            <p style="margin:0;font-size:14px;line-height:1.6;color:#6b5632;">
+              This code expires in 5 minutes. For your security, do not share it with anyone.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `.trim();
+  const text = `${otp} is your YVITY verification code. It expires in 5 minutes. Do not share this code.`;
+
   const message = [
     `From: Team YVITY <${user}>`,
     `To: ${email}`,
     "Subject: Your YVITY verification code",
     "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
     'Content-Type: text/plain; charset="UTF-8"',
     "",
-    `${otp} is your verification code. For your security, do not share this code.`,
+    text,
     "",
-    "- Team YVITY",
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "",
+    html,
+    "",
+    `--${boundary}--`,
     ".",
     "",
   ].join("\r\n");
@@ -280,7 +305,7 @@ const logPhoneOtpDebug = ({ phone, mobile, otp, expiresAt, user }) => {
 
 export async function sendOtpHandler(request) {
   try {
-    const { phone } = await request.json();
+    const { phone, flow = "login" } = await request.json();
 
     console.log("[AUTH][SEND OTP] Incoming request:", { phone });
 
@@ -300,10 +325,23 @@ export async function sendOtpHandler(request) {
       );
     }
 
+    const user = await findUserDebugByMobile(mobile);
+    if (flow === "login" && !user) {
+      return NextResponse.json(
+        {
+          error: "No account found with this mobile number",
+          redirectToRegister: true,
+        },
+        { status: 404 }
+      );
+    }
+
     const otp = generateOtp();
     const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
-    const user = await findUserDebugByMobile(mobile);
     const normalizedPhone = `+${formatIndianPhone(mobile)}`;
+    const purpose = flow === "register" ? "signup" : "login";
+
+    await replaceOtpRecord({ identifier: mobile, purpose, otp, expiresAt });
 
     await sendWhatsAppTemplate({
       to: normalizedPhone,
@@ -312,11 +350,6 @@ export async function sendOtpHandler(request) {
     });
 
     const response = NextResponse.json({ success: true, message: "OTP sent" });
-    setAuthCookie(response, PHONE_OTP_COOKIE, {
-      identifier: mobile,
-      otpHash: hashOtp(otp),
-      expiresAt,
-    });
     logPhoneOtpDebug({ phone: normalizedPhone, mobile, otp, expiresAt, user });
 
     return response;
@@ -332,7 +365,9 @@ export async function sendOtpHandler(request) {
 
 export async function verifyOtpHandler(request) {
   try {
-    const { phone, token, deviceToken } = await request.json();
+    
+    const { phone, token, deviceToken, flow = "login" } = await request.json();
+    
     const mobile = normalizeIndianMobile(phone);
 
     console.info("[auth:verify-otp] request", {
@@ -348,14 +383,10 @@ export async function verifyOtpHandler(request) {
       );
     }
 
-    const payload = readValidOtpCookie(
-      request,
-      PHONE_OTP_COOKIE,
-      mobile,
-      token
-    );
+    const purpose = flow === "register" ? "signup" : "login";
+    const otpResult = await consumeOtpRecord({ identifier: mobile, purpose, token });
 
-    if (!payload) {
+    if (!otpResult.ok) {
       return NextResponse.json(
         { error: "Invalid or expired OTP" },
         { status: 400 }
@@ -376,20 +407,21 @@ export async function verifyOtpHandler(request) {
 
     const response = NextResponse.json({
       success: true,
-      isNewUser: !userRow,
-      redirectUrl: userRow ? getDashboardUrl() : null,
+      isNewUser: flow === "register" ? !userRow : false,
+      redirectUrl: flow === "login" && userRow ? getDashboardUrl() : null,
     });
 
-    clearAuthCookie(response, PHONE_OTP_COOKIE);
-    setAuthCookie(
-      response,
-      PHONE_VERIFIED_COOKIE,
-      {
-        identifier: mobile,
-        expiresAt: Date.now() + 30 * 60 * 1000,
-      },
-      30 * 60
-    );
+    if (flow === "register") {
+      setAuthCookie(
+        response,
+        PHONE_VERIFIED_COOKIE,
+        {
+          identifier: mobile,
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        },
+        30 * 60
+      );
+    }
 
     return response;
   } catch (error) {
@@ -412,17 +444,17 @@ export async function sendEmailOtpHandler(request) {
       );
     }
 
-    const otp = generateOtp().slice(0, 4);
+    const otp = generateEmailOtp();
+    const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
+    await replaceOtpRecord({
+      identifier: normalizedEmail,
+      purpose: "verify_email",
+      otp,
+      expiresAt,
+    });
     await sendEmailOtp(normalizedEmail, otp);
 
-    const response = NextResponse.json({ success: true, message: "OTP sent" });
-    setAuthCookie(response, EMAIL_OTP_COOKIE, {
-      identifier: normalizedEmail,
-      otpHash: hashOtp(otp),
-      expiresAt: Date.now() + OTP_TTL_SECONDS * 1000,
-    });
-
-    return response;
+    return NextResponse.json({ success: true, message: "OTP sent" });
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to send email OTP right now" },
@@ -438,22 +470,21 @@ export async function verifyEmailOtpHandler(request) {
 
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
-      !/^\d{4}$/.test(String(token || ""))
+      !/^\d{6}$/.test(String(token || ""))
     ) {
       return NextResponse.json(
-        { error: "Enter a valid email and 4-digit OTP" },
+        { error: "Enter a valid email and 6-digit OTP" },
         { status: 400 }
       );
     }
 
-    const payload = readValidOtpCookie(
-      request,
-      EMAIL_OTP_COOKIE,
-      normalizedEmail,
-      token
-    );
+    const otpResult = await consumeOtpRecord({
+      identifier: normalizedEmail,
+      purpose: "verify_email",
+      token,
+    });
 
-    if (!payload) {
+    if (!otpResult.ok) {
       return NextResponse.json(
         { error: "Invalid or expired email OTP" },
         { status: 400 }
@@ -461,7 +492,6 @@ export async function verifyEmailOtpHandler(request) {
     }
 
     const response = NextResponse.json({ success: true });
-    clearAuthCookie(response, EMAIL_OTP_COOKIE);
     setAuthCookie(
       response,
       EMAIL_VERIFIED_COOKIE,
