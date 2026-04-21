@@ -262,7 +262,7 @@ export default function FindAdvisors() {
 
         <div className="w-full overflow-x-auto overflow-y-hidden px-1 md:px-2 lg:px-1 mb-12 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <div
-            className="
+            className={`
       flex lg:grid 
       lg:grid-cols-3 
       lg:gap-3 xl:gap-6 
@@ -270,7 +270,7 @@ export default function FindAdvisors() {
       py-4
       animate-marquee lg:animate-none 
       pause-on-interaction
-    "
+    `}
           >
             {/* --- GROUP 1 (Visible everywhere) --- */}
             {/* On desktop, 'lg:contents' makes this wrapper disappear so cards join the parent grid normally */}
