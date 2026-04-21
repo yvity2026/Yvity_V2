@@ -16,6 +16,7 @@ import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
 import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
+import { getOrCreateDeviceToken } from "@/lib/deviceToken";
 
 // Zod Validation Schema
 const registrationSchema = z.object({
@@ -52,7 +53,16 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const contentRef = useRef(null);
 
   // Selfie simulation state
-  const [selfieState, setSelfieState] = useState("instructions"); // 'instructions', 'capture', 'success'
+  const [selfieState, setSelfieState] = useState("instructions"); // 'instructions', 'capture', 'capturing', 'uploading', 'success'
+  const [selfieUrl, setSelfieUrl] = useState("");
+  const [captureProgress, setCaptureProgress] = useState(0);
+
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const modelRef = useRef(null);
+  const isModelLoadingRef = useRef(false);
+  const animationFrameRef = useRef(null);
 
   // React Hook Form setup
   const {
@@ -106,12 +116,92 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       setIsEmailOtpSent(false);
       setIsEmailVerified(false);
       setSelfieState("instructions");
+      setSelfieUrl("");
+      setCaptureProgress(0);
+      stopCamera();
     }
   }, [isOpen, reset]);
 
   useEffect(() => {
+    // cleanup camera on unmount
+    return () => {
+      stopCamera();
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [step]);
+  
+  useEffect(() => {
+    let isMounted = true;
+    const loadModel = async () => {
+      if (modelRef.current || isModelLoadingRef.current) return;
+      isModelLoadingRef.current = true;
+      try {
+        const tf = await import("@tensorflow/tfjs");
+        await tf.ready();
+        const blazeface = await import("@tensorflow-models/blazeface");
+        const loadedModel = await blazeface.load();
+        if (isMounted) modelRef.current = loadedModel;
+      } catch (err) {
+        console.error("Failed to load face detection model:", err);
+      }
+      if (isMounted) isModelLoadingRef.current = false;
+    };
+    
+    if (isOpen) loadModel();
+    return () => { isMounted = false; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    let isCapturing = true;
+
+    if (selfieState === "capturing" && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      
+      const checkFace = async () => {
+        if (!isCapturing) return;
+
+        // Ensure video has loaded enough to be readable and model exists
+        if (videoRef.current && videoRef.current.readyState === 4 && modelRef.current) {
+          try {
+            const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
+            
+            if (predictions.length > 0) {
+              setCaptureProgress(prev => {
+                const newProgress = Math.min(prev + 3, 100); // 3% per frame => ~1 second to fully fill
+                if (newProgress >= 100 && isCapturing) {
+                  isCapturing = false;
+                  captureImageAndUpload();
+                }
+                return newProgress;
+              });
+            } else {
+              // Reset if face leaves the frame
+              setCaptureProgress(0);
+            }
+          } catch (e) {
+            console.error("Frame read error:", e);
+          }
+        }
+        
+        if (isCapturing) {
+          animationFrameRef.current = requestAnimationFrame(checkFace);
+        }
+      };
+      
+      checkFace();
+    }
+    
+    return () => {
+      isCapturing = false;
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, [selfieState]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -126,6 +216,68 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      streamRef.current = stream;
+      setCaptureProgress(0);
+      setSelfieState("capturing");
+    } catch (err) {
+      toast.error("Could not access camera for liveness check");
+      setSelfieState("instructions");
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const captureImageAndUpload = async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    
+    // Ensure video has loaded properties
+    const video = videoRef.current;
+    if (!video.videoWidth) {
+      setTimeout(captureImageAndUpload, 100);
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    
+    // Draw the image onto canvas
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const base64Data = canvas.toDataURL("image/png");
+    
+    stopCamera();
+    setSelfieState("uploading");
+    
+    try {
+      const res = await fetch("/api/auth/upload-selfie", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: base64Data, mobile: phoneValue })
+      });
+      const data = await res.json();
+      
+      if (res.ok && data.url) {
+        setSelfieUrl(data.url);
+        setSelfieState("success");
+      } else {
+        toast.error(data.error || "Failed to upload selfie");
+        setSelfieState("instructions");
+      }
+    } catch (err) {
+      toast.error("Network error during upload");
+      setSelfieState("instructions");
+    }
+  };
 
   // Custom handlers to sync local UI logic with React Hook Form
 const handlePhoneChange = (e) => {
@@ -207,7 +359,18 @@ const handlePhoneChange = (e) => {
   };
 
   const onSubmit = async (data) => {
-    const result = await registerUser(data);
+    if (step === 4 && !selfieUrl) {
+      toast.error("Selfie is required to complete registration");
+      return;
+    }
+
+    // append selfie Url to data
+    const finalData = {
+      ...data,
+      selfieUrl,
+      deviceToken: getOrCreateDeviceToken(),
+    };
+    const result = await registerUser(finalData);
 
     if (result.error) {
       toast.error(result.error);
@@ -455,6 +618,15 @@ const handlePhoneChange = (e) => {
                           return;
                         }
 
+                            const result = await verifyOtp(
+                              phoneValue,
+                              phoneOtp.join(""),
+                              getOrCreateDeviceToken()
+                            );
+                            if (result.error) {
+                              toast.error(result.error);
+                              return;
+                            }
                         setIsVerifyingPhoneOtp(true);
                         const result = await verifyOtp(phoneValue, phoneOtp.join(""), "register");
                         setIsVerifyingPhoneOtp(false);
@@ -803,10 +975,10 @@ const handlePhoneChange = (e) => {
                       </div>
 
                       <div className="text-center">
-                        <h3 className="text-xl font-bold text-gray-900 mb-4">"Quick Live Identity Check"</h3>
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">Quick Live Identity Check</h3>
                         <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-4 rounded-r-lg mb-8">
                           <p className="text-gray-600 text-sm">
-                            "Please blink your eyes twice to verify that you're live."
+                            Please position your face in the circle. It will turn from red to green when verified.
                           </p>
                         </div>
                       </div>
@@ -816,53 +988,82 @@ const handlePhoneChange = (e) => {
                           onClick={() => setSelfieState("capture")}
                           className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
-                          Submit <ArrowRight size={18} />
+                          Start Camera <ArrowRight size={18} />
                         </button>
                       </div>
                     </div>
                   )}
 
                   {selfieState === "capture" && (
-                    <div>
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                       <button
                         type="button"
                         onClick={() => setSelfieState("instructions")}
                         className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
                       >
-                        <ArrowLeft size={16} /> Back
+                        <ArrowLeft size={16} /> Cancel
                       </button>
 
-                      <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-3 rounded-r-lg mb-6">
-                        <p className="text-gray-600 text-sm">
-                          This selfie confirms you are a real person. It's used for identity verification only and is never public.
-                        </p>
+                      <div className="text-center mb-6">
+                        <p className="font-semibold text-gray-800">Please wait, camera is initializing...</p>
                       </div>
 
-                      <div
-                        className="border-2 border-dashed border-gray-300 rounded-2xl p-8 mb-6 cursor-pointer hover:bg-gray-50 flex flex-col items-center gap-3 transition-colors text-center"
-                        onClick={() => setSelfieState("success")}
-                      >
-                        <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-[#2a3038] mb-2">
-                          <Camera strokeWidth={2.5} />
+                      <div className="flex justify-center mb-6 relative">
+                        <div className="w-56 h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
+                           <button onClick={startCamera} className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold">Enable Camera</button>
                         </div>
-                        <h4 className="font-bold text-gray-900 text-lg leading-tight">Take a Selfie</h4>
-                        <p className="text-gray-500 text-sm">Live photo for liveness check</p>
                       </div>
-
                       <p className="text-center text-sm text-gray-500 font-medium mb-8">
-                        Click to simulate selfie capture
+                        Click above to allow camera access
                       </p>
+                    </motion.div>
+                  )}
 
-                      <div className="mt-4">
-                        <button
-                          type="button"
-                          disabled
-                          className="w-full bg-[#f9d799] text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors bg-opacity-70 cursor-not-allowed"
-                        >
-                          Complete Registration <ArrowRight size={18} />
-                        </button>
+                  {selfieState === "capturing" && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                      <div className="bg-[#fcfdfd] mb-4 text-center">
+                        <p className="text-sm text-gray-600 font-medium animate-pulse">Hold still, matching liveness...</p>
                       </div>
-                    </div>
+
+                      <div className="flex justify-center mb-6 relative">
+                        <div className="relative w-64 h-64 flex items-center justify-center">
+                          {/* Animated SVG Border */}
+                          <svg className="absolute inset-0 w-full h-full transform -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="48" fill="transparent" stroke="#fee2e2" strokeWidth="4" />
+                            <circle 
+                              cx="50" cy="50" r="48" 
+                              fill="transparent" 
+                              stroke={captureProgress < 100 ? "#ef4444" : "#22c55e"} 
+                              strokeWidth="4" 
+                              strokeDasharray="301.59" 
+                              strokeDashoffset={301.59 - (captureProgress / 100) * 301.59}
+                              className="transition-all duration-150 ease-linear"
+                            />
+                          </svg>
+
+                          <div className="w-[15rem] h-[15rem] rounded-full overflow-hidden relative bg-black flex items-center justify-center z-10">
+                            <video 
+                              ref={videoRef} 
+                              autoPlay 
+                              playsInline 
+                              muted 
+                              className="w-full h-full object-cover mirror-mode"
+                              style={{ transform: "scaleX(-1)" }} // mirror video visually
+                            ></video>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                  
+                  {selfieState === "uploading" && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-10 text-center">
+                      <div className="flex justify-center mb-6">
+                        <div className="w-16 h-16 border-4 border-[#0f4f4f] border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                      <h4 className="font-bold text-gray-900 text-lg">Securely Uploading...</h4>
+                      <p className="text-gray-500 text-sm mt-2">Processing your liveness check</p>
+                    </motion.div>
                   )}
 
                   {selfieState === "success" && (
@@ -905,6 +1106,8 @@ const handlePhoneChange = (e) => {
                       </div>
                     </motion.div>
                   )}
+                  {/* Hidden Canvas for capturing photo */}
+                  <canvas ref={canvasRef} style={{ display: 'none' }}></canvas>
                 </motion.div>
               )}
             </AnimatePresence>

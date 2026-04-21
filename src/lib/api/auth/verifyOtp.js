@@ -1,4 +1,4 @@
-export async function verifyOtp(phone, token, flow = "login") {
+export async function verifyOtp(phone, token, deviceToken = "", flow = "login") {
   console.info("[client:auth] verifyOtp called", {
     phone,
     tokenLength: String(token || "").length,
@@ -6,7 +6,7 @@ export async function verifyOtp(phone, token, flow = "login") {
   const res = await fetch("/api/auth/verify-otp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone, token, flow }),
+    body: JSON.stringify({ phone, token, deviceToken, flow }),
   });
   const data = await res.json();
   return res.ok ? data : { ...data, error: data.error || "OTP verification failed" };
