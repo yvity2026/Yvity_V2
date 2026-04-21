@@ -465,7 +465,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         window.sessionStorage.setItem("yvity_user_id", result.userId);
         document.cookie = `yvity_user_id=${encodeURIComponent(
           result.userId
-        )}; path=/; SameSite=Lax`;
+        )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
       window.location.href = result.redirectUrl || "http://localhost:3001/dashboard";

@@ -180,10 +180,10 @@ const handleMobileChange = (e) => {
         window.sessionStorage.setItem("yvity_user_id", result.userId);
         document.cookie = `yvity_user_id=${encodeURIComponent(
           result.userId
-        )}; path=/; SameSite=Lax`;
+        )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
-      window.location.href = result.redirectUrl || "http://localhost:3001/advisor/dashboard";
+      window.location.href = result.redirectUrl || "http://localhost:3001/dashboard";
     } finally {
       setIsVerifyingOtp(false);
     }

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import tls from "node:tls";
+import nodemailer from "nodemailer";
 import { createAdminClient } from "@/lib/server";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp/sender";
 import { NextResponse } from "next/server";
@@ -10,7 +10,7 @@ const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
 const DEFAULT_DASHBOARD_ORIGIN = "http://localhost:3001";
-const LOGIN_DASHBOARD_PATH = "/advisor/dashboard";
+const LOGIN_DASHBOARD_PATH = "/dashboard";
 const REGISTRATION_DASHBOARD_PATH = "/dashboard";
 
 const resolveDashboardUrl = (configuredUrl, fallbackPath) => {
@@ -114,65 +114,19 @@ const readVerifiedCookie = (request, cookieName, identifier) => {
   return true;
 };
 
-const readSmtpResponse = (socket) =>
-  new Promise((resolve, reject) => {
-    let buffer = "";
-
-    const onData = (chunk) => {
-      buffer += chunk.toString();
-      const lines = buffer.trimEnd().split(/\r?\n/);
-      const lastLine = lines[lines.length - 1] || "";
-
-      if (/^\d{3} /.test(lastLine)) {
-        socket.off("data", onData);
-        resolve(buffer);
-      }
-    };
-
-    socket.on("data", onData);
-    socket.once("error", reject);
-  });
-
-const sendSmtpCommand = async (socket, command, expectedCode) => {
-  if (command) socket.write(`${command}\r\n`);
-  const response = await readSmtpResponse(socket);
-
-  if (!response.startsWith(String(expectedCode))) {
-    throw new Error(`SMTP error: ${response.trim()}`);
-  }
-};
-
 async function sendEmailOtp(email, otp) {
   const user = process.env.EMAIL_USER;
   const pass = process.env.EMAIL_PASS;
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT || 465);
+  const secure =
+    typeof process.env.SMTP_SECURE === "string"
+      ? process.env.SMTP_SECURE === "true"
+      : port === 465;
 
   if (!user || !pass) {
     throw new Error("EMAIL_USER and EMAIL_PASS are required");
   }
-
-  const socket = tls.connect({
-    host,
-    port,
-    servername: host,
-  });
-
-  await new Promise((resolve, reject) => {
-    socket.once("secureConnect", resolve);
-    socket.once("error", reject);
-  });
-
-  await sendSmtpCommand(socket, null, 220);
-  await sendSmtpCommand(socket, `EHLO ${host}`, 250);
-  await sendSmtpCommand(socket, "AUTH LOGIN", 334);
-  await sendSmtpCommand(socket, Buffer.from(user).toString("base64"), 334);
-  await sendSmtpCommand(socket, Buffer.from(pass).toString("base64"), 235);
-  await sendSmtpCommand(socket, `MAIL FROM:<${user}>`, 250);
-  await sendSmtpCommand(socket, `RCPT TO:<${email}>`, 250);
-  await sendSmtpCommand(socket, "DATA", 354);
-
-  const boundary = `yvity-boundary-${crypto.randomUUID()}`;
   const html = `
     <div style="margin:0;padding:32px;background:#f4f7f6;font-family:Arial,sans-serif;color:#143434;">
       <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4ebe9;">
@@ -199,31 +153,23 @@ async function sendEmailOtp(email, otp) {
   `.trim();
   const text = `${otp} is your YVITY verification code. It expires in 5 minutes. Do not share this code.`;
 
-  const message = [
-    `From: Team YVITY <${user}>`,
-    `To: ${email}`,
-    "Subject: Your YVITY verification code",
-    "MIME-Version: 1.0",
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    "",
-    `--${boundary}`,
-    'Content-Type: text/plain; charset="UTF-8"',
-    "",
-    text,
-    "",
-    `--${boundary}`,
-    'Content-Type: text/html; charset="UTF-8"',
-    "",
-    html,
-    "",
-    `--${boundary}--`,
-    ".",
-    "",
-  ].join("\r\n");
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: {
+      user,
+      pass,
+    },
+  });
 
-  await sendSmtpCommand(socket, message, 250);
-  socket.write("QUIT\r\n");
-  socket.end();
+  await transporter.sendMail({
+    from: `Team YVITY <${user}>`,
+    to: email,
+    subject: "Your YVITY verification code",
+    text,
+    html,
+  });
 }
 
 async function findUserByMobile(mobile) {
