@@ -9,39 +9,7 @@ const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
-const DEFAULT_DASHBOARD_ORIGIN = "http://localhost:3001";
-const LOGIN_DASHBOARD_PATH = "/dashboard";
-const REGISTRATION_DASHBOARD_PATH = "/dashboard";
-
-const resolveDashboardUrl = (configuredUrl, fallbackPath) => {
-  const trimmedUrl = String(configuredUrl || "").trim();
-
-  if (!trimmedUrl || trimmedUrl === "/") {
-    return `${DEFAULT_DASHBOARD_ORIGIN}${fallbackPath}`;
-  }
-
-  try {
-    const url = new URL(trimmedUrl, DEFAULT_DASHBOARD_ORIGIN);
-    url.pathname = fallbackPath;
-    url.search = "";
-    url.hash = "";
-    return url.toString().replace(/\/$/, "");
-  } catch {
-    return `${trimmedUrl.replace(/\/+$/, "")}${fallbackPath}`;
-  }
-};
-
-const getLoginDashboardUrl = () =>
-  resolveDashboardUrl(
-    process.env.LOGIN_DASHBOARD_URL || process.env.DASHBOARD_URL,
-    LOGIN_DASHBOARD_PATH
-  );
-
-const getRegistrationDashboardUrl = () =>
-  resolveDashboardUrl(
-    process.env.REGISTRATION_DASHBOARD_URL || process.env.DASHBOARD_URL,
-    REGISTRATION_DASHBOARD_PATH
-  );
+const DASHBOARD_REDIRECT_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
 
 const getOtpSecret = () =>
   process.env.OTP_SECRET ||
@@ -534,7 +502,7 @@ export async function verifyOtpHandler(request) {
       success: true,
       userId: userRow?.id || null,
       isNewUser: flow === "register" ? !userRow : false,
-      redirectUrl: flow === "login" && userRow ? getLoginDashboardUrl() : null,
+      redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
     });
 
     if (flow === "register") {
@@ -746,7 +714,7 @@ export async function registerHandler(request) {
     const response = NextResponse.json({
       success: true,
       userId,
-      redirectUrl: getRegistrationDashboardUrl(),
+      redirectUrl: DASHBOARD_REDIRECT_URL,
     });
 
     clearAuthCookie(response, PHONE_VERIFIED_COOKIE);

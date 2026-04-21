@@ -14,6 +14,8 @@ import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { getOrCreateDeviceToken } from "@/lib/deviceToken";
 
+const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
+
 // Zod Validation Schema
 const loginSchema = z.object({
   mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit phone number starting with 6-9"),
@@ -184,7 +186,7 @@ const handleMobileChange = (e) => {
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
-      window.location.href = result.redirectUrl || "http://localhost:3001/dashboard";
+      window.location.href = result.redirectUrl || DASHBOARD_REDIRECT_FALLBACK;
     } finally {
       setIsVerifyingOtp(false);
     }
