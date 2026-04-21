@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import tls from "node:tls";
 import { createAdminClient } from "@/lib/server";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp/sender";
 import { NextResponse } from "next/server";
 
 const OTP_TTL_SECONDS = 5 * 60;
@@ -89,107 +90,6 @@ const readVerifiedCookie = (request, cookieName, identifier) => {
 
   return true;
 };
-
-async function sendWhatsAppOtp(mobile, otp) {
-  const apiUrl = process.env.WHATSAPP_API_URL;
-  const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  const templateName =
-    process.env.WHATSAPP_OTP_TEMPLATE_NAME ||
-    process.env.WHATSAPP_TEMPLATE_NAME;
-  const languageCode =
-    process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE ||
-    process.env.WHATSAPP_TEMPLATE_LANGUAGE ||
-    "en";
-
-  if (!apiUrl || !token) {
-    throw new Error("WhatsApp API URL and access token are required");
-  }
-
-  if (!templateName) {
-    throw new Error("WHATSAPP_OTP_TEMPLATE_NAME is required");
-  }
-
-  const bodyParameter = {
-    type: "text",
-    text: otp,
-  };
-
-  if (process.env.WHATSAPP_OTP_BODY_PARAMETER_NAME) {
-    bodyParameter.parameter_name = process.env.WHATSAPP_OTP_BODY_PARAMETER_NAME;
-  }
-
-  const buttonSubType = process.env.WHATSAPP_OTP_BUTTON_SUB_TYPE || "url";
-  const buttonParameter =
-    buttonSubType === "copy_code"
-      ? { type: "coupon_code", coupon_code: otp }
-      : { type: "text", text: otp };
-
-  const requestBody = {
-    messaging_product: "whatsapp",
-    to: formatIndianPhone(mobile),
-    type: "template",
-    template: {
-      name: templateName,
-      language: { code: languageCode },
-      components: [
-        {
-          type: "body",
-          parameters: [bodyParameter],
-        },
-        {
-          type: "button",
-          sub_type: buttonSubType,
-          index: "0",
-          parameters: [buttonParameter],
-        },
-      ],
-    },
-  };
-
-  console.info("[whatsapp:otp] sending", {
-    to: formatIndianPhone(mobile),
-    templateName,
-    languageCode,
-    buttonSubType,
-    apiUrl,
-  });
-
-  const response = await fetch(apiUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(requestBody),
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  console.info("[whatsapp:otp] response", {
-    ok: response.ok,
-    status: response.status,
-    messageId: data?.messages?.[0]?.id,
-    messageStatus: data?.messages?.[0]?.message_status,
-    waId: data?.contacts?.[0]?.wa_id,
-    errorCode: data?.error?.code,
-    errorMessage: data?.error?.message,
-    errorDetails: data?.error?.error_data?.details,
-  });
-
-  if (!response.ok) {
-    if (data?.error?.code === 132001) {
-      throw new Error(
-        `WhatsApp template "${templateName}" does not exist for language "${languageCode}". Set WHATSAPP_OTP_TEMPLATE_NAME and WHATSAPP_OTP_TEMPLATE_LANGUAGE to the exact approved values from Meta.`
-      );
-    }
-
-    throw new Error(
-      data?.error?.error_data?.details ||
-        data?.error?.message ||
-        "WhatsApp OTP could not be delivered"
-    );
-  }
-}
 
 const readSmtpResponse = (socket) =>
   new Promise((resolve, reject) => {
@@ -280,15 +180,52 @@ async function findUserByMobile(mobile) {
   return data;
 }
 
+async function findUserDebugByMobile(mobile) {
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("users")
+      .select("id,name,profession,city")
+      .eq("mobile", mobile)
+      .maybeSingle();
+
+    if (error) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+const logPhoneOtpDebug = ({ phone, mobile, otp, expiresAt, user }) => {
+  console.log(
+    `[OTP] Stored OTP for ${phone} (Cookie identifier: ${mobile}), expires: ${new Date(
+      expiresAt
+    ).toISOString()}`
+  );
+  console.log("===========================================");
+  console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+  console.log(
+    `[AUTH] User: ${
+      user ? `${user.name || "Unknown"} (${user.profession || "user"})` : "New user"
+    }`
+  );
+  console.log("===========================================");
+};
+
 export async function sendOtpHandler(request) {
   try {
     const { phone } = await request.json();
-    const mobile = normalizeIndianMobile(phone);
 
-    console.info("[auth:send-otp] request", {
-      mobile,
-      validMobile: /^[6-9]\d{9}$/.test(mobile),
-    });
+    console.log("[AUTH][SEND OTP] Incoming request:", { phone });
+
+    if (!phone || typeof phone !== "string") {
+      return NextResponse.json(
+        { error: "Phone number is required" },
+        { status: 400 }
+      );
+    }
+
+    const mobile = normalizeIndianMobile(phone);
 
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       return NextResponse.json(
@@ -298,17 +235,28 @@ export async function sendOtpHandler(request) {
     }
 
     const otp = generateOtp();
-    await sendWhatsAppOtp(mobile, otp);
+    const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
+    const user = await findUserDebugByMobile(mobile);
+    const normalizedPhone = `+${formatIndianPhone(mobile)}`;
+
+    await sendWhatsAppTemplate({
+      to: normalizedPhone,
+      templateKey: "LOGIN_OTP",
+      data: { otp },
+    });
 
     const response = NextResponse.json({ success: true, message: "OTP sent" });
     setAuthCookie(response, PHONE_OTP_COOKIE, {
       identifier: mobile,
       otpHash: hashOtp(otp),
-      expiresAt: Date.now() + OTP_TTL_SECONDS * 1000,
+      expiresAt,
     });
+    logPhoneOtpDebug({ phone: normalizedPhone, mobile, otp, expiresAt, user });
 
     return response;
   } catch (error) {
+    console.error("[AUTH][SEND OTP][ERROR]", error);
+
     return NextResponse.json(
       { error: error.message || "Unable to send OTP right now" },
       { status: 500 }
