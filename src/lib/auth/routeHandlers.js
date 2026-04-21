@@ -9,8 +9,39 @@ const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
+const DEFAULT_DASHBOARD_ORIGIN = "http://localhost:3001";
+const LOGIN_DASHBOARD_PATH = "/advisor/dashboard";
+const REGISTRATION_DASHBOARD_PATH = "/dashboard";
 
-const getDashboardUrl = () => process.env.DASHBOARD_URL || "/";
+const resolveDashboardUrl = (configuredUrl, fallbackPath) => {
+  const trimmedUrl = String(configuredUrl || "").trim();
+
+  if (!trimmedUrl || trimmedUrl === "/") {
+    return `${DEFAULT_DASHBOARD_ORIGIN}${fallbackPath}`;
+  }
+
+  try {
+    const url = new URL(trimmedUrl, DEFAULT_DASHBOARD_ORIGIN);
+    url.pathname = fallbackPath;
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return `${trimmedUrl.replace(/\/+$/, "")}${fallbackPath}`;
+  }
+};
+
+const getLoginDashboardUrl = () =>
+  resolveDashboardUrl(
+    process.env.LOGIN_DASHBOARD_URL || process.env.DASHBOARD_URL,
+    LOGIN_DASHBOARD_PATH
+  );
+
+const getRegistrationDashboardUrl = () =>
+  resolveDashboardUrl(
+    process.env.REGISTRATION_DASHBOARD_URL || process.env.DASHBOARD_URL,
+    REGISTRATION_DASHBOARD_PATH
+  );
 
 const getOtpSecret = () =>
   process.env.OTP_SECRET ||
@@ -207,6 +238,113 @@ async function findUserByMobile(mobile) {
   return data;
 }
 
+async function findUserByEmail(email) {
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail) return null;
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("users")
+    .select("id")
+    .eq("email", normalizedEmail)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function replaceOtpRecord({ identifier, purpose, otp, expiresAt }) {
+  const supabase = createAdminClient();
+  const normalizedIdentifier = String(identifier || "").trim();
+
+  if (!normalizedIdentifier || !purpose || !otp) {
+    throw new Error("Missing OTP details");
+  }
+
+  const { error: deleteError } = await supabase
+    .from("otp_verifications")
+    .delete()
+    .eq("identifier", normalizedIdentifier)
+    .eq("purpose", purpose);
+
+  if (deleteError) {
+    throw new Error(deleteError.message);
+  }
+
+  const { error: insertError } = await supabase.from("otp_verifications").insert({
+    identifier: normalizedIdentifier,
+    otp_hash: hashOtp(otp),
+    purpose,
+    expires_at: new Date(expiresAt).toISOString(),
+    attempts: 0,
+  });
+
+  if (insertError) {
+    throw new Error(insertError.message);
+  }
+}
+
+async function consumeOtpRecord({ identifier, purpose, token }) {
+  const supabase = createAdminClient();
+  const normalizedIdentifier = String(identifier || "").trim();
+  const hashedToken = hashOtp(token);
+
+  if (!normalizedIdentifier || !purpose || !token) {
+    return { ok: false, reason: "missing_details" };
+  }
+
+  const { data: otpRecord, error: selectError } = await supabase
+    .from("otp_verifications")
+    .select("id, otp_hash, expires_at, attempts, created_at")
+    .eq("identifier", normalizedIdentifier)
+    .eq("purpose", purpose)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (selectError) {
+    throw new Error(selectError.message);
+  }
+
+  if (!otpRecord) {
+    return { ok: false, reason: "not_found" };
+  }
+
+  const isExpired =
+    !otpRecord.expires_at || new Date(otpRecord.expires_at).getTime() <= Date.now();
+
+  if (isExpired || Number(otpRecord.attempts || 0) >= 5) {
+    await supabase.from("otp_verifications").delete().eq("id", otpRecord.id);
+    return { ok: false, reason: isExpired ? "expired" : "attempts_exceeded" };
+  }
+
+  if (otpRecord.otp_hash !== hashedToken) {
+    const nextAttempts = Number(otpRecord.attempts || 0) + 1;
+    const { error: updateError } = await supabase
+      .from("otp_verifications")
+      .update({ attempts: nextAttempts })
+      .eq("id", otpRecord.id);
+
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    return { ok: false, reason: "invalid_token" };
+  }
+
+  const { error: deleteError } = await supabase
+    .from("otp_verifications")
+    .delete()
+    .eq("id", otpRecord.id);
+
+  if (deleteError) {
+    throw new Error(deleteError.message);
+  }
+
+  return { ok: true };
+}
+
 const toValidDeviceTokenArray = (value) => {
   if (!Array.isArray(value)) return [];
 
@@ -303,6 +441,40 @@ const logPhoneOtpDebug = ({ phone, mobile, otp, expiresAt, user }) => {
   console.log("===========================================");
 };
 
+export async function checkRegistrationAvailabilityHandler(request) {
+  try {
+    const { phone, email } = await request.json();
+    const mobile = normalizeIndianMobile(phone);
+    const normalizedEmail = normalizeEmail(email);
+
+    const shouldCheckPhone = /^[6-9]\d{9}$/.test(mobile);
+    const shouldCheckEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+
+    if (!shouldCheckPhone && !shouldCheckEmail) {
+      return NextResponse.json(
+        { error: "Enter a valid phone number or email address" },
+        { status: 400 }
+      );
+    }
+
+    const [phoneUser, emailUser] = await Promise.all([
+      shouldCheckPhone ? findUserByMobile(mobile) : Promise.resolve(null),
+      shouldCheckEmail ? findUserByEmail(normalizedEmail) : Promise.resolve(null),
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      phoneExists: Boolean(phoneUser),
+      emailExists: Boolean(emailUser),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error.message || "Unable to check registration availability" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function sendOtpHandler(request) {
   try {
     const { phone, flow = "login" } = await request.json();
@@ -333,6 +505,13 @@ export async function sendOtpHandler(request) {
           redirectToRegister: true,
         },
         { status: 404 }
+      );
+    }
+
+    if (flow === "register" && user) {
+      return NextResponse.json(
+        { error: "Phone number already exists" },
+        { status: 409 }
       );
     }
 
@@ -407,8 +586,9 @@ export async function verifyOtpHandler(request) {
 
     const response = NextResponse.json({
       success: true,
+      userId: userRow?.id || null,
       isNewUser: flow === "register" ? !userRow : false,
-      redirectUrl: flow === "login" && userRow ? getDashboardUrl() : null,
+      redirectUrl: flow === "login" && userRow ? getLoginDashboardUrl() : null,
     });
 
     if (flow === "register") {
@@ -434,7 +614,7 @@ export async function verifyOtpHandler(request) {
 
 export async function sendEmailOtpHandler(request) {
   try {
-    const { email } = await request.json();
+    const { email, flow = "register" } = await request.json();
     const normalizedEmail = normalizeEmail(email);
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -442,6 +622,17 @@ export async function sendEmailOtpHandler(request) {
         { error: "Enter a valid email address" },
         { status: 400 }
       );
+    }
+
+    if (flow === "register") {
+      const existingEmailUser = await findUserByEmail(normalizedEmail);
+
+      if (existingEmailUser) {
+        return NextResponse.json(
+          { error: "Email address already exists" },
+          { status: 409 }
+        );
+      }
     }
 
     const otp = generateEmailOtp();
@@ -551,6 +742,14 @@ export async function registerHandler(request) {
     const supabase = createAdminClient();
     const existingUser = await findUserByMobile(mobile);
     let userId = existingUser?.id;
+    const existingEmailUser = await findUserByEmail(normalizedEmail);
+
+    if (existingEmailUser?.id && existingEmailUser.id !== userId) {
+      return NextResponse.json(
+        { error: "Email address already exists" },
+        { status: 409 }
+      );
+    }
 
     if (!userId) {
       const { data, error } = await supabase.auth.admin.createUser({
@@ -600,7 +799,8 @@ export async function registerHandler(request) {
 
     const response = NextResponse.json({
       success: true,
-      redirectUrl: getDashboardUrl(),
+      userId,
+      redirectUrl: getRegistrationDashboardUrl(),
     });
 
     clearAuthCookie(response, PHONE_VERIFIED_COOKIE);

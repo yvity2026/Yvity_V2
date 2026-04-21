@@ -68,14 +68,14 @@ const Testimonials = () => {
         {/* Removed pb-4 from this wrapper */}
         <div className="w-full overflow-x-auto overflow-y-hidden no-scrollbar">
           <div
-            className="
+            className={`
               flex lg:grid 
               lg:grid-cols-3 
               lg:gap-6 
               w-max lg:w-full 
               animate-marquee lg:animate-none 
               pause-on-interaction
-            "
+            `}
           >
             {/* --- GROUP 1 (Visible everywhere) --- */}
             <div className="flex gap-6 md:gap-3 lg:contents pr-6 md:pr-3 lg:pr-0">

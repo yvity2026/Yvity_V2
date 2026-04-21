@@ -29,6 +29,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const [step, setStep] = useState(1);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const otpRefs = useRef([]);
   
   // Local state purely for the individual OTP boxes to keep focus/paste logic intact
@@ -58,6 +59,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
       setStep(1);
       setIsSendingOtp(false);
       setIsResendingOtp(false);
+      setIsVerifyingOtp(false);
       reset(); // Resets React Hook Form
       setOtpArray(["", "", "", "", "", ""]);
       document.body.style.overflow = "hidden";
@@ -153,20 +155,38 @@ const handleMobileChange = (e) => {
       mobile: data.mobile,
       otpLength: String(data.otp || "").length,
     });
-    
-    const result = await verifyOtp(data.mobile, data.otp, getOrCreateDeviceToken(), "login");
 
-    if (result.error) {
-      if (result.redirectToRegister) {
+    setIsVerifyingOtp(true);
+
+    try {
+      const result = await verifyOtp(
+        data.mobile,
+        data.otp,
+        getOrCreateDeviceToken(),
+        "login"
+      );
+
+      if (result.error) {
+        if (result.redirectToRegister) {
+          toast.error(result.error);
+          onSwitchToRegister();
+          return;
+        }
         toast.error(result.error);
-        onSwitchToRegister();
         return;
       }
-      toast.error(result.error);
-      return;
-    }
 
-    window.location.href = result.redirectUrl || "/";
+      if (typeof window !== "undefined" && result.userId) {
+        window.sessionStorage.setItem("yvity_user_id", result.userId);
+        document.cookie = `yvity_user_id=${encodeURIComponent(
+          result.userId
+        )}; path=/; SameSite=Lax`;
+      }
+
+      window.location.href = result.redirectUrl || "http://localhost:3001/advisor/dashboard";
+    } finally {
+      setIsVerifyingOtp(false);
+    }
   };
 
   return (
@@ -283,6 +303,7 @@ const handleMobileChange = (e) => {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
+                    disabled={isVerifyingOtp}
                     className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Change Number
@@ -327,10 +348,10 @@ const handleMobileChange = (e) => {
                   <div className="flex flex-col items-center gap-4">
                     <button
                       type="submit"
-                      disabled={otpValue.length !== 6}
+                      disabled={otpValue.length !== 6 || isVerifyingOtp}
                       className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
-                      Verify & Continue <ArrowRight size={18} />
+                      {isVerifyingOtp ? "Verifying..." : "Verify & Continue"} {!isVerifyingOtp && <ArrowRight size={18} />}
                     </button>
 
                     <label className="flex items-center gap-3 text-sm text-gray-600 mt-2 cursor-pointer">
@@ -345,7 +366,7 @@ const handleMobileChange = (e) => {
                     <button
                       type="button"
                       onClick={async () => {
-                        if (isResendingOtp) return;
+                        if (isResendingOtp || isVerifyingOtp) return;
 
                         const isMobileValid = await trigger("mobile");
                         if (!isMobileValid) {
@@ -369,7 +390,7 @@ const handleMobileChange = (e) => {
 
                         toast.success("OTP resent");
                       }}
-                      disabled={isResendingOtp}
+                      disabled={isResendingOtp || isVerifyingOtp}
                       className="text-gray-500 text-sm mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
                     >
                       {isResendingOtp ? "Resending..." : "Resend OTP"}

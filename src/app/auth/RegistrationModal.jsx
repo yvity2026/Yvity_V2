@@ -12,6 +12,7 @@ import * as z from "zod";
 
 
 import { registerUser } from "@/lib/api/auth/register";
+import { checkRegistrationAvailability } from "@/lib/api/auth/checkRegistrationAvailability";
 import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
@@ -30,6 +31,10 @@ const registrationSchema = z.object({
   profession: z.string().min(1, "Profession is required"),
   emailOtp: z.string().length(6, "6-digit OTP required").optional().or(z.literal("")),
 });
+
+const isValidIndianPhone = (value) => /^[6-9]\d{9}$/.test(String(value || ""));
+const isValidEmailAddress = (value) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim().toLowerCase());
 
 const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [step, setStep] = useState(1);
@@ -50,12 +55,17 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const otpRefs = useRef([]);
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
   const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [doesPhoneExist, setDoesPhoneExist] = useState(false);
+  const [doesEmailExist, setDoesEmailExist] = useState(false);
   const contentRef = useRef(null);
+  const lastPhoneExistToastRef = useRef("");
+  const lastEmailExistToastRef = useRef("");
 
   // Selfie simulation state
   const [selfieState, setSelfieState] = useState("instructions"); // 'instructions', 'capture', 'capturing', 'uploading', 'success'
   const [selfieUrl, setSelfieUrl] = useState("");
   const [captureProgress, setCaptureProgress] = useState(0);
+  const [isSubmittingRegistration, setIsSubmittingRegistration] = useState(false);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -115,9 +125,14 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       setIsVerifyingEmailOtp(false);
       setIsEmailOtpSent(false);
       setIsEmailVerified(false);
+      setDoesPhoneExist(false);
+      setDoesEmailExist(false);
+      lastPhoneExistToastRef.current = "";
+      lastEmailExistToastRef.current = "";
       setSelfieState("instructions");
       setSelfieUrl("");
       setCaptureProgress(0);
+      setIsSubmittingRegistration(false);
       stopCamera();
     }
   }, [isOpen, reset]);
@@ -140,9 +155,9 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       if (modelRef.current || isModelLoadingRef.current) return;
       isModelLoadingRef.current = true;
       try {
-        const tf = await import("@tensorflow/tfjs");
+        const tf = await import("@tensorflow/tfjs/dist/index.js");
         await tf.ready();
-        const blazeface = await import("@tensorflow-models/blazeface");
+        const blazeface = await import("@tensorflow-models/blazeface/dist/blazeface.esm.js");
         const loadedModel = await blazeface.load();
         if (isMounted) modelRef.current = loadedModel;
       } catch (err) {
@@ -280,14 +295,79 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   };
 
   // Custom handlers to sync local UI logic with React Hook Form
-const handlePhoneChange = (e) => {
+  const handlePhoneChange = (e) => {
     const val = e.target.value
       .replace(/\D/g, "")
       .replace(/^[0-5]+/, "");
 
     if (val.length <= 10) {
+      if (val !== phoneValue) {
+        setPhoneOtp(["", "", "", "", "", ""]);
+        setIsPhoneOtpSent(false);
+        setIsPhoneVerified(false);
+        setDoesPhoneExist(false);
+        setValue("phoneOtp", "", { shouldValidate: false });
+        if (lastPhoneExistToastRef.current && lastPhoneExistToastRef.current !== val) {
+          lastPhoneExistToastRef.current = "";
+        }
+      }
+
       setValue("phone", val, { shouldValidate: true });
     }
+  };
+
+  const checkPhoneExists = async (value = phoneValue, showToast = true) => {
+    if (!isValidIndianPhone(value)) {
+      setDoesPhoneExist(false);
+      return { phoneExists: false };
+    }
+
+    const result = await checkRegistrationAvailability({ phone: value });
+    if (result.error) {
+      return result;
+    }
+
+    const phoneExists = Boolean(result.phoneExists);
+    setDoesPhoneExist(phoneExists);
+
+    if (phoneExists && showToast && lastPhoneExistToastRef.current !== value) {
+      toast.error("Phone number already exists");
+      lastPhoneExistToastRef.current = value;
+    }
+
+    if (!phoneExists && lastPhoneExistToastRef.current === value) {
+      lastPhoneExistToastRef.current = "";
+    }
+
+    return { phoneExists };
+  };
+
+  const checkEmailExists = async (value = emailValue, showToast = true) => {
+    const normalizedEmail = String(value || "").trim().toLowerCase();
+
+    if (!isValidEmailAddress(normalizedEmail)) {
+      setDoesEmailExist(false);
+      return { emailExists: false };
+    }
+
+    const result = await checkRegistrationAvailability({ email: normalizedEmail });
+    if (result.error) {
+      return result;
+    }
+
+    const emailExists = Boolean(result.emailExists);
+    setDoesEmailExist(emailExists);
+
+    if (emailExists && showToast && lastEmailExistToastRef.current !== normalizedEmail) {
+      toast.error("Email address already exists");
+      lastEmailExistToastRef.current = normalizedEmail;
+    }
+
+    if (!emailExists && lastEmailExistToastRef.current === normalizedEmail) {
+      lastEmailExistToastRef.current = "";
+    }
+
+    return { emailExists };
   };
 
   const handlePhoneOtpChange = (index, value) => {
@@ -370,14 +450,28 @@ const handlePhoneChange = (e) => {
       selfieUrl,
       deviceToken: getOrCreateDeviceToken(),
     };
-    const result = await registerUser(finalData);
 
-    if (result.error) {
-      toast.error(result.error);
-      return;
+    setIsSubmittingRegistration(true);
+
+    try {
+      const result = await registerUser(finalData);
+
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      if (typeof window !== "undefined" && result.userId) {
+        window.sessionStorage.setItem("yvity_user_id", result.userId);
+        document.cookie = `yvity_user_id=${encodeURIComponent(
+          result.userId
+        )}; path=/; SameSite=Lax`;
+      }
+
+      window.location.href = result.redirectUrl || "http://localhost:3001/dashboard";
+    } finally {
+      setIsSubmittingRegistration(false);
     }
-
-    window.location.href = result.redirectUrl || "/";
   };
 
   // Helper for progress bar
@@ -459,7 +553,11 @@ const handlePhoneChange = (e) => {
             <StepIndicator num="3" status={getStepStatus(4)} />
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+            }}
+          >
             <AnimatePresence mode="wait">
               {step === 1 && (
                 <motion.div
@@ -501,6 +599,9 @@ const handlePhoneChange = (e) => {
                           type="text"
                           value={phoneValue}
                           onChange={handlePhoneChange}
+                          onBlur={() => {
+                            void checkPhoneExists(phoneValue);
+                          }}
                           placeholder="9876543210"
                           className="w-full py-3.5 bg-[#F7F4ED] outline-none text-gray-800 transition-colors"
                         />
@@ -518,6 +619,15 @@ const handlePhoneChange = (e) => {
                             const isPhoneValid = await trigger("phone");
                             if (!isPhoneValid) {
                               toast.error("Enter valid phone number");
+                              return;
+                            }
+
+                            const availability = await checkPhoneExists(phoneValue);
+                            if (availability.error) {
+                              toast.error(availability.error);
+                              return;
+                            }
+                            if (availability.phoneExists || doesPhoneExist) {
                               return;
                             }
 
@@ -579,6 +689,15 @@ const handlePhoneChange = (e) => {
                                   return;
                                 }
 
+                                const availability = await checkPhoneExists(phoneValue);
+                                if (availability.error) {
+                                  toast.error(availability.error);
+                                  return;
+                                }
+                                if (availability.phoneExists || doesPhoneExist) {
+                                  return;
+                                }
+
                                 setIsResendingPhoneOtp(true);
                                 const result = await sendOtp(phoneValue, "register");
                                 setIsResendingPhoneOtp(false);
@@ -618,17 +737,13 @@ const handlePhoneChange = (e) => {
                           return;
                         }
 
-                            const result = await verifyOtp(
-                              phoneValue,
-                              phoneOtp.join(""),
-                              getOrCreateDeviceToken()
-                            );
-                            if (result.error) {
-                              toast.error(result.error);
-                              return;
-                            }
                         setIsVerifyingPhoneOtp(true);
-                        const result = await verifyOtp(phoneValue, phoneOtp.join(""), "register");
+                        const result = await verifyOtp(
+                          phoneValue,
+                          phoneOtp.join(""),
+                          getOrCreateDeviceToken(),
+                          "register"
+                        );
                         setIsVerifyingPhoneOtp(false);
 
                         if (result.error) {
@@ -740,6 +855,11 @@ const handlePhoneChange = (e) => {
                         {...register("email", {
                           onChange: () => {
                             resetEmailVerificationState();
+                            setDoesEmailExist(false);
+                            lastEmailExistToastRef.current = "";
+                          },
+                          onBlur: (event) => {
+                            void checkEmailExists(event.target.value);
                           },
                         })}
                         placeholder="you@email.com"
@@ -759,8 +879,17 @@ const handlePhoneChange = (e) => {
                                 return;
                               }
 
+                              const availability = await checkEmailExists(emailValue);
+                              if (availability.error) {
+                                toast.error(availability.error);
+                                return;
+                              }
+                              if (availability.emailExists || doesEmailExist) {
+                                return;
+                              }
+
                               setIsSendingEmailOtp(true);
-                              const result = await sendEmailOtp(emailValue);
+                              const result = await sendEmailOtp(emailValue, "register");
                               setIsSendingEmailOtp(false);
 
                               if (result.error) {
@@ -830,8 +959,17 @@ const handlePhoneChange = (e) => {
                                       return;
                                     }
 
+                                    const availability = await checkEmailExists(emailValue);
+                                    if (availability.error) {
+                                      toast.error(availability.error);
+                                      return;
+                                    }
+                                    if (availability.emailExists || doesEmailExist) {
+                                      return;
+                                    }
+
                                     setIsResendingEmailOtp(true);
-                                    const result = await sendEmailOtp(emailValue);
+                                    const result = await sendEmailOtp(emailValue, "register");
                                     setIsResendingEmailOtp(false);
 
                                     if (result.error) {
@@ -1010,7 +1148,13 @@ const handlePhoneChange = (e) => {
 
                       <div className="flex justify-center mb-6 relative">
                         <div className="w-56 h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
-                           <button onClick={startCamera} className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold">Enable Camera</button>
+                           <button
+                             type="button"
+                             onClick={startCamera}
+                             className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold"
+                           >
+                             Enable Camera
+                           </button>
                         </div>
                       </div>
                       <p className="text-center text-sm text-gray-500 font-medium mb-8">
@@ -1097,11 +1241,15 @@ const handlePhoneChange = (e) => {
                       </div>
 
                       <div className="mt-4">
-                        <button
-                          type="submit"
-                          className="w-full bg-[#F59E0B] hover:bg-[#e0910d] text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer"
-                        >
-                          Complete Registration <ArrowRight size={18} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleSubmit(onSubmit)();
+                        }}
+                        disabled={isSubmittingRegistration}
+                        className="w-full bg-[#F59E0B] hover:bg-[#e0910d] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer"
+                      >
+                          {isSubmittingRegistration ? "Completing Registration..." : "Complete Registration"} {!isSubmittingRegistration && <ArrowRight size={18} />}
                         </button>
                       </div>
                     </motion.div>
