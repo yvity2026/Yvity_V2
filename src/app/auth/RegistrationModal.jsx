@@ -393,6 +393,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const handlePhonePaste = (e) => {
     const pasteData = e.clipboardData.getData("text").trim();
     if (!/^\d{6}$/.test(pasteData)) return;
+    e.preventDefault();
 
     const newOtp = pasteData.split("");
     setPhoneOtp(newOtp);
@@ -427,6 +428,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const handleEmailPaste = (e) => {
     const pasteData = e.clipboardData.getData("text").trim();
     if (!/^\d{6}$/.test(pasteData)) return;
+    e.preventDefault();
 
     const newOtp = pasteData.split("");
     setOtp(newOtp);

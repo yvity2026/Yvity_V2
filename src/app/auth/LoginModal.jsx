@@ -112,6 +112,7 @@ const handleMobileChange = (e) => {
   const handlePaste = (e) => {
     const pasteData = e.clipboardData.getData("text").trim();
     if (!/^\d{6}$/.test(pasteData)) return;
+    e.preventDefault();
 
     const newOtp = pasteData.split("");
     setOtpArray(newOtp);
@@ -289,7 +290,17 @@ const handleMobileChange = (e) => {
                     >
                       Register Now
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="text-sm transition-colors cursor-pointer ml-4 text-red-500 font-semibold"
+                    >
+                      Cancel
+                    </button>
                   </div>
+
+               
                 </motion.div>
               )}
 
@@ -394,6 +405,14 @@ const handleMobileChange = (e) => {
                       className="text-gray-500 text-sm mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
                     >
                       {isResendingOtp ? "Resending..." : "Resend OTP"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="text-sm transition-colors cursor-pointer ml-4 text-red-500 font-semibold"
+                    >
+                      Cancel
                     </button>
                   </div>
                 </motion.div>
