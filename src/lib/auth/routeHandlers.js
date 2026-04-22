@@ -294,6 +294,33 @@ async function saveDeviceTokenForUser({ supabase, userId, deviceToken, request }
 
   if (!userId || !normalizedToken) return;
 
+  const { data: otherUsers, error: otherUsersError } = await supabase
+    .from("users")
+    .select("id, device_tokens")
+    .neq("id", userId);
+
+  if (otherUsersError) {
+    throw new Error(otherUsersError.message);
+  }
+
+  for (const otherUser of otherUsers || []) {
+    const otherTokens = toValidDeviceTokenArray(otherUser.device_tokens);
+    const filteredTokens = otherTokens.filter((entry) => entry.token !== normalizedToken);
+
+    if (filteredTokens.length === otherTokens.length) {
+      continue;
+    }
+
+    const { error: cleanupError } = await supabase
+      .from("users")
+      .update({ device_tokens: filteredTokens })
+      .eq("id", otherUser.id);
+
+    if (cleanupError) {
+      throw new Error(cleanupError.message);
+    }
+  }
+
   const { data, error: selectError } = await supabase
     .from("users")
     .select("device_tokens")
@@ -309,7 +336,6 @@ async function saveDeviceTokenForUser({ supabase, userId, deviceToken, request }
     existingTokens.find((entry) => entry.token === normalizedToken) || null;
 
   const mergedTokens = [
-    ...existingTokens.filter((entry) => entry.token !== normalizedToken),
     buildDeviceTokenEntry(normalizedToken, request, existingEntry),
   ];
 

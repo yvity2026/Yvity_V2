@@ -12,7 +12,7 @@ import * as z from "zod";
 
 import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
-import { getOrCreateDeviceToken } from "@/lib/deviceToken";
+import { createFreshDeviceToken } from "@/lib/deviceToken";
 
 const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
 
@@ -33,6 +33,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const [isResendingOtp, setIsResendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const otpRefs = useRef([]);
+  const authDeviceTokenRef = useRef("");
   
   // Local state purely for the individual OTP boxes to keep focus/paste logic intact
   const [otpArray, setOtpArray] = useState(["", "", "", "", "", ""]);
@@ -62,6 +63,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
       setIsSendingOtp(false);
       setIsResendingOtp(false);
       setIsVerifyingOtp(false);
+      authDeviceTokenRef.current = "";
       reset(); // Resets React Hook Form
       setOtpArray(["", "", "", "", "", ""]);
       document.body.style.overflow = "hidden";
@@ -159,13 +161,17 @@ const handleMobileChange = (e) => {
       otpLength: String(data.otp || "").length,
     });
 
+    if (!authDeviceTokenRef.current) {
+      authDeviceTokenRef.current = createFreshDeviceToken();
+    }
+
     setIsVerifyingOtp(true);
 
     try {
       const result = await verifyOtp(
         data.mobile,
         data.otp,
-        getOrCreateDeviceToken(),
+        authDeviceTokenRef.current,
         "login"
       );
 

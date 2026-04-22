@@ -17,7 +17,7 @@ import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
 import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
-import { getOrCreateDeviceToken } from "@/lib/deviceToken";
+import { createFreshDeviceToken } from "@/lib/deviceToken";
 
 const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
 
@@ -46,7 +46,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [isSendingEmailOtp, setIsSendingEmailOtp] = useState(false);
   const [isResendingEmailOtp, setIsResendingEmailOtp] = useState(false);
   const [isVerifyingEmailOtp, setIsVerifyingEmailOtp] = useState(false);
-  
+  const [multipleFacesDetected, setMultipleFacesDetected] = useState(false);
   // Local array states purely for UI interaction (focus, paste, backspace)
   const [phoneOtp, setPhoneOtp] = useState(["", "", "", "", "", ""]);
   const phoneOtpRefs = useRef([]);
@@ -73,6 +73,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const modelRef = useRef(null);
+  const authDeviceTokenRef = useRef("");
   const isModelLoadingRef = useRef(false);
   const animationFrameRef = useRef(null);
 
@@ -135,6 +136,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       setSelfieUrl("");
       setCaptureProgress(0);
       setIsSubmittingRegistration(false);
+      authDeviceTokenRef.current = "";
       stopCamera();
     }
   }, [isOpen, reset]);
@@ -184,21 +186,42 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         // Ensure video has loaded enough to be readable and model exists
         if (videoRef.current && videoRef.current.readyState === 4 && modelRef.current) {
           try {
-            const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
+            // const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
             
-            if (predictions.length > 0) {
-              setCaptureProgress(prev => {
-                const newProgress = Math.min(prev + 3, 100); // 3% per frame => ~1 second to fully fill
-                if (newProgress >= 100 && isCapturing) {
-                  isCapturing = false;
-                  captureImageAndUpload();
-                }
-                return newProgress;
-              });
-            } else {
-              // Reset if face leaves the frame
-              setCaptureProgress(0);
-            }
+            // if (predictions.length > 0) {
+            //   setCaptureProgress(prev => {
+            //     const newProgress = Math.min(prev + 3, 100); // 3% per frame => ~1 second to fully fill
+            //     if (newProgress >= 100 && isCapturing) {
+            //       isCapturing = false;
+            //       captureImageAndUpload();
+            //     }
+            //     return newProgress;
+            //   });
+            // } else {
+            //   // Reset if face leaves the frame
+            //   setCaptureProgress(0);
+            //}
+            const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
+
+if (predictions.length > 1) {
+  // Block: multiple people detected
+  setMultipleFacesDetected(true);
+  setCaptureProgress(0);
+} else if (predictions.length === 1) {
+  setMultipleFacesDetected(false);
+  setCaptureProgress(prev => {
+    const newProgress = Math.min(prev + 3, 100);
+    if (newProgress >= 100 && isCapturing) {
+      isCapturing = false;
+      captureImageAndUpload();
+    }
+    return newProgress;
+  });
+} else {
+  // No face detected — reset
+  setMultipleFacesDetected(false);
+  setCaptureProgress(0);
+}
           } catch (e) {
             console.error("Frame read error:", e);
           }
@@ -239,6 +262,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
       streamRef.current = stream;
       setCaptureProgress(0);
+      setMultipleFacesDetected(false);
       setSelfieState("capturing");
     } catch (err) {
       toast.error("Could not access camera for liveness check");
@@ -448,11 +472,15 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       return;
     }
 
+    if (!authDeviceTokenRef.current) {
+      authDeviceTokenRef.current = createFreshDeviceToken();
+    }
+
     // append selfie Url to data
     const finalData = {
       ...data,
       selfieUrl,
-      deviceToken: getOrCreateDeviceToken(),
+      deviceToken: authDeviceTokenRef.current,
     };
 
     setIsSubmittingRegistration(true);
@@ -741,11 +769,15 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           return;
                         }
 
+                        if (!authDeviceTokenRef.current) {
+                          authDeviceTokenRef.current = createFreshDeviceToken();
+                        }
+
                         setIsVerifyingPhoneOtp(true);
                         const result = await verifyOtp(
                           phoneValue,
                           phoneOtp.join(""),
-                          getOrCreateDeviceToken(),
+                          authDeviceTokenRef.current,
                           "register"
                         );
                         setIsVerifyingPhoneOtp(false);
@@ -1167,11 +1199,17 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </motion.div>
                   )}
 
-                  {selfieState === "capturing" && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                      <div className="bg-[#fcfdfd] mb-4 text-center">
-                        <p className="text-sm text-gray-600 font-medium animate-pulse">Hold still, matching liveness...</p>
-                      </div>
+                 {selfieState === "capturing" && (
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <div className="bg-[#fcfdfd] mb-4 text-center">
+      {multipleFacesDetected ? (
+        <p className="text-sm text-red-600 font-semibold animate-pulse">
+          ⚠️ Multiple faces detected — only one person allowed
+        </p>
+      ) : (
+        <p className="text-sm text-gray-600 font-medium animate-pulse">Hold still, matching liveness...</p>
+      )}
+    </div>
 
                       <div className="flex justify-center mb-6 relative">
                         <div className="relative w-64 h-64 flex items-center justify-center">
