@@ -746,7 +746,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2.5  md:p-4 font-poppins">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6  md:p-4 font-poppins">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -916,7 +916,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                             setIsPhoneVerified(false);
                           }}
                           disabled={isSendingPhoneOtp}
-                          className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(8px,1vw,12px)]"
+                          className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(12px,1.5vw,16px)]"
                         >
                           {isSendingPhoneOtp ? "Sending..." : "Send OTP"}
                         </button>
@@ -1063,7 +1063,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         phoneOtp.join("").length !== 6 ||
                         isVerifyingPhoneOtp
                       }
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[10px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[10px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]
+"
                     >
                       {isVerifyingPhoneOtp ? "Verifying..." : "Verify Identity"}{" "}
                       {!isVerifyingPhoneOtp && <ArrowRight size={18} />}
@@ -1094,7 +1095,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     <button
                       type="button"
                       onClick={onSwitchToLogin}
-                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer ml-2"
+                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer ml-2 text-[clamp(12px,1.5vw,16px)]"
                     >
                       Login
                     </button>
@@ -1120,45 +1121,71 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   <div className="space-y-4 md:space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
+                        <label className="block text-slate-700 font-medium mb-1.5 text-[clamp(13px,1.5vw,15px)]">
                           DOB <span className="text-red-500">*</span>
                         </label>
+
                         <div className="relative">
                           <input
                             type="date"
                             {...register("dob")}
-                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(10px,1vw,14px)]"
+                            className={`
+        w-full bg-[#F7F4ED] border-2 rounded-xl px-4 py-3 
+        text-slate-700 text-[clamp(13px,1vw,15px)] cursor-pointer
+        transition-colors duration-200 ease-in-out
+        focus:outline-none focus:border-[#0f4f4f]
+        
+        /* The Magic Fix for Mobile Overlap */
+        [&::-webkit-calendar-picker-indicator]:ml-auto
+        [&::-webkit-calendar-picker-indicator]:pl-2
+        [&::-webkit-calendar-picker-indicator]:cursor-pointer
+        [&::-webkit-datetime-edit]:pr-2
+
+        ${errors.dob ? 'border-red-400 focus:border-red-500' : 'border-[#0f4f4f]/40 hover:border-gray-400'}
+      `}
                           />
                         </div>
+
+                        {/* Error Message */}
                         {errors.dob && (
-                          <p className="text-red-500 text-xs mt-1">
+                          <p className="text-red-500 text-xs mt-1.5 font-medium">
                             {errors.dob.message}
                           </p>
                         )}
                       </div>
                       <div>
-                        <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
+                        <label className="block text-slate-700 font-medium mb-1.5 text-[clamp(13px,1.5vw,15px)]">
                           Gender <span className="text-red-500">*</span>
                         </label>
+
                         <div className="relative">
                           <select
                             {...register("gender")}
-                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 appearance-none transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
+                            className={`
+        w-full bg-[#F7F4ED] border-2 rounded-xl px-4 py-3 pr-10 
+        text-slate-700 text-[clamp(13px,1vw,15px)] appearance-none cursor-pointer
+        transition-colors duration-200 ease-in-out
+        focus:outline-none focus:border-[#0f4f4f]
+        ${errors.gender ? 'border-red-400 focus:border-red-500' : 'border-[#0f4f4f]/40 hover:border-gray-400'}
+      `}
                           >
-                            <option value="" disabled hidden>
-                              Select
-                            </option>
+                            <option value="" disabled hidden>Select</option>
                             <option value="male">Male</option>
                             <option value="female">Female</option>
                             <option value="other">Other</option>
                           </select>
+
+                          {/* Chevron Icon positioned to match DOB spacing */}
                           <ChevronDown
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                            size={18}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                            size={20}
+                            strokeWidth={1.5}
                           />
                         </div>
+
+                        {/* Error Message */}
                         {errors.gender && (
-                          <p className="text-red-500 text-xs mt-1">
+                          <p className="text-red-500 text-xs mt-1.5 font-medium">
                             {errors.gender.message}
                           </p>
                         )}
@@ -1232,7 +1259,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                               toast.success("Email OTP sent");
                             }}
                             disabled={isSendingEmailOtp}
-                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(10px,1vw,14px)]"
+                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(12px,1.5vw,16px)]"
                           >
                             {isSendingEmailOtp ? "Sending..." : "Send OTP"}
                           </button>
@@ -1462,7 +1489,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         setStep(4);
                       }}
                       disabled={!isEmailVerified}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
                     >
                       Continue <ArrowRight size={18} />
                     </button>
