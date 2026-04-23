@@ -200,7 +200,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-poppins">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 md:p-4 font-poppins">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -269,12 +269,12 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                       Mobile Number
                     </label>
                     <div className="flex bg-[#F8F6F1] rounded-lg overflow-hidden border border-[#E6E6E6] focus-within:border-[#0f4f4f] transition-colors outline-none">
-                      <span className="flex items-center justify-center px-4 font-bold text-[#374151]">
+                      <span className="flex items-center justify-center px-4 font-bold text-[#374151] text-[clamp(10px,1vw,14px)]">
                         +91
                       </span>
                       <input
                         type="text"
-                        className="w-full py-4 bg-[#F7F4ED] outline-none text-gray-800 tracking-wider text-[clamp(10px,1vw,14px)] font-medium placeholder-[#6B7280]"
+                        className="w-full py-4 bg-[#F7F4ED] outline-none text-gray-800 tracking-wider font-medium placeholder-[#6B7280] text-[clamp(10px,1vw,14px)]"
                         placeholder="9876543210"
                         value={mobileValue}
                         onChange={handleMobileChange}
@@ -306,7 +306,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     <button
                       type="button"
                       onClick={onSwitchToRegister}
-                      className="font-bold text-[#0A4A4A] hover:transform-stroke hover:text-[#0a3a3a] cursor-pointer ml-2"
+                      className="font-bold text-[#0A4A4A] hover:transform-stroke hover:text-[#0a3a3a] cursor-pointer ml-2 text-[clamp(12px,1.5vw,16px)]"
                     >
                       Register Now
                     </button>
@@ -337,7 +337,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     <p className="text-[#0f4f4f] font-semibold mb-2 md:mb-4 text-[clamp(12px,1.5vw,16px)]">
                       Enter 6-digit OTP
                     </p>
-                    <div className="flex justify-center gap-1.5 md:gap-3">
+                    <div className="flex justify-center gap-1 md:gap-3 ">
                       {otpArray.map((digit, idx) => (
                         <input
                           key={idx}
@@ -373,7 +373,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     <button
                       type="submit"
                       disabled={otpValue.length !== 6 || isVerifyingOtp}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
                     >
                       {isVerifyingOtp ? "Verifying..." : "Verify & Continue"} {!isVerifyingOtp && <ArrowRight size={18} />}
                     </button>
