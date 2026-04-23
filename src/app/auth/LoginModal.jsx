@@ -1,8 +1,9 @@
-// export default LoginModal;
+
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+// 1. Added X to the lucide-react import
+import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { useForm } from "react-hook-form";
@@ -24,7 +25,7 @@ const loginSchema = z.object({
     .length(6, "OTP must be 6 digits")
     .optional()
     .or(z.literal("")),
-  rememberMe: z.boolean().default(false),
+  rememberMe: z.boolean().default(true),
 });
 
 const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
@@ -34,7 +35,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const otpRefs = useRef([]);
   const authDeviceTokenRef = useRef("");
-  
+
   // Local state purely for the individual OTP boxes to keep focus/paste logic intact
   const [otpArray, setOtpArray] = useState(["", "", "", "", "", ""]);
 
@@ -49,7 +50,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { mobile: "", otp: "", rememberMe: false },
+    defaultValues: { mobile: "", otp: "", rememberMe: true },
     mode: "onChange",
   });
 
@@ -78,14 +79,14 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
   if (!isOpen) return null;
 
-  
 
-const handleMobileChange = (e) => {
+
+  const handleMobileChange = (e) => {
     // 1. \D completely removes non-numbers
     // 2. ^[0-5]+ instantly removes 0-5 if they are at the start
     const val = e.target.value
       .replace(/\D/g, "")
-      .replace(/^[0-5]+/, ""); 
+      .replace(/^[0-5]+/, "");
 
     if (val.length <= 10) {
       setValue("mobile", val, { shouldValidate: true });
@@ -211,24 +212,34 @@ const handleMobileChange = (e) => {
       >
         {/* Clickable overlay to close */}
         <div
-          className="absolute inset-0 cursor-pointer -z-10"
+          className="absolute inset-0 cursor-pointer -z-10 "
           onClick={onClose}
         />
 
+        {/* 2. Added Top Right 'X' Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 left-4 z-10 text-white/80 hover:text-white transition-colors cursor-pointer p-1 bg-white/20 rounded-full"
+          aria-label="Close modal"
+        >
+          <X size={24} className="text-white hover:text-red-400" />
+        </button>
+
         {/* Header */}
-        <div className="bg-[#0f4f4f] px-6 py-8 relative w-full shrink-0 before:content-[''] before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[6px] before:bg-gradient-to-r before:from-[#0A4A4A] before:via-[#F59E0B] before:to-[#0A4A4A]">
+        <div className="bg-[#0f4f4f] px-6 py-4 md:py-8 relative w-full shrink-0 before:content-[''] before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[6px] before:bg-gradient-to-r before:from-[#0A4A4A] before:via-[#F59E0B] before:to-[#0A4A4A]">
           <div className="flex justify-between items-start">
             <div className="text-white">
-              <h2 className="text-[clamp(24px,4vw,32px)] font-semibold font-cormorant tracking-wide">
+              <h2 className="text-[clamp(24px,4vw,32px)] font-semibold font-cormorant tracking-wide mt-7 md:mt-4">
                 {step === 1 ? "Welcome" : "Verify Your Number"}
               </h2>
-              <p className="text-[clamp(12px,1.5vw,16px)] text-[#A9A9A9] text-sm mt-1">
+              <p className="text-[clamp(12px,1.5vw,16px)] text-[#A9A9A9] text-sm mt-1 pr-6">
                 {step === 1
                   ? "Enter your mobile number to continue"
                   : `OTP sent to +91 ${mobileValue}`}
               </p>
             </div>
-            <div className="bg-white p-1 rounded">
+            <div className="bg-white p-1 rounded mt-4">
               <Image
                 src="/Landing/Navbarlogo.png"
                 alt="YVITY Logo"
@@ -276,7 +287,7 @@ const handleMobileChange = (e) => {
                     )}
                   </div>
 
-                  <p className="text-[clamp(8px,1vw,12px)] text-[#6B7280] mb-8 ml-1">
+                  <p className="text-[clamp(8px,1vw,12px)] text-[#6B7280] mb-4 md:mb-8 ml-1">
                     We'll send an OTP - no Passwords needed
                   </p>
 
@@ -284,12 +295,13 @@ const handleMobileChange = (e) => {
                     type="button"
                     onClick={handleNextStep}
                     disabled={mobileValue.length !== 10 || isSendingOtp}
-                    className="w-full bg-[#0A4A4A] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full bg-[#0A4A4A] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                   >
                     {isSendingOtp ? "Sending OTP..." : "Continue"} <ArrowRight size={18} />
                   </button>
 
-                  <div className="mt-6 text-center text-sm text-[#6B7280]">
+                  <div className="mt-6 text-center text-[clamp(8px,1vw,12px)]
+ text-[#6B7280]">
                     Don't have an account?{" "}
                     <button
                       type="button"
@@ -298,17 +310,10 @@ const handleMobileChange = (e) => {
                     >
                       Register Now
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="text-sm transition-colors cursor-pointer ml-4 text-red-500 font-semibold"
-                    >
-                      Cancel
-                    </button>
+                    {/* 3. Removed Cancel text button from here */}
                   </div>
 
-               
+
                 </motion.div>
               )}
 
@@ -323,16 +328,16 @@ const handleMobileChange = (e) => {
                     type="button"
                     onClick={() => setStep(1)}
                     disabled={isVerifyingOtp}
-                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Change Number
                   </button>
 
                   <div className="text-center mb-6">
-                    <p className="text-[#0f4f4f] font-semibold mb-4">
+                    <p className="text-[#0f4f4f] font-semibold mb-2 md:mb-4 text-[clamp(12px,1.5vw,16px)]">
                       Enter 6-digit OTP
                     </p>
-                    <div className="flex justify-center gap-3">
+                    <div className="flex justify-center gap-1.5 md:gap-3">
                       {otpArray.map((digit, idx) => (
                         <input
                           key={idx}
@@ -340,7 +345,7 @@ const handleMobileChange = (e) => {
                             otpRefs.current[idx] = element;
                           }}
                           type="text"
-                          className="w-10 h-12 md:w-12 md:h-14 rounded-2xl border bg-[#F8F6F1] text-center text-xl font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
+                          className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#F8F6F1] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                           value={digit}
                           onChange={(e) =>
                             handleOtpChange(idx, e.target.value)
@@ -368,13 +373,14 @@ const handleMobileChange = (e) => {
                     <button
                       type="submit"
                       disabled={otpValue.length !== 6 || isVerifyingOtp}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                     >
                       {isVerifyingOtp ? "Verifying..." : "Verify & Continue"} {!isVerifyingOtp && <ArrowRight size={18} />}
                     </button>
 
-                    <label className="flex items-center gap-3 text-sm text-gray-600 mt-2 cursor-pointer">
+                    <label className="flex items-center gap-3 text-[clamp(10px,1vw,14px)] text-gray-600 mt-2 cursor-pointer">
                       <input
+
                         type="checkbox"
                         {...register("rememberMe")}
                         className="w-5 h-5 rounded border-gray-300 text-[#0f4f4f] focus:ring-[#0f4f4f]"
@@ -410,18 +416,11 @@ const handleMobileChange = (e) => {
                         toast.success("OTP resent");
                       }}
                       disabled={isResendingOtp || isVerifyingOtp}
-                      className="text-gray-500 text-sm mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
+                      className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
                     >
                       {isResendingOtp ? "Resending..." : "Resend OTP"}
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="text-sm transition-colors cursor-pointer ml-4 text-red-500 font-semibold"
-                    >
-                      Cancel
-                    </button>
+                    {/* 4. Removed Cancel text button from here */}
                   </div>
                 </motion.div>
               )}

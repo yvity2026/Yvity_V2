@@ -1,15 +1,21 @@
-// export default RegistrationModal;
 
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Check, Calendar, ChevronDown, Camera } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Calendar,
+  ChevronDown,
+  Camera,
+  X, // 1. Added X to the lucide-react import
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-
 
 import { registerUser } from "@/lib/api/auth/register";
 import { checkRegistrationAvailability } from "@/lib/api/auth/checkRegistrationAvailability";
@@ -19,24 +25,42 @@ import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
 import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
 
-const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
+const DASHBOARD_REDIRECT_FALLBACK =
+  process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
 
 // Zod Validation Schema
 const registrationSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
-  phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit phone number starting with 6-9"),
-  phoneOtp: z.string().length(6, "6-digit OTP required").optional().or(z.literal("")),
+  phone: z
+    .string()
+    .regex(
+      /^[6-9]\d{9}$/,
+      "Enter a valid 10-digit phone number starting with 6-9",
+    ),
+  phoneOtp: z
+    .string()
+    .length(6, "6-digit OTP required")
+    .optional()
+    .or(z.literal("")),
   dob: z.string().min(1, "Date of birth is required"),
   gender: z.string().min(1, "Gender is required"),
   email: z.string().email("Enter a valid email address"),
   city: z.string().min(1, "City is required"),
   profession: z.string().min(1, "Profession is required"),
-  emailOtp: z.string().length(6, "6-digit OTP required").optional().or(z.literal("")),
+  emailOtp: z
+    .string()
+    .length(6, "6-digit OTP required")
+    .optional()
+    .or(z.literal("")),
 });
 
 const isValidIndianPhone = (value) => /^[6-9]\d{9}$/.test(String(value || ""));
 const isValidEmailAddress = (value) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim().toLowerCase());
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    String(value || "")
+      .trim()
+      .toLowerCase(),
+  );
 
 const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [step, setStep] = useState(1);
@@ -47,12 +71,15 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [isResendingEmailOtp, setIsResendingEmailOtp] = useState(false);
   const [isVerifyingEmailOtp, setIsVerifyingEmailOtp] = useState(false);
   const [multipleFacesDetected, setMultipleFacesDetected] = useState(false);
+  const [sideViewDetected, setSideViewDetected] = useState(false);
+  const [eyesClosedDetected, setEyesClosedDetected] = useState(false);
+  const [maskDetected, setMaskDetected] = useState(false);
   // Local array states purely for UI interaction (focus, paste, backspace)
   const [phoneOtp, setPhoneOtp] = useState(["", "", "", "", "", ""]);
   const phoneOtpRefs = useRef([]);
   const [isPhoneOtpSent, setIsPhoneOtpSent] = useState(false);
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-  
+
   const [otp, setOtp] = useState(["", "", "", "", "", ""]); // Email OTP
   const otpRefs = useRef([]);
   const [isEmailOtpSent, setIsEmailOtpSent] = useState(false);
@@ -67,7 +94,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [selfieState, setSelfieState] = useState("instructions"); // 'instructions', 'capture', 'capturing', 'uploading', 'success'
   const [selfieUrl, setSelfieUrl] = useState("");
   const [captureProgress, setCaptureProgress] = useState(0);
-  const [isSubmittingRegistration, setIsSubmittingRegistration] = useState(false);
+  const [isSubmittingRegistration, setIsSubmittingRegistration] =
+    useState(false);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -130,6 +158,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       setIsEmailVerified(false);
       setDoesPhoneExist(false);
       setDoesEmailExist(false);
+      setMultipleFacesDetected(false);
+      setSideViewDetected(false);
+      setEyesClosedDetected(false);
+      setMaskDetected(false);
       lastPhoneExistToastRef.current = "";
       lastEmailExistToastRef.current = "";
       setSelfieState("instructions");
@@ -145,33 +177,47 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     // cleanup camera on unmount
     return () => {
       stopCamera();
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (animationFrameRef.current)
+        cancelAnimationFrame(animationFrameRef.current);
     };
   }, []);
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [step]);
-  
+
   useEffect(() => {
     let isMounted = true;
     const loadModel = async () => {
       if (modelRef.current || isModelLoadingRef.current) return;
       isModelLoadingRef.current = true;
       try {
-        const tf = await import("@tensorflow/tfjs/dist/index.js");
+        const tf = await import("@tensorflow/tfjs");
         await tf.ready();
-        const blazeface = await import("@tensorflow-models/blazeface/dist/blazeface.esm.js");
-        const loadedModel = await blazeface.load();
+        const faceLandmarksDetection = await import(
+          "@tensorflow-models/face-landmarks-detection"
+        );
+        const model = faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh;
+        const detectorConfig = {
+          runtime: "tfjs",
+          refineLandmarks: true,
+          maxFaces: 5,
+        };
+        const loadedModel = await faceLandmarksDetection.createDetector(
+          model,
+          detectorConfig,
+        );
         if (isMounted) modelRef.current = loadedModel;
       } catch (err) {
         console.error("Failed to load face detection model:", err);
       }
       if (isMounted) isModelLoadingRef.current = false;
     };
-    
+
     if (isOpen) loadModel();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -179,62 +225,209 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
     if (selfieState === "capturing" && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
-      
+
       const checkFace = async () => {
         if (!isCapturing) return;
 
         // Ensure video has loaded enough to be readable and model exists
-        if (videoRef.current && videoRef.current.readyState === 4 && modelRef.current) {
+        if (
+          videoRef.current &&
+          videoRef.current.readyState === 4 &&
+          videoRef.current.videoWidth > 0 &&
+          modelRef.current
+        ) {
           try {
-            // const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
-            
-            // if (predictions.length > 0) {
-            //   setCaptureProgress(prev => {
-            //     const newProgress = Math.min(prev + 3, 100); // 3% per frame => ~1 second to fully fill
-            //     if (newProgress >= 100 && isCapturing) {
-            //       isCapturing = false;
-            //       captureImageAndUpload();
-            //     }
-            //     return newProgress;
-            //   });
-            // } else {
-            //   // Reset if face leaves the frame
-            //   setCaptureProgress(0);
-            //}
-            const predictions = await modelRef.current.estimateFaces(videoRef.current, false);
+            // Ensure HTML video element has width/height attributes for tfjs
+            if (!videoRef.current.width) {
+              videoRef.current.width = videoRef.current.videoWidth;
+              videoRef.current.height = videoRef.current.videoHeight;
+            }
 
-if (predictions.length > 1) {
-  // Block: multiple people detected
-  setMultipleFacesDetected(true);
-  setCaptureProgress(0);
-} else if (predictions.length === 1) {
-  setMultipleFacesDetected(false);
-  setCaptureProgress(prev => {
-    const newProgress = Math.min(prev + 3, 100);
-    if (newProgress >= 100 && isCapturing) {
-      isCapturing = false;
-      captureImageAndUpload();
-    }
-    return newProgress;
-  });
-} else {
-  // No face detected — reset
-  setMultipleFacesDetected(false);
-  setCaptureProgress(0);
-}
+            const predictions = await modelRef.current.estimateFaces(
+              videoRef.current,
+              { flipHorizontal: false },
+            );
+
+            if (predictions.length > 1) {
+              // Block: multiple people detected
+              setMultipleFacesDetected(true);
+              setSideViewDetected(false);
+              setEyesClosedDetected(false);
+              setMaskDetected(false);
+              setCaptureProgress(0);
+            } else if (predictions.length === 1) {
+              setMultipleFacesDetected(false);
+              const face = predictions[0];
+              const keypoints = face.keypoints;
+
+              if (keypoints && keypoints.length >= 468) {
+                const getDistance = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+
+                // 1. Check Side View
+                const nose = keypoints[1];
+                const leftCheek = keypoints[234];
+                const rightCheek = keypoints[454];
+                const dLeft = getDistance(nose, leftCheek);
+                const dRight = getDistance(nose, rightCheek);
+                const ratio = Math.max(dLeft, dRight) / Math.min(dLeft, dRight);
+                const isSideView = ratio > 3.0; // relaxed from 2.2
+                setSideViewDetected(isSideView);
+
+                // 2. Check Eyes Closed
+                const leftEyeVertical = getDistance(keypoints[159], keypoints[145]);
+                const leftEyeHorizontal = getDistance(keypoints[33], keypoints[133]);
+                const leftEAR = leftEyeVertical / (leftEyeHorizontal || 1);
+
+                const rightEyeVertical = getDistance(keypoints[386], keypoints[374]);
+                const rightEyeHorizontal = getDistance(keypoints[362], keypoints[263]);
+                const rightEAR = rightEyeVertical / (rightEyeHorizontal || 1);
+
+                const isEyesClosed = leftEAR < 0.12 || rightEAR < 0.12; // relaxed from 0.20
+                setEyesClosedDetected(isEyesClosed);
+
+                // 3. Mask / Face Covering Detection
+                const mouthWidth = getDistance(keypoints[78], keypoints[308]);
+                const eyeDistance = getDistance(keypoints[33], keypoints[263]);
+                const mouthEyeRatio = mouthWidth / (eyeDistance || 1);
+
+                const upperNoseLength = getDistance(keypoints[168], keypoints[1]);
+                const lowerNoseToChin = getDistance(keypoints[1], keypoints[152]);
+                const noseChinRatio = lowerNoseToChin / (upperNoseLength || 1);
+
+                const jawWidth = getDistance(keypoints[132], keypoints[361]);
+                const jawEyeRatio = jawWidth / (eyeDistance || 1);
+
+                // A normal face falls within these proportional bounds.
+                // Masks distort the hallucinated landmarks significantly.
+                const isMouthDistorted = mouthEyeRatio < 0.33 || mouthEyeRatio > 0.70;
+                const isLowerFaceDistorted = noseChinRatio < 1.0 || noseChinRatio > 2.4;
+                const isJawDistorted = jawEyeRatio < 1.0 || jawEyeRatio > 1.75;
+
+                // 4. Pixel Color Occlusion Detection (Blocks masks and phones that bypass geometry)
+                let isColorOccluded = false;
+                if (canvasRef.current && videoRef.current) {
+                  const canvas = canvasRef.current;
+                  if (canvas.width === 0 || canvas.width !== videoRef.current.videoWidth) {
+                    canvas.width = videoRef.current.videoWidth;
+                    canvas.height = videoRef.current.videoHeight;
+                  }
+
+                  // Use willReadFrequently to optimize for repeated getImageData calls
+                  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                  ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+                  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+                  const getPixel = (kp) => {
+                    const x = Math.max(0, Math.min(canvas.width - 1, Math.floor(kp.x)));
+                    const y = Math.max(0, Math.min(canvas.height - 1, Math.floor(kp.y)));
+                    const idx = (y * canvas.width + x) * 4;
+                    return [imgData[idx], imgData[idx + 1], imgData[idx + 2]];
+                  };
+
+                  const colorDist = (c1, c2) =>
+                    Math.sqrt(Math.pow(c1[0] - c2[0], 2) + Math.pow(c1[1] - c2[1], 2) + Math.pow(c1[2] - c2[2], 2));
+
+                  const cForehead = getPixel(keypoints[10]);
+                  const cNose = getPixel(keypoints[1]);
+                  const cChin = getPixel(keypoints[152]);
+                  const cLeftMouth = getPixel(keypoints[61]);
+                  const cRightMouth = getPixel(keypoints[291]);
+
+                  // Test A: Skin Color Hue & Abnormal Brightness (Catches textured/crumpled masks)
+                  const isSkinColor = (c) => {
+                    // Dark pixels (beards/shadows) or blown-out highlights lack reliable hue
+                    if ((c[0] < 50 && c[1] < 50 && c[2] < 50) || (c[0] > 245 && c[1] > 245 && c[2] > 245)) return true;
+
+                    // Universal skin rule: Under white/natural light, human skin is reddish/warm.
+                    // R must be the dominant channel. We use +5 to strictly reject neutral greys/whites (like a white mask).
+                    if (c[0] < c[1] + 5 || c[0] < c[2] + 5) return false;
+
+                    return true;
+                  };
+
+                  if (isSkinColor(cForehead)) {
+                    // If forehead is normal skin, but lower face points are non-skin (e.g. white/blue cloth)
+                    if (!isSkinColor(cNose) || !isSkinColor(cChin) || !isSkinColor(cLeftMouth) || !isSkinColor(cRightMouth)) {
+                      isColorOccluded = true;
+                    }
+                  }
+
+                  // If lower face is unnaturally brighter than upper face (e.g. lit white mask mimicking skin hue)
+                  const brightF = cForehead[0] + cForehead[1] + cForehead[2];
+                  const brightC = cChin[0] + cChin[1] + cChin[2];
+                  const brightLM = cLeftMouth[0] + cLeftMouth[1] + cLeftMouth[2];
+                  const brightRM = cRightMouth[0] + cRightMouth[1] + cRightMouth[2];
+
+                  // Relaxed to 200 to allow for harsh natural lighting/shadows on real faces, while still catching bright masks
+                  if (brightC > brightF + 200 || brightLM > brightF + 200 || brightRM > brightF + 200) {
+                    isColorOccluded = true;
+                  }
+
+                  // Test B: Solid color blocks (Textureless flat objects like flat masks or phones)
+                  const getGroupMaxDist = (points) => {
+                    const colors = points.map((idx) => getPixel(keypoints[idx]));
+                    let maxD = 0;
+                    for (let i = 0; i < colors.length; i++) {
+                      for (let j = i + 1; j < colors.length; j++) {
+                        const d = colorDist(colors[i], colors[j]);
+                        if (d > maxD) maxD = d;
+                      }
+                    }
+                    return maxD;
+                  };
+
+                  // 1. Mouth block (Masks cover lips uniformly with flat fabric)
+                  // Points: inner upper lip, inner lower lip, left corner, right corner, outer upper, outer lower
+                  if (getGroupMaxDist([13, 14, 61, 291, 0, 17]) < 16) isColorOccluded = true;
+
+                  // 2. Right side block (Phone covering right half of face)
+                  // Points: right cheek, right eye outer, right mouth corner
+                  if (getGroupMaxDist([454, 263, 308]) < 12) isColorOccluded = true;
+
+                  // 3. Left side block (Phone covering left half of face)
+                  // Points: left cheek, left eye outer, left mouth corner
+                  if (getGroupMaxDist([234, 33, 61]) < 12) isColorOccluded = true;
+                }
+
+                const isMaskDetected = isMouthDistorted || isLowerFaceDistorted || isJawDistorted || isColorOccluded;
+                setMaskDetected(isMaskDetected);
+
+                if (isSideView || isEyesClosed || isMaskDetected) {
+                  setCaptureProgress(0);
+                } else {
+                  setCaptureProgress((prev) => {
+                    const newProgress = Math.min(prev + 3, 100);
+                    if (newProgress >= 100 && isCapturing) {
+                      isCapturing = false;
+                      setTimeout(() => {
+                        captureImageAndUpload();
+                      }, 1000);
+                    }
+                    return newProgress;
+                  });
+                }
+              }
+            } else {
+              // No face detected — reset
+              setMultipleFacesDetected(false);
+              setSideViewDetected(false);
+              setEyesClosedDetected(false);
+              setMaskDetected(false);
+              setCaptureProgress(0);
+            }
           } catch (e) {
             console.error("Frame read error:", e);
           }
         }
-        
+
         if (isCapturing) {
           animationFrameRef.current = requestAnimationFrame(checkFace);
         }
       };
-      
+
       checkFace();
     }
-    
+
     return () => {
       isCapturing = false;
       if (animationFrameRef.current) {
@@ -259,11 +452,14 @@ if (predictions.length > 1) {
 
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+      });
       streamRef.current = stream;
       setCaptureProgress(0);
       setMultipleFacesDetected(false);
       setSelfieState("capturing");
+      toast.success("Camera initialized");
     } catch (err) {
       toast.error("Could not access camera for liveness check");
       setSelfieState("instructions");
@@ -272,14 +468,14 @@ if (predictions.length > 1) {
 
   const stopCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
   };
 
   const captureImageAndUpload = async () => {
     if (!videoRef.current || !canvasRef.current) return;
-    
+
     // Ensure video has loaded properties
     const video = videoRef.current;
     if (!video.videoWidth) {
@@ -291,25 +487,26 @@ if (predictions.length > 1) {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
-    
+
     // Draw the image onto canvas
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const base64Data = canvas.toDataURL("image/png");
-    
+
     stopCamera();
     setSelfieState("uploading");
-    
+
     try {
       const res = await fetch("/api/auth/upload-selfie", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: base64Data, mobile: phoneValue })
+        body: JSON.stringify({ imageBase64: base64Data, mobile: phoneValue }),
       });
       const data = await res.json();
-      
+
       if (res.ok && data.url) {
         setSelfieUrl(data.url);
         setSelfieState("success");
+        toast.success("Identity verification complete");
       } else {
         toast.error(data.error || "Failed to upload selfie");
         setSelfieState("instructions");
@@ -322,9 +519,7 @@ if (predictions.length > 1) {
 
   // Custom handlers to sync local UI logic with React Hook Form
   const handlePhoneChange = (e) => {
-    const val = e.target.value
-      .replace(/\D/g, "")
-      .replace(/^[0-5]+/, "");
+    const val = e.target.value.replace(/\D/g, "").replace(/^[0-5]+/, "");
 
     if (val.length <= 10) {
       if (val !== phoneValue) {
@@ -333,7 +528,10 @@ if (predictions.length > 1) {
         setIsPhoneVerified(false);
         setDoesPhoneExist(false);
         setValue("phoneOtp", "", { shouldValidate: false });
-        if (lastPhoneExistToastRef.current && lastPhoneExistToastRef.current !== val) {
+        if (
+          lastPhoneExistToastRef.current &&
+          lastPhoneExistToastRef.current !== val
+        ) {
           lastPhoneExistToastRef.current = "";
         }
       }
@@ -369,14 +567,18 @@ if (predictions.length > 1) {
   };
 
   const checkEmailExists = async (value = emailValue, showToast = true) => {
-    const normalizedEmail = String(value || "").trim().toLowerCase();
+    const normalizedEmail = String(value || "")
+      .trim()
+      .toLowerCase();
 
     if (!isValidEmailAddress(normalizedEmail)) {
       setDoesEmailExist(false);
       return { emailExists: false };
     }
 
-    const result = await checkRegistrationAvailability({ email: normalizedEmail });
+    const result = await checkRegistrationAvailability({
+      email: normalizedEmail,
+    });
     if (result.error) {
       return result;
     }
@@ -384,7 +586,11 @@ if (predictions.length > 1) {
     const emailExists = Boolean(result.emailExists);
     setDoesEmailExist(emailExists);
 
-    if (emailExists && showToast && lastEmailExistToastRef.current !== normalizedEmail) {
+    if (
+      emailExists &&
+      showToast &&
+      lastEmailExistToastRef.current !== normalizedEmail
+    ) {
       toast.error("Email address already exists");
       lastEmailExistToastRef.current = normalizedEmail;
     }
@@ -496,10 +702,11 @@ if (predictions.length > 1) {
       if (typeof window !== "undefined" && result.userId) {
         window.sessionStorage.setItem("yvity_user_id", result.userId);
         document.cookie = `yvity_user_id=${encodeURIComponent(
-          result.userId
+          result.userId,
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
+      toast.success("Account created successfully!");
       window.location.href = result.redirectUrl || DASHBOARD_REDIRECT_FALLBACK;
     } finally {
       setIsSubmittingRegistration(false);
@@ -539,30 +746,45 @@ if (predictions.length > 1) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 md:p-4 font-poppins">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2.5  md:p-4 font-poppins">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         className="w-full max-w-[500px] bg-white rounded-3xl overflow-hidden relative shadow-2xl flex flex-col max-h-[90vh] md:max-h-[95vh]"
         style={{
-          boxShadow: '0 0 8px 2px rgba(245, 158, 11, 0.25)'
+          boxShadow: "0 0 8px 2px rgba(245, 158, 11, 0.25)",
         }}
       >
-        <div className="absolute inset-0 cursor-pointer -z-10" onClick={onClose} />
+        <div
+          className="absolute inset-0 cursor-pointer -z-10"
+          onClick={onClose}
+        />
+
+        {/* 2. Added Top Left 'X' Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 left-4 z-10 text-white/80 hover:text-white transition-colors cursor-pointer p-1 bg-white/20 rounded-full"
+          aria-label="Close modal"
+        >
+          <X className="text-white hover:text-red-400" />
+        </button>
 
         {/* Header */}
-        <div className="bg-[#0f4f4f] px-6 py-8 relative w-full shrink-0 before:content-[''] before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[6px] before:bg-gradient-to-r before:from-[#0A4A4A] before:via-[#F59E0B] before:to-[#0A4A4A]">
+        <div className="bg-[#0f4f4f] px-6 py-4 md:py-8 relative w-full shrink-0 before:content-[''] before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[6px] before:bg-gradient-to-r before:from-[#0A4A4A] before:via-[#F59E0B] before:to-[#0A4A4A]">
           <div className="flex justify-between items-start">
-            <div className="text-white">
-              <h2 className="text-[clamp(24px,4vw,32px)] font-semibold tracking-wide leading-tight font-cormorant">
+            <div className="text-white ml-6">
+              <h2 className="text-[clamp(24px,4vw,32px)] font-semibold tracking-wide leading-tight font-cormorant mt-8 md:mt-4">
                 {step === 1 ? "Welcome" : "Create Your Account"}
               </h2>
               <p className="text-[#a0c4c4] text-sm md:text-base mt-1">
-                {step === 1 ? "Enter your Details" : "One-time setup - takes 2 minutes"}
+                {step === 1
+                  ? "Enter your Details"
+                  : "One-time setup - takes 2 minutes"}
               </p>
             </div>
-            <div className="bg-white p-1 rounded">
+            <div className="bg-white p-1 rounded mt-2">
               <Image
                 src="/Landing/Navbarlogo.png"
                 alt="YVITY Logo"
@@ -576,9 +798,15 @@ if (predictions.length > 1) {
         </div>
 
         {/* Form Body container */}
-        <div ref={contentRef} className="px-6 py-6 md:p-8 overflow-y-auto min-h-0 custom-scrollbar flex-1">
+        <div
+          ref={contentRef}
+          className="px-3 md:px-6 py-6 md:p-8 overflow-y-auto min-h-0 custom-scrollbar flex-1"
+        >
           {/* Progress Bar */}
-          <div className="flex items-center justify-between relative mb-8 px-4" style={{ display: step === 1 ? 'none' : 'flex' }}>
+          <div
+            className="flex items-center justify-between relative mb-8 px-4"
+            style={{ display: step === 1 ? "none" : "flex" }}
+          >
             <div className="absolute left-8 right-8 top-1/2 -translate-y-1/2 h-[1px] bg-gray-200" />
             <StepIndicator num="1" status={getStepStatus(2)} />
             <StepIndicator num="2" status={getStepStatus(3)} />
@@ -608,23 +836,27 @@ if (predictions.length > 1) {
 
                   <div className="space-y-4 md:space-y-5">
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2">
+                      <label className="block text-gray-800 font-semibold mb-2  text-[clamp(12px,1.5vw,16px)]">
                         Full Name <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("fullName")}
                         placeholder="e.g. Krishna Mohan Noti"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-[8px] px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
                       />
-                      {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName.message}</p>}
+                      {errors.fullName && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.fullName.message}
+                        </p>
+                      )}
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2">
+                      <label className="block text-gray-800 font-semibold mb-2  text-[clamp(12px,1.5vw,16px)]">
                         Phone <span className="text-red-500">*</span>
                       </label>
-                      <div className="flex bg-[#fcfbf9] rounded-xl overflow-hidden border border-gray-200 focus-within:border-[#0f4f4f] transition-colors">
-                        <span className="flex items-center justify-center px-4 font-bold text-[#374151]">
+                      <div className="flex bg-[#fcfbf9] rounded-[8px] overflow-hidden border border-gray-200 focus-within:border-[#0f4f4f] transition-colors">
+                        <span className="flex items-center justify-center px-4 font-semibold text-[#374151] text-[clamp(12px,1.5vw,16px)]">
                           +91
                         </span>
                         <input
@@ -635,10 +867,14 @@ if (predictions.length > 1) {
                             void checkPhoneExists(phoneValue);
                           }}
                           placeholder="9876543210"
-                          className="w-full py-3.5 bg-[#F7F4ED] outline-none text-gray-800 transition-colors"
+                          className="w-full py-3.5 bg-[#F7F4ED] outline-none text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
                         />
                       </div>
-                      {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
+                      {errors.phone && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.phone.message}
+                        </p>
+                      )}
                       <div className="flex justify-end mt-2">
                         <button
                           type="button"
@@ -647,14 +883,14 @@ if (predictions.length > 1) {
                             event.stopPropagation();
                             if (isSendingPhoneOtp) return;
 
-                            console.info("[register] send phone otp clicked");
                             const isPhoneValid = await trigger("phone");
                             if (!isPhoneValid) {
                               toast.error("Enter valid phone number");
                               return;
                             }
 
-                            const availability = await checkPhoneExists(phoneValue);
+                            const availability =
+                              await checkPhoneExists(phoneValue);
                             if (availability.error) {
                               toast.error(availability.error);
                               return;
@@ -664,20 +900,24 @@ if (predictions.length > 1) {
                             }
 
                             setIsSendingPhoneOtp(true);
-                            const result = await sendOtp(phoneValue, "register");
+                            const result = await sendOtp(
+                              phoneValue,
+                              "register",
+                            );
+                            setIsSendingPhoneOtp(false);
+
                             if (result.error) {
-                              setIsSendingPhoneOtp(false);
                               toast.error(result.error);
                               return;
                             }
 
-                            toast.success("OTP sent");
-                            setIsSendingPhoneOtp(false);
+                            toast.success("OTP sent successfully");
                             setIsPhoneOtpSent(true);
                             setIsPhoneVerified(false);
                           }}
                           disabled={isSendingPhoneOtp}
-                          className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer">
+                          className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(8px,1vw,12px)]"
+                        >
                           {isSendingPhoneOtp ? "Sending..." : "Send OTP"}
                         </button>
                       </div>
@@ -685,11 +925,15 @@ if (predictions.length > 1) {
 
                     <AnimatePresence>
                       {isPhoneOtpSent && (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="pt-2 overflow-hidden">
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          className="pt-2 overflow-hidden"
+                        >
                           <p className="text-[#0f4f4f] flex justify-center font-semibold mb-4 text-sm md:text-base">
                             Enter 6-digit OTP
                           </p>
-                          <div className="flex justify-center gap-3">
+                          <div className="flex justify-center gap-1.5 md:gap-3">
                             {phoneOtp.map((digit, idx) => (
                               <input
                                 key={`phone-otp-${idx}`}
@@ -697,20 +941,28 @@ if (predictions.length > 1) {
                                   phoneOtpRefs.current[idx] = element;
                                 }}
                                 type="text"
-                            className="w-10 h-12 md:w-12 md:h-14 rounded-2xl border bg-[#fcfbf9] text-center text-xl font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
+                                className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#fcfbf9] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                                 value={digit}
-                                onChange={(e) => handlePhoneOtpChange(idx, e.target.value)}
+                                onChange={(e) =>
+                                  handlePhoneOtpChange(idx, e.target.value)
+                                }
                                 onKeyDown={(e) => handlePhoneOtpKeyDown(idx, e)}
                                 onPaste={handlePhonePaste}
                                 style={{
-                                  borderColor: digit ? '#F49F0F' : '#B7B7B7',
-                                  boxShadow: digit ? '0 0 4px 2px rgba(245, 158, 11, 0.25)' : 'none',
-                                  background: digit ? '#FFF': '#F7F4ED',
+                                  borderColor: digit ? "#F49F0F" : "#B7B7B7",
+                                  boxShadow: digit
+                                    ? "0 0 4px 2px rgba(245, 158, 11, 0.25)"
+                                    : "none",
+                                  background: digit ? "#FFF" : "#F7F4ED",
                                 }}
                               />
                             ))}
                           </div>
-                          {errors.phoneOtp && <p className="text-red-500 text-xs mt-2 text-center">{errors.phoneOtp.message}</p>}
+                          {errors.phoneOtp && (
+                            <p className="text-red-500 text-xs mt-2 text-center">
+                              {errors.phoneOtp.message}
+                            </p>
+                          )}
                           <div className="flex justify-end mt-3">
                             <button
                               type="button"
@@ -721,17 +973,24 @@ if (predictions.length > 1) {
                                   return;
                                 }
 
-                                const availability = await checkPhoneExists(phoneValue);
+                                const availability =
+                                  await checkPhoneExists(phoneValue);
                                 if (availability.error) {
                                   toast.error(availability.error);
                                   return;
                                 }
-                                if (availability.phoneExists || doesPhoneExist) {
+                                if (
+                                  availability.phoneExists ||
+                                  doesPhoneExist
+                                ) {
                                   return;
                                 }
 
                                 setIsResendingPhoneOtp(true);
-                                const result = await sendOtp(phoneValue, "register");
+                                const result = await sendOtp(
+                                  phoneValue,
+                                  "register",
+                                );
                                 setIsResendingPhoneOtp(false);
 
                                 if (result.error) {
@@ -740,12 +999,14 @@ if (predictions.length > 1) {
                                 }
 
                                 setIsPhoneVerified(false);
-                                toast.success("OTP resent");
+                                toast.success("OTP resent successfully");
                               }}
                               disabled={isResendingPhoneOtp}
-                              className="text-sm font-semibold text-gray-500 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                              className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
                             >
-                              {isResendingPhoneOtp ? "Resending..." : "Resend OTP"}
+                              {isResendingPhoneOtp
+                                ? "Resending..."
+                                : "Resend OTP"}
                             </button>
                           </div>
                         </motion.div>
@@ -753,19 +1014,19 @@ if (predictions.length > 1) {
                     </AnimatePresence>
                   </div>
 
-                  <div className="mt-8">
+                  <div className="mt-4 md:mt-8">
                     <button
                       type="button"
                       onClick={async (event) => {
                         event.preventDefault();
                         event.stopPropagation();
                         if (isVerifyingPhoneOtp || isPhoneVerified) return;
-                        console.info("[register] verify phone clicked", {
-                          otpLength: phoneOtp.join("").length,
-                        });
+
                         const isValid = await trigger(["fullName", "phone"]);
                         if (!isValid || phoneOtp.join("").length !== 6) {
-                          toast.error("Please complete all fields and verify phone");
+                          toast.error(
+                            "Please complete all fields and verify phone",
+                          );
                           return;
                         }
 
@@ -778,7 +1039,7 @@ if (predictions.length > 1) {
                           phoneValue,
                           phoneOtp.join(""),
                           authDeviceTokenRef.current,
-                          "register"
+                          "register",
                         );
                         setIsVerifyingPhoneOtp(false);
 
@@ -794,13 +1055,18 @@ if (predictions.length > 1) {
                         }
 
                         setIsPhoneVerified(true);
-                        toast.success("Phone number verified successfully");
+                        toast.success("Phone verified");
                         setStep(2);
                       }}
-                      disabled={!isPhoneOtpSent || phoneOtp.join("").length !== 6 || isVerifyingPhoneOtp}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      disabled={
+                        !isPhoneOtpSent ||
+                        phoneOtp.join("").length !== 6 ||
+                        isVerifyingPhoneOtp
+                      }
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[10px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                     >
-                      {isVerifyingPhoneOtp ? "Verifying..." : "Verify Identity"} {!isVerifyingPhoneOtp && <ArrowRight size={18} />}
+                      {isVerifyingPhoneOtp ? "Verifying..." : "Verify Identity"}{" "}
+                      {!isVerifyingPhoneOtp && <ArrowRight size={18} />}
                     </button>
                   </div>
 
@@ -811,21 +1077,24 @@ if (predictions.length > 1) {
                           <Check size={18} strokeWidth={3} />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-[#0f4f4f]">Phone number verified</p>
+                          <p className="text-sm font-semibold text-[#0f4f4f]">
+                            Phone number verified
+                          </p>
                           <p className="mt-1 text-sm leading-6 text-[#48615f]">
-                            Your mobile number is confirmed. You can continue to the next step now.
+                            Your mobile number is confirmed. You can continue to
+                            the next step now.
                           </p>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  <div className="mt-6 text-center text-sm text-gray-500">
+                  <div className="mt-4 md:mt-6 text-center text-[clamp(8px,1vw,12px)] text-[#6B7280]">
                     Already have an account?{" "}
                     <button
                       type="button"
                       onClick={onSwitchToLogin}
-                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer"
+                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer ml-2"
                     >
                       Login
                     </button>
@@ -851,40 +1120,53 @@ if (predictions.length > 1) {
                   <div className="space-y-4 md:space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-gray-800 font-semibold mb-2">
+                        <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
                           DOB <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                           <input
                             type="date"
                             {...register("dob")}
-                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
+                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(10px,1vw,14px)]"
                           />
                         </div>
-                        {errors.dob && <p className="text-red-500 text-xs mt-1">{errors.dob.message}</p>}
+                        {errors.dob && (
+                          <p className="text-red-500 text-xs mt-1">
+                            {errors.dob.message}
+                          </p>
+                        )}
                       </div>
                       <div>
-                        <label className="block text-gray-800 font-semibold mb-2">
+                        <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
                           Gender <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                           <select
                             {...register("gender")}
-                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 appearance-none transition-colors cursor-pointer"
+                            className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 pr-10 outline-none focus:border-[#0f4f4f] text-gray-800 appearance-none transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
                           >
-                            <option value="" disabled hidden>Select</option>
+                            <option value="" disabled hidden>
+                              Select
+                            </option>
                             <option value="male">Male</option>
                             <option value="female">Female</option>
                             <option value="other">Other</option>
                           </select>
-                          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={18} />
+                          <ChevronDown
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                            size={18}
+                          />
                         </div>
-                        {errors.gender && <p className="text-red-500 text-xs mt-1">{errors.gender.message}</p>}
+                        {errors.gender && (
+                          <p className="text-red-500 text-xs mt-1">
+                            {errors.gender.message}
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2">
+                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -899,15 +1181,19 @@ if (predictions.length > 1) {
                           },
                         })}
                         placeholder="you@email.com"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-lg px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-lg px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
                       />
-                      {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+                      {errors.email && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.email.message}
+                        </p>
+                      )}
                       {!isEmailVerified && (
                         <div className="flex justify-end mt-2">
                           <button
                             type="button"
                             onClick={async () => {
-                            if (isSendingEmailOtp) return;
+                              if (isSendingEmailOtp) return;
 
                               const isEmailValid = await trigger("email");
                               if (!isEmailValid) {
@@ -915,7 +1201,8 @@ if (predictions.length > 1) {
                                 return;
                               }
 
-                              const availability = await checkEmailExists(emailValue);
+                              const availability =
+                                await checkEmailExists(emailValue);
                               if (availability.error) {
                                 toast.error(availability.error);
                                 return;
@@ -925,7 +1212,10 @@ if (predictions.length > 1) {
                               }
 
                               setIsSendingEmailOtp(true);
-                              const result = await sendEmailOtp(emailValue, "register");
+                              const result = await sendEmailOtp(
+                                emailValue,
+                                "register",
+                              );
                               setIsSendingEmailOtp(false);
 
                               if (result.error) {
@@ -936,11 +1226,13 @@ if (predictions.length > 1) {
                               setIsEmailOtpSent(true);
                               setIsEmailVerified(false);
                               setOtp(["", "", "", "", "", ""]);
-                              setValue("emailOtp", "", { shouldValidate: false });
-                              toast.success(isEmailOtpSent ? "A new 6-digit OTP has been sent to your email" : "6-digit OTP sent to your email");
+                              setValue("emailOtp", "", {
+                                shouldValidate: false,
+                              });
+                              toast.success("Email OTP sent");
                             }}
                             disabled={isSendingEmailOtp}
-                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(10px,1vw,14px)]"
                           >
                             {isSendingEmailOtp ? "Sending..." : "Send OTP"}
                           </button>
@@ -957,10 +1249,10 @@ if (predictions.length > 1) {
                         >
                           {!isEmailVerified && (
                             <>
-                              <p className="text-[#0f4f4f] font-semibold mb-4 text-center text-lg">
+                              <p className="text-[#0f4f4f] font-semibold mb-4 text-center text-[clamp(12px,1.5vw,16px)]">
                                 Enter Email OTP
                               </p>
-                              <div className="flex justify-center gap-3">
+                              <div className="flex justify-center gap-1.5  md:gap-3 w-full">
                                 {otp.map((digit, idx) => (
                                   <input
                                     key={`email-otp-${idx}`}
@@ -968,44 +1260,63 @@ if (predictions.length > 1) {
                                       otpRefs.current[idx] = element;
                                     }}
                                     type="text"
-                                    className="w-11 h-12 md:w-[54px] md:h-[58px] rounded-2xl border bg-[#fcfbf9] text-center text-lg md:text-xl font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
+                                    className="w-10 h-12 md:w-12 md:h-14  rounded-[10px] border bg-[#fcfbf9] text-center font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all text-[clamp(10px,1vw,14px)]"
                                     value={digit}
-                                    onChange={(e) => handleOtpChange(idx, e.target.value)}
+                                    onChange={(e) =>
+                                      handleOtpChange(idx, e.target.value)
+                                    }
                                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                                     onPaste={handleEmailPaste}
                                     style={{
-                                      borderColor: digit ? "#F49F0F" : "#B7B7B7",
-                                      boxShadow: digit ? "0 0 4px 2px rgba(245, 158, 11, 0.25)" : "none",
+                                      borderColor: digit
+                                        ? "#F49F0F"
+                                        : "#B7B7B7",
+                                      boxShadow: digit
+                                        ? "0 0 4px 2px rgba(245, 158, 11, 0.25)"
+                                        : "none",
                                       background: digit ? "#FFF" : "#F7F4ED",
                                     }}
                                   />
                                 ))}
                               </div>
-                              {errors.emailOtp && <p className="text-red-500 text-xs mt-2 text-center">{errors.emailOtp.message}</p>}
+                              {errors.emailOtp && (
+                                <p className="text-red-500 text-xs mt-2 text-center">
+                                  {errors.emailOtp.message}
+                                </p>
+                              )}
 
                               <div className="flex items-center justify-between mt-4 gap-3">
                                 <button
                                   type="button"
                                   onClick={async () => {
-                                if (isResendingEmailOtp) return;
+                                    if (isResendingEmailOtp) return;
 
                                     const isEmailValid = await trigger("email");
                                     if (!isEmailValid) {
-                                      toast.error("Enter a valid email address");
+                                      toast.error(
+                                        "Enter a valid email address",
+                                      );
                                       return;
                                     }
 
-                                    const availability = await checkEmailExists(emailValue);
+                                    const availability =
+                                      await checkEmailExists(emailValue);
                                     if (availability.error) {
                                       toast.error(availability.error);
                                       return;
                                     }
-                                    if (availability.emailExists || doesEmailExist) {
+                                    if (
+                                      availability.emailExists ||
+                                      doesEmailExist
+                                    ) {
                                       return;
                                     }
 
                                     setIsResendingEmailOtp(true);
-                                    const result = await sendEmailOtp(emailValue, "register");
+                                    const result = await sendEmailOtp(
+                                      emailValue,
+                                      "register",
+                                    );
                                     setIsResendingEmailOtp(false);
 
                                     if (result.error) {
@@ -1015,13 +1326,19 @@ if (predictions.length > 1) {
 
                                     setIsEmailVerified(false);
                                     setOtp(["", "", "", "", "", ""]);
-                                    setValue("emailOtp", "", { shouldValidate: false });
-                                    toast.success("A new 6-digit OTP has been sent");
+                                    setValue("emailOtp", "", {
+                                      shouldValidate: false,
+                                    });
+                                    toast.success(
+                                      "A new OTP has been sent",
+                                    );
                                   }}
                                   disabled={isResendingEmailOtp}
-                                  className="text-sm font-semibold text-gray-500 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                                  className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
                                 >
-                                  {isResendingEmailOtp ? "Resending..." : "Resend OTP"}
+                                  {isResendingEmailOtp
+                                    ? "Resending..."
+                                    : "Resend OTP"}
                                 </button>
 
                                 <button
@@ -1029,12 +1346,17 @@ if (predictions.length > 1) {
                                   onClick={async () => {
                                     const isValid = await trigger("emailOtp");
                                     if (!isValid || otp.join("").length !== 6) {
-                                      toast.error("Enter the 6-digit email OTP");
+                                      toast.error(
+                                        "Enter the 6-digit email OTP",
+                                      );
                                       return;
                                     }
 
                                     setIsVerifyingEmailOtp(true);
-                                    const result = await verifyEmailOtp(emailValue, otp.join(""));
+                                    const result = await verifyEmailOtp(
+                                      emailValue,
+                                      otp.join(""),
+                                    );
                                     setIsVerifyingEmailOtp(false);
 
                                     if (result.error) {
@@ -1043,12 +1365,16 @@ if (predictions.length > 1) {
                                     }
 
                                     setIsEmailVerified(true);
-                                    toast.success("Email verified successfully");
+                                    toast.success(
+                                      "Email verified",
+                                    );
                                   }}
                                   disabled={isVerifyingEmailOtp}
-                                  className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
+                                  className=" font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(10px,1vw,14px)]"
                                 >
-                                  {isVerifyingEmailOtp ? "Verifying..." : "Verify OTP"}
+                                  {isVerifyingEmailOtp
+                                    ? "Verifying..."
+                                    : "Verify OTP"}
                                 </button>
                               </div>
                             </>
@@ -1065,9 +1391,12 @@ if (predictions.length > 1) {
                                   <Check size={18} strokeWidth={3} />
                                 </div>
                                 <div>
-                                  <p className="text-sm font-semibold text-[#0f4f4f]">Email verified</p>
+                                  <p className="text-sm font-semibold text-[#0f4f4f]">
+                                    Email verified
+                                  </p>
                                   <p className="mt-1 text-sm leading-6 text-[#48615f]">
-                                    Your email is confirmed. You can continue to the next step now.
+                                    Your email is confirmed. You can continue to
+                                    the next step now.
                                   </p>
                                 </div>
                               </div>
@@ -1078,27 +1407,35 @@ if (predictions.length > 1) {
                     </AnimatePresence>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2">
+                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
                         City <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("city")}
                         placeholder="e.g. Nellore, Hyderabad, Vijayawada"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
                       />
-                      {errors.city && <p className="text-red-500 text-xs mt-1">{errors.city.message}</p>}
+                      {errors.city && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.city.message}
+                        </p>
+                      )}
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2">
+                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
                         Profession <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("profession")}
                         placeholder="Enter your profession"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
                       />
-                      {errors.profession && <p className="text-red-500 text-xs mt-1">{errors.profession.message}</p>}
+                      {errors.profession && (
+                        <p className="text-red-500 text-xs mt-1">
+                          {errors.profession.message}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -1106,7 +1443,13 @@ if (predictions.length > 1) {
                     <button
                       type="button"
                       onClick={async () => {
-                        const isValid = await trigger(["dob", "gender", "email", "city", "profession"]);
+                        const isValid = await trigger([
+                          "dob",
+                          "gender",
+                          "email",
+                          "city",
+                          "profession",
+                        ]);
                         if (!isValid) {
                           toast.error("Please fill required fields correctly");
                           return;
@@ -1119,7 +1462,7 @@ if (predictions.length > 1) {
                         setStep(4);
                       }}
                       disabled={!isEmailVerified}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                     >
                       Continue <ArrowRight size={18} />
                     </button>
@@ -1139,28 +1482,31 @@ if (predictions.length > 1) {
                       <button
                         type="button"
                         onClick={() => setStep(2)}
-                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Back
                       </button>
 
-                      <div className="flex justify-center mb-6">
-                        <div className="w-56 h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0]"></div>
+                      <div className="flex justify-center mb-4 md:mb-6">
+                        <div className="w-35 h-35 md:w-56 md:h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0]"></div>
                       </div>
 
                       <div className="text-center">
-                        <h3 className="text-xl font-bold text-gray-900 mb-4">Quick Live Identity Check</h3>
+                        <h3 className=" font-bold text-gray-900 mb-4 text-[clamp(12px,1.5vw,16px)]">
+                          Quick Live Identity Check
+                        </h3>
                         <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-4 rounded-r-lg mb-8">
-                          <p className="text-gray-600 text-sm">
-                            Please position your face in the circle. It will turn from red to green when verified.
+                          <p className="text-gray-600 text-[clamp(10px,1vw,14px)]">
+                            Please position your face in the circle. It will
+                            turn from red to green when verified.
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4">
+                      <div className="mt-2 md:mt-4">
                         <button
                           type="button"
                           onClick={() => setSelfieState("capture")}
-                          className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                         >
                           Start Camera <ArrowRight size={18} />
                         </button>
@@ -1169,28 +1515,33 @@ if (predictions.length > 1) {
                   )}
 
                   {selfieState === "capture" && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                    >
                       <button
                         type="button"
                         onClick={() => setSelfieState("instructions")}
-                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Cancel
                       </button>
 
                       <div className="text-center mb-6">
-                        <p className="font-semibold text-gray-800">Please wait, camera is initializing...</p>
+                        <p className="font-semibold text-gray-800 text-[clamp(12px,1.5vw,16px)]">
+                          Please wait, camera is initializing...
+                        </p>
                       </div>
 
-                      <div className="flex justify-center mb-6 relative">
-                        <div className="w-56 h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
-                           <button
-                             type="button"
-                             onClick={startCamera}
-                             className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold"
-                           >
-                             Enable Camera
-                           </button>
+                      <div className="flex justify-center mb-4 md:mb-6 relative">
+                        <div className="w-39 h-39 md:w-56 md:h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={startCamera}
+                            className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold text-[clamp(10px,1vw,14px)]"
+                          >
+                            Enable Camera
+                          </button>
                         </div>
                       </div>
                       <p className="text-center text-sm text-gray-500 font-medium mb-8">
@@ -1199,40 +1550,77 @@ if (predictions.length > 1) {
                     </motion.div>
                   )}
 
-                 {selfieState === "capturing" && (
-  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-    <div className="bg-[#fcfdfd] mb-4 text-center">
-      {multipleFacesDetected ? (
-        <p className="text-sm text-red-600 font-semibold animate-pulse">
-          ⚠️ Multiple faces detected — only one person allowed
-        </p>
-      ) : (
-        <p className="text-sm text-gray-600 font-medium animate-pulse">Hold still, matching liveness...</p>
-      )}
-    </div>
+                  {selfieState === "capturing" && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                    >
+                      <div className="bg-[#fcfdfd] mb-4 text-center h-[20px]">
+                        {multipleFacesDetected ? (
+                          <p className="text-sm text-red-600 font-semibold animate-pulse">
+                            ⚠️ Multiple faces detected — only one person allowed
+                          </p>
+                        ) : sideViewDetected ? (
+                          <p className="text-sm text-red-600 font-semibold animate-pulse">
+                            ⚠️ Please look straight at the camera
+                          </p>
+                        ) : eyesClosedDetected ? (
+                          <p className="text-sm text-red-600 font-semibold animate-pulse">
+                            ⚠️ Please keep your eyes open
+                          </p>
+                        ) : maskDetected ? (
+                          <p className="text-sm text-red-600 font-semibold animate-pulse">
+                            ⚠️ Please remove your mask and glasses, then show your forehead for face detection.
+                          </p>
+                        ) : (
+                          <p className="text-sm text-gray-600 font-medium animate-pulse">
+                            Hold still, matching liveness...
+                          </p>
+                        )}
+                      </div>
 
                       <div className="flex justify-center mb-6 relative">
                         <div className="relative w-64 h-64 flex items-center justify-center">
                           {/* Animated SVG Border */}
-                          <svg className="absolute inset-0 w-full h-full transform -rotate-90 pointer-events-none" viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="48" fill="transparent" stroke="#fee2e2" strokeWidth="4" />
-                            <circle 
-                              cx="50" cy="50" r="48" 
-                              fill="transparent" 
-                              stroke={captureProgress < 100 ? "#ef4444" : "#22c55e"} 
-                              strokeWidth="4" 
-                              strokeDasharray="301.59" 
-                              strokeDashoffset={301.59 - (captureProgress / 100) * 301.59}
+                          <svg
+                            className="absolute inset-0 w-full h-full transform -rotate-90 pointer-events-none"
+                            viewBox="0 0 100 100"
+                          >
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="48"
+                              fill="transparent"
+                              stroke="#fee2e2"
+                              strokeWidth="4"
+                            />
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="48"
+                              fill="transparent"
+                              stroke={
+                                captureProgress < 100 ? "#ef4444" : "#22c55e"
+                              }
+                              strokeWidth="4"
+                              strokeDasharray="301.59"
+                              strokeDashoffset={
+                                301.59 - (captureProgress / 100) * 301.59
+                              }
                               className="transition-all duration-150 ease-linear"
                             />
                           </svg>
 
                           <div className="w-[15rem] h-[15rem] rounded-full overflow-hidden relative bg-black flex items-center justify-center z-10">
-                            <video 
-                              ref={videoRef} 
-                              autoPlay 
-                              playsInline 
-                              muted 
+                            <video
+                              ref={videoRef}
+                              autoPlay
+                              playsInline
+                              muted
+                              onLoadedMetadata={(e) => {
+                                e.target.width = e.target.videoWidth;
+                                e.target.height = e.target.videoHeight;
+                              }}
                               className="w-full h-full object-cover mirror-mode"
                               style={{ transform: "scaleX(-1)" }} // mirror video visually
                             ></video>
@@ -1241,14 +1629,22 @@ if (predictions.length > 1) {
                       </div>
                     </motion.div>
                   )}
-                  
+
                   {selfieState === "uploading" && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-10 text-center">
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="py-10 text-center"
+                    >
                       <div className="flex justify-center mb-6">
                         <div className="w-16 h-16 border-4 border-[#0f4f4f] border-t-transparent rounded-full animate-spin"></div>
                       </div>
-                      <h4 className="font-bold text-gray-900 text-lg">Securely Uploading...</h4>
-                      <p className="text-gray-500 text-sm mt-2">Processing your liveness check</p>
+                      <h4 className="font-bold text-gray-900 text-lg">
+                        Securely Uploading...
+                      </h4>
+                      <p className="text-gray-500 text-sm mt-2">
+                        Processing your liveness check
+                      </p>
                     </motion.div>
                   )}
 
@@ -1260,14 +1656,15 @@ if (predictions.length > 1) {
                       <button
                         type="button"
                         onClick={() => setSelfieState("capture")}
-                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Back
                       </button>
 
                       <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-3 rounded-r-lg mb-8">
                         <p className="text-gray-600 text-sm">
-                          This selfie confirms you are a real person. It's used for identity verification only and is never public.
+                          This selfie confirms you are a real person. It's used
+                          for identity verification only and is never public.
                         </p>
                       </div>
 
@@ -1275,36 +1672,47 @@ if (predictions.length > 1) {
                         <div className="w-10 h-10 rounded-full bg-[#0f4f4f] flex items-center justify-center text-white mb-4">
                           <Check strokeWidth={3} size={20} />
                         </div>
-                        <h4 className="font-bold text-gray-900 text-lg mb-1 tracking-tight">Selfie Captured</h4>
-                        <p className="text-gray-500 text-sm mb-4">Liveness verified successfully</p>
+                        <h4 className="font-bold text-gray-900 text-lg mb-1 tracking-tight">
+                          Selfie Captured
+                        </h4>
+                        <p className="text-gray-500 text-sm mb-4">
+                          Liveness verified successfully
+                        </p>
                         <div className="bg-[#eaf5ef] text-[#0f4f4f] text-sm font-semibold py-1.5 px-4 rounded-full flex gap-2 items-center">
-                          <Check size={14} strokeWidth={3} /> Liveness Check Passed
+                          <Check size={14} strokeWidth={3} /> Liveness Check
+                          Passed
                         </div>
                       </div>
 
                       <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleSubmit(onSubmit)();
-                        }}
-                        disabled={isSubmittingRegistration}
-                        className="w-full bg-[#F59E0B] hover:bg-[#e0910d] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer"
-                      >
-                          {isSubmittingRegistration ? "Completing Registration..." : "Complete Registration"} {!isSubmittingRegistration && <ArrowRight size={18} />}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleSubmit(onSubmit)();
+                          }}
+                          disabled={isSubmittingRegistration}
+                          className="w-full bg-[#F59E0B] hover:bg-[#e0910d] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer text-[clamp(8px,1vw,12px)]"
+                        >
+                          {isSubmittingRegistration
+                            ? "Completing Registration..."
+                            : "Complete Registration"}{" "}
+                          {!isSubmittingRegistration && (
+                            <ArrowRight size={18} />
+                          )}
                         </button>
                       </div>
                     </motion.div>
                   )}
                   {/* Hidden Canvas for capturing photo */}
-                  <canvas ref={canvasRef} style={{ display: 'none' }}></canvas>
+                  <canvas ref={canvasRef} style={{ display: "none" }}></canvas>
                 </motion.div>
               )}
             </AnimatePresence>
           </form>
         </div>
-        <style dangerouslySetInnerHTML={{
-          __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
             .custom-scrollbar::-webkit-scrollbar {
                 width: 6px;
             }
@@ -1315,7 +1723,9 @@ if (predictions.length > 1) {
                 background-color: #cbd5e1;
                 border-radius: 20px;
             }
-        `}} />
+        `,
+          }}
+        />
       </motion.div>
     </div>
   );
