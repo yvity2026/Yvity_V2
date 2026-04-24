@@ -14,7 +14,7 @@ import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
 
-const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
+const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http:localhost:3001";
 
 // Zod Validation Schema
 const loginSchema = z.object({
