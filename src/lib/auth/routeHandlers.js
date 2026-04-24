@@ -9,7 +9,8 @@ const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
-const DASHBOARD_REDIRECT_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
+const DASHBOARD_REDIRECT_URL =
+  process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
 
 const getOtpSecret = () =>
   process.env.OTP_SECRET ||
@@ -23,9 +24,15 @@ const normalizeIndianMobile = (phone) => {
   return digits.length > 10 ? digits.slice(-10) : digits;
 };
 
-const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+const normalizeEmail = (email) =>
+  String(email || "")
+    .trim()
+    .toLowerCase();
 const formatIndianPhone = (phone) => `91${normalizeIndianMobile(phone)}`;
-const normalizeDeviceToken = (token) => String(token || "").trim().slice(0, 255);
+const normalizeDeviceToken = (token) =>
+  String(token || "")
+    .trim()
+    .slice(0, 255);
 
 const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
 const generateEmailOtp = () => crypto.randomInt(100000, 1000000).toString();
@@ -144,7 +151,7 @@ async function findUserByMobile(mobile) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("users")
-    .select("id")
+    .select("id, device_tokens")
     .eq("mobile", mobile)
     .maybeSingle();
 
@@ -186,13 +193,15 @@ async function replaceOtpRecord({ identifier, purpose, otp, expiresAt }) {
     throw new Error(deleteError.message);
   }
 
-  const { error: insertError } = await supabase.from("otp_verifications").insert({
-    identifier: normalizedIdentifier,
-    otp_hash: hashOtp(otp),
-    purpose,
-    expires_at: new Date(expiresAt).toISOString(),
-    attempts: 0,
-  });
+  const { error: insertError } = await supabase
+    .from("otp_verifications")
+    .insert({
+      identifier: normalizedIdentifier,
+      otp_hash: hashOtp(otp),
+      purpose,
+      expires_at: new Date(expiresAt).toISOString(),
+      attempts: 0,
+    });
 
   if (insertError) {
     throw new Error(insertError.message);
@@ -226,7 +235,8 @@ async function consumeOtpRecord({ identifier, purpose, token }) {
   }
 
   const isExpired =
-    !otpRecord.expires_at || new Date(otpRecord.expires_at).getTime() <= Date.now();
+    !otpRecord.expires_at ||
+    new Date(otpRecord.expires_at).getTime() <= Date.now();
 
   if (isExpired || Number(otpRecord.attempts || 0) >= 5) {
     await supabase.from("otp_verifications").delete().eq("id", otpRecord.id);
@@ -267,14 +277,14 @@ const toValidDeviceTokenArray = (value) => {
       entry &&
       typeof entry === "object" &&
       typeof entry.token === "string" &&
-      entry.token.trim()
+      entry.token.trim(),
   );
 };
 
 const buildDeviceTokenEntry = (token, request, existingEntry = null) => {
   const now = new Date();
   const expiresAt = new Date(
-    now.getTime() + DEVICE_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000
+    now.getTime() + DEVICE_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
   );
   const userAgent = request.headers.get("user-agent") || null;
 
@@ -289,7 +299,12 @@ const buildDeviceTokenEntry = (token, request, existingEntry = null) => {
   };
 };
 
-async function saveDeviceTokenForUser({ supabase, userId, deviceToken, request }) {
+async function saveDeviceTokenForUser({
+  supabase,
+  userId,
+  deviceToken,
+  request,
+}) {
   const normalizedToken = normalizeDeviceToken(deviceToken);
 
   if (!userId || !normalizedToken) return;
@@ -305,7 +320,9 @@ async function saveDeviceTokenForUser({ supabase, userId, deviceToken, request }
 
   for (const otherUser of otherUsers || []) {
     const otherTokens = toValidDeviceTokenArray(otherUser.device_tokens);
-    const filteredTokens = otherTokens.filter((entry) => entry.token !== normalizedToken);
+    const filteredTokens = otherTokens.filter(
+      (entry) => entry.token !== normalizedToken,
+    );
 
     if (filteredTokens.length === otherTokens.length) {
       continue;
@@ -368,15 +385,17 @@ async function findUserDebugByMobile(mobile) {
 const logPhoneOtpDebug = ({ phone, mobile, otp, expiresAt, user }) => {
   console.log(
     `[OTP] Stored OTP for ${phone} (Cookie identifier: ${mobile}), expires: ${new Date(
-      expiresAt
-    ).toISOString()}`
+      expiresAt,
+    ).toISOString()}`,
   );
   console.log("===========================================");
   console.log(`[AUTH] OTP for ${phone}: ${otp}`);
   console.log(
     `[AUTH] User: ${
-      user ? `${user.name || "Unknown"} (${user.profession || "user"})` : "New user"
-    }`
+      user
+        ? `${user.name || "Unknown"} (${user.profession || "user"})`
+        : "New user"
+    }`,
   );
   console.log("===========================================");
 };
@@ -393,13 +412,15 @@ export async function checkRegistrationAvailabilityHandler(request) {
     if (!shouldCheckPhone && !shouldCheckEmail) {
       return NextResponse.json(
         { error: "Enter a valid phone number or email address" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const [phoneUser, emailUser] = await Promise.all([
       shouldCheckPhone ? findUserByMobile(mobile) : Promise.resolve(null),
-      shouldCheckEmail ? findUserByEmail(normalizedEmail) : Promise.resolve(null),
+      shouldCheckEmail
+        ? findUserByEmail(normalizedEmail)
+        : Promise.resolve(null),
     ]);
 
     return NextResponse.json({
@@ -410,7 +431,7 @@ export async function checkRegistrationAvailabilityHandler(request) {
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to check registration availability" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -424,7 +445,7 @@ export async function sendOtpHandler(request) {
     if (!phone || typeof phone !== "string") {
       return NextResponse.json(
         { error: "Phone number is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -433,7 +454,7 @@ export async function sendOtpHandler(request) {
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       return NextResponse.json(
         { error: "Enter a valid 10-digit phone number" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -444,14 +465,14 @@ export async function sendOtpHandler(request) {
           error: "No account found with this mobile number",
           redirectToRegister: true,
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     if (flow === "register" && user) {
       return NextResponse.json(
         { error: "Phone number already exists" },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -477,16 +498,15 @@ export async function sendOtpHandler(request) {
 
     return NextResponse.json(
       { error: error.message || "Unable to send OTP right now" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function verifyOtpHandler(request) {
   try {
-    
     const { phone, token, deviceToken, flow = "login" } = await request.json();
-    
+
     const mobile = normalizeIndianMobile(phone);
 
     console.info("[auth:verify-otp] request", {
@@ -498,17 +518,21 @@ export async function verifyOtpHandler(request) {
     if (!/^[6-9]\d{9}$/.test(mobile) || !/^\d{6}$/.test(String(token || ""))) {
       return NextResponse.json(
         { error: "Enter a valid phone number and 6-digit OTP" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const purpose = flow === "register" ? "signup" : "login";
-    const otpResult = await consumeOtpRecord({ identifier: mobile, purpose, token });
+    const otpResult = await consumeOtpRecord({
+      identifier: mobile,
+      purpose,
+      token,
+    });
 
     if (!otpResult.ok) {
       return NextResponse.json(
         { error: "Invalid or expired OTP" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -531,6 +555,21 @@ export async function verifyOtpHandler(request) {
       redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
     });
 
+    if (flow === "login" && userRow?.id && userRow.device_tokens ) {
+      const sessionPayload = {
+        token: normalizeDeviceToken(deviceToken) || null,
+        expiresIn : userRow.device_tokens?.[0].expires_at
+      };
+
+      response.cookies.set("security_token", JSON.stringify(sessionPayload), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 1,
+      });
+    }
+
     if (flow === "register") {
       setAuthCookie(
         response,
@@ -539,7 +578,7 @@ export async function verifyOtpHandler(request) {
           identifier: mobile,
           expiresAt: Date.now() + 30 * 60 * 1000,
         },
-        30 * 60
+        30 * 60,
       );
     }
 
@@ -547,7 +586,7 @@ export async function verifyOtpHandler(request) {
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to verify OTP right now" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -560,7 +599,7 @@ export async function sendEmailOtpHandler(request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return NextResponse.json(
         { error: "Enter a valid email address" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -570,7 +609,7 @@ export async function sendEmailOtpHandler(request) {
       if (existingEmailUser) {
         return NextResponse.json(
           { error: "Email address already exists" },
-          { status: 409 }
+          { status: 409 },
         );
       }
     }
@@ -589,7 +628,7 @@ export async function sendEmailOtpHandler(request) {
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to send email OTP right now" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -605,7 +644,7 @@ export async function verifyEmailOtpHandler(request) {
     ) {
       return NextResponse.json(
         { error: "Enter a valid email and 6-digit OTP" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -618,7 +657,7 @@ export async function verifyEmailOtpHandler(request) {
     if (!otpResult.ok) {
       return NextResponse.json(
         { error: "Invalid or expired email OTP" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -630,14 +669,14 @@ export async function verifyEmailOtpHandler(request) {
         identifier: normalizedEmail,
         expiresAt: Date.now() + 30 * 60 * 1000,
       },
-      30 * 60
+      30 * 60,
     );
 
     return response;
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to verify email OTP right now" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -661,21 +700,21 @@ export async function registerHandler(request) {
     if (!fullName || !/^[6-9]\d{9}$/.test(mobile) || !normalizedEmail) {
       return NextResponse.json(
         { error: "Missing required registration details" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!readVerifiedCookie(request, PHONE_VERIFIED_COOKIE, mobile)) {
       return NextResponse.json(
         { error: "Please verify your phone OTP before registration" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
     if (!readVerifiedCookie(request, EMAIL_VERIFIED_COOKIE, normalizedEmail)) {
       return NextResponse.json(
         { error: "Please verify your email OTP before registration" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -687,7 +726,7 @@ export async function registerHandler(request) {
     if (existingEmailUser?.id && existingEmailUser.id !== userId) {
       return NextResponse.json(
         { error: "Email address already exists" },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -721,7 +760,7 @@ export async function registerHandler(request) {
         mobile_verified: true,
         email_verified: true,
       },
-      { onConflict: "id" }
+      { onConflict: "id" },
     );
 
     if (error) {
@@ -750,7 +789,7 @@ export async function registerHandler(request) {
   } catch (error) {
     return NextResponse.json(
       { error: error.message || "Unable to complete registration right now" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
