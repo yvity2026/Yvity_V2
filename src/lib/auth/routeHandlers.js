@@ -561,6 +561,7 @@ export async function verifyOtpHandler(request) {
         expiresIn : userRow.device_tokens?.[0].expires_at
       }; 
 
+      
       response.cookies.set("security_token", JSON.stringify(sessionPayload), {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
