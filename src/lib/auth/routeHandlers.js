@@ -69,6 +69,15 @@ const setAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
     maxAge,
   });
 };
+const loginAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
+  response.cookies.set(name, JSON.stringify(payload), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  });
+};
 
 const clearAuthCookie = (response, name) => {
   response.cookies.set(name, "", {
@@ -555,20 +564,21 @@ export async function verifyOtpHandler(request) {
       redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
     });
 
-    if (flow === "login" && userRow?.id && userRow.device_tokens) {
+    if (userRow?.id && userRow.device_tokens) {
       const sessionPayload = {
         token: normalizeDeviceToken(deviceToken) || null,
-        expiresIn: userRow.device_tokens?.[0].expires_at,
       };
 
-      response.cookies.set("security_token", JSON.stringify(sessionPayload), {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "None", // Allow cross-origin requests
-        domain: ".yvity.vercel.app",
-        path: "/", 
-        maxAge: 60 * 60 * 24 * 1,
-      });
+      console.log(sessionPayload);
+      console.log(userRow)
+
+      loginAuthCookie(
+        response,
+        "security_token",
+        sessionPayload,
+        60 * 60 * 24 * 30, // 30 days
+      );
+      
     }
 
     if (flow === "register") {
