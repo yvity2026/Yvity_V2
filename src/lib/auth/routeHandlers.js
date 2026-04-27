@@ -561,12 +561,11 @@ export async function verifyOtpHandler(request) {
         expiresIn : userRow.device_tokens?.[0].expires_at
       }; 
 
-      
+
       response.cookies.set("security_token", JSON.stringify(sessionPayload), {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        domain : "yvity-dashboard.vercel.app",
-        sameSite: "lax",
+        sameSite: "none",
         path: "/",
         maxAge: 60 * 60 * 24 * 1,
       });
