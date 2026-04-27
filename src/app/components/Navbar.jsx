@@ -27,7 +27,7 @@ const Navbar = () => {
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   return (
     <nav className="fixed top-0 h-14 lg:h-17.5 w-full z-50">
-      <div className="relative h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-[1px]  rounded-b-[25px] sm:rounded-[100px] bg-gradient-to-r from-[#0D6060] to-[#F59E0B] md:mt-9 shadow-2xl md:hover:scale-105 md:transition md:duration-800">
+      <div className="relative h-full flex items-center justify-between w-full md:max-w-2xl lg:max-w-4xl xl:max-w-7xl mx-auto p-[1px]  rounded-b-[25px] sm:rounded-[100px] bg-gradient-to-r from-[#0D6060] to-[#F59E0B] md:mt-1 shadow-2xl md:hover:scale-105 md:transition md:duration-800">
   <div className="relative z-10 h-full flex items-center justify-between w-full mx-auto p-4 md:px-6 lg:px-8.5 md:py-5 lg:py-5 rounded-b-[25px]  sm:rounded-[100px] bg-[#FAFAFA]">
         <div className="flex items-center justify-center ">
           <Image
