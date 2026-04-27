@@ -559,7 +559,7 @@ export async function verifyOtpHandler(request) {
       const sessionPayload = {
         token: normalizeDeviceToken(deviceToken) || null,
         expiresIn : userRow.device_tokens?.[0].expires_at
-      };
+      }; 
 
 
       response.cookies.set("security_token", JSON.stringify(sessionPayload), {
