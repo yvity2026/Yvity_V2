@@ -555,18 +555,18 @@ export async function verifyOtpHandler(request) {
       redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
     });
 
-    if (flow === "login" && userRow?.id && userRow.device_tokens ) {
+    if (flow === "login" && userRow?.id && userRow.device_tokens) {
       const sessionPayload = {
         token: normalizeDeviceToken(deviceToken) || null,
-        expiresIn : userRow.device_tokens?.[0].expires_at
+        expiresIn: userRow.device_tokens?.[0].expires_at,
       };
-
 
       response.cookies.set("security_token", JSON.stringify(sessionPayload), {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "none",
-        path: "/",
+        sameSite: "None", // Allow cross-origin requests
+        domain: ".yvity.vercel.app",
+        path: "/", 
         maxAge: 60 * 60 * 24 * 1,
       });
     }
