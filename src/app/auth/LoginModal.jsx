@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
@@ -10,16 +9,22 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
-
 import { sendOtp } from "@/lib/api/auth/sendOtp";
 import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
+import { generateAuthCode } from "@/lib/auth/code";
 
-const DASHBOARD_REDIRECT_FALLBACK = process.env.NEXT_PUBLIC_DASHBOARD_URL || "http:localhost:3001";
+const DASHBOARD_REDIRECT_FALLBACK =
+  process.env.NEXT_PUBLIC_DASHBOARD_URL || "http:localhost:3001";
 
 // Zod Validation Schema
 const loginSchema = z.object({
-  mobile: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit phone number starting with 6-9"),
+  mobile: z
+    .string()
+    .regex(
+      /^[6-9]\d{9}$/,
+      "Enter a valid 10-digit phone number starting with 6-9",
+    ),
   otp: z
     .string()
     .length(6, "OTP must be 6 digits")
@@ -79,14 +84,10 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
   if (!isOpen) return null;
 
-
-
   const handleMobileChange = (e) => {
     // 1. \D completely removes non-numbers
     // 2. ^[0-5]+ instantly removes 0-5 if they are at the start
-    const val = e.target.value
-      .replace(/\D/g, "")
-      .replace(/^[0-5]+/, "");
+    const val = e.target.value.replace(/\D/g, "").replace(/^[0-5]+/, "");
 
     if (val.length <= 10) {
       setValue("mobile", val, { shouldValidate: true });
@@ -173,7 +174,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
         data.mobile,
         data.otp,
         authDeviceTokenRef.current,
-        "login"
+        "login",
       );
 
       if (result.error) {
@@ -189,11 +190,13 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
       if (typeof window !== "undefined" && result.userId) {
         window.sessionStorage.setItem("yvity_user_id", result.userId);
         document.cookie = `yvity_user_id=${encodeURIComponent(
-          result.userId
+          result.userId,
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
-      window.location.href = result.redirectUrl || DASHBOARD_REDIRECT_FALLBACK;
+      const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
+      const code = generateAuthCode(result.userId)
+      window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -297,11 +300,14 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     disabled={mobileValue.length !== 10 || isSendingOtp}
                     className="w-full bg-[#0A4A4A] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
                   >
-                    {isSendingOtp ? "Sending OTP..." : "Continue"} <ArrowRight size={18} />
+                    {isSendingOtp ? "Sending OTP..." : "Continue"}{" "}
+                    <ArrowRight size={18} />
                   </button>
 
-                  <div className="mt-6 text-center text-[clamp(8px,1vw,12px)]
- text-[#6B7280]">
+                  <div
+                    className="mt-6 text-center text-[clamp(8px,1vw,12px)]
+ text-[#6B7280]"
+                  >
                     Don't have an account?{" "}
                     <button
                       type="button"
@@ -312,8 +318,6 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     </button>
                     {/* 3. Removed Cancel text button from here */}
                   </div>
-
-
                 </motion.div>
               )}
 
@@ -347,9 +351,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                           type="text"
                           className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#F8F6F1] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                           value={digit}
-                          onChange={(e) =>
-                            handleOtpChange(idx, e.target.value)
-                          }
+                          onChange={(e) => handleOtpChange(idx, e.target.value)}
                           onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                           onPaste={handlePaste}
                           style={{
@@ -375,12 +377,12 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                       disabled={otpValue.length !== 6 || isVerifyingOtp}
                       className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
                     >
-                      {isVerifyingOtp ? "Verifying..." : "Verify & Continue"} {!isVerifyingOtp && <ArrowRight size={18} />}
+                      {isVerifyingOtp ? "Verifying..." : "Verify & Continue"}{" "}
+                      {!isVerifyingOtp && <ArrowRight size={18} />}
                     </button>
 
                     <label className="flex items-center gap-3 text-[clamp(10px,1vw,14px)] text-gray-600 mt-2 cursor-pointer">
                       <input
-
                         type="checkbox"
                         {...register("rememberMe")}
                         className="w-5 h-5 rounded border-gray-300 text-[#0f4f4f] focus:ring-[#0f4f4f]"
