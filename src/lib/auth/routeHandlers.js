@@ -567,6 +567,7 @@ export async function verifyOtpHandler(request) {
     if (userRow?.id && userRow.device_tokens) {
       const sessionPayload = {
         token: normalizeDeviceToken(deviceToken) || null,
+        userId: userRow?.id
       };
 
       console.log(sessionPayload);
