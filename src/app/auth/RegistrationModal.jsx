@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
@@ -24,6 +23,7 @@ import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { sendEmailOtp } from "@/lib/api/auth/sendEmailOtp";
 import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
+import { generateAuthCode } from "@/lib/auth/code";
 
 const DASHBOARD_REDIRECT_FALLBACK =
   process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
@@ -194,9 +194,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       try {
         const tf = await import("@tensorflow/tfjs");
         await tf.ready();
-        const faceLandmarksDetection = await import(
-          "@tensorflow-models/face-landmarks-detection"
-        );
+        const faceLandmarksDetection =
+          await import("@tensorflow-models/face-landmarks-detection");
         const model = faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh;
         const detectorConfig = {
           runtime: "tfjs",
@@ -261,7 +260,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
               const keypoints = face.keypoints;
 
               if (keypoints && keypoints.length >= 468) {
-                const getDistance = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+                const getDistance = (p1, p2) =>
+                  Math.hypot(p1.x - p2.x, p1.y - p2.y);
 
                 // 1. Check Side View
                 const nose = keypoints[1];
@@ -274,12 +274,24 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                 setSideViewDetected(isSideView);
 
                 // 2. Check Eyes Closed
-                const leftEyeVertical = getDistance(keypoints[159], keypoints[145]);
-                const leftEyeHorizontal = getDistance(keypoints[33], keypoints[133]);
+                const leftEyeVertical = getDistance(
+                  keypoints[159],
+                  keypoints[145],
+                );
+                const leftEyeHorizontal = getDistance(
+                  keypoints[33],
+                  keypoints[133],
+                );
                 const leftEAR = leftEyeVertical / (leftEyeHorizontal || 1);
 
-                const rightEyeVertical = getDistance(keypoints[386], keypoints[374]);
-                const rightEyeHorizontal = getDistance(keypoints[362], keypoints[263]);
+                const rightEyeVertical = getDistance(
+                  keypoints[386],
+                  keypoints[374],
+                );
+                const rightEyeHorizontal = getDistance(
+                  keypoints[362],
+                  keypoints[263],
+                );
                 const rightEAR = rightEyeVertical / (rightEyeHorizontal || 1);
 
                 const isEyesClosed = leftEAR < 0.12 || rightEAR < 0.12; // relaxed from 0.20
@@ -290,8 +302,14 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                 const eyeDistance = getDistance(keypoints[33], keypoints[263]);
                 const mouthEyeRatio = mouthWidth / (eyeDistance || 1);
 
-                const upperNoseLength = getDistance(keypoints[168], keypoints[1]);
-                const lowerNoseToChin = getDistance(keypoints[1], keypoints[152]);
+                const upperNoseLength = getDistance(
+                  keypoints[168],
+                  keypoints[1],
+                );
+                const lowerNoseToChin = getDistance(
+                  keypoints[1],
+                  keypoints[152],
+                );
                 const noseChinRatio = lowerNoseToChin / (upperNoseLength || 1);
 
                 const jawWidth = getDistance(keypoints[132], keypoints[361]);
@@ -299,33 +317,61 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
                 // A normal face falls within these proportional bounds.
                 // Masks distort the hallucinated landmarks significantly.
-                const isMouthDistorted = mouthEyeRatio < 0.33 || mouthEyeRatio > 0.70;
-                const isLowerFaceDistorted = noseChinRatio < 1.0 || noseChinRatio > 2.4;
+                const isMouthDistorted =
+                  mouthEyeRatio < 0.33 || mouthEyeRatio > 0.7;
+                const isLowerFaceDistorted =
+                  noseChinRatio < 1.0 || noseChinRatio > 2.4;
                 const isJawDistorted = jawEyeRatio < 1.0 || jawEyeRatio > 1.75;
 
                 // 4. Pixel Color Occlusion Detection (Blocks masks and phones that bypass geometry)
                 let isColorOccluded = false;
                 if (canvasRef.current && videoRef.current) {
                   const canvas = canvasRef.current;
-                  if (canvas.width === 0 || canvas.width !== videoRef.current.videoWidth) {
+                  if (
+                    canvas.width === 0 ||
+                    canvas.width !== videoRef.current.videoWidth
+                  ) {
                     canvas.width = videoRef.current.videoWidth;
                     canvas.height = videoRef.current.videoHeight;
                   }
 
                   // Use willReadFrequently to optimize for repeated getImageData calls
-                  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-                  ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-                  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                  const ctx = canvas.getContext("2d", {
+                    willReadFrequently: true,
+                  });
+                  ctx.drawImage(
+                    videoRef.current,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height,
+                  );
+                  const imgData = ctx.getImageData(
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height,
+                  ).data;
 
                   const getPixel = (kp) => {
-                    const x = Math.max(0, Math.min(canvas.width - 1, Math.floor(kp.x)));
-                    const y = Math.max(0, Math.min(canvas.height - 1, Math.floor(kp.y)));
+                    const x = Math.max(
+                      0,
+                      Math.min(canvas.width - 1, Math.floor(kp.x)),
+                    );
+                    const y = Math.max(
+                      0,
+                      Math.min(canvas.height - 1, Math.floor(kp.y)),
+                    );
                     const idx = (y * canvas.width + x) * 4;
                     return [imgData[idx], imgData[idx + 1], imgData[idx + 2]];
                   };
 
                   const colorDist = (c1, c2) =>
-                    Math.sqrt(Math.pow(c1[0] - c2[0], 2) + Math.pow(c1[1] - c2[1], 2) + Math.pow(c1[2] - c2[2], 2));
+                    Math.sqrt(
+                      Math.pow(c1[0] - c2[0], 2) +
+                        Math.pow(c1[1] - c2[1], 2) +
+                        Math.pow(c1[2] - c2[2], 2),
+                    );
 
                   const cForehead = getPixel(keypoints[10]);
                   const cNose = getPixel(keypoints[1]);
@@ -336,7 +382,11 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   // Test A: Skin Color Hue & Abnormal Brightness (Catches textured/crumpled masks)
                   const isSkinColor = (c) => {
                     // Dark pixels (beards/shadows) or blown-out highlights lack reliable hue
-                    if ((c[0] < 50 && c[1] < 50 && c[2] < 50) || (c[0] > 245 && c[1] > 245 && c[2] > 245)) return true;
+                    if (
+                      (c[0] < 50 && c[1] < 50 && c[2] < 50) ||
+                      (c[0] > 245 && c[1] > 245 && c[2] > 245)
+                    )
+                      return true;
 
                     // Universal skin rule: Under white/natural light, human skin is reddish/warm.
                     // R must be the dominant channel. We use +5 to strictly reject neutral greys/whites (like a white mask).
@@ -347,7 +397,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
                   if (isSkinColor(cForehead)) {
                     // If forehead is normal skin, but lower face points are non-skin (e.g. white/blue cloth)
-                    if (!isSkinColor(cNose) || !isSkinColor(cChin) || !isSkinColor(cLeftMouth) || !isSkinColor(cRightMouth)) {
+                    if (
+                      !isSkinColor(cNose) ||
+                      !isSkinColor(cChin) ||
+                      !isSkinColor(cLeftMouth) ||
+                      !isSkinColor(cRightMouth)
+                    ) {
                       isColorOccluded = true;
                     }
                   }
@@ -355,17 +410,25 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   // If lower face is unnaturally brighter than upper face (e.g. lit white mask mimicking skin hue)
                   const brightF = cForehead[0] + cForehead[1] + cForehead[2];
                   const brightC = cChin[0] + cChin[1] + cChin[2];
-                  const brightLM = cLeftMouth[0] + cLeftMouth[1] + cLeftMouth[2];
-                  const brightRM = cRightMouth[0] + cRightMouth[1] + cRightMouth[2];
+                  const brightLM =
+                    cLeftMouth[0] + cLeftMouth[1] + cLeftMouth[2];
+                  const brightRM =
+                    cRightMouth[0] + cRightMouth[1] + cRightMouth[2];
 
                   // Relaxed to 200 to allow for harsh natural lighting/shadows on real faces, while still catching bright masks
-                  if (brightC > brightF + 200 || brightLM > brightF + 200 || brightRM > brightF + 200) {
+                  if (
+                    brightC > brightF + 200 ||
+                    brightLM > brightF + 200 ||
+                    brightRM > brightF + 200
+                  ) {
                     isColorOccluded = true;
                   }
 
                   // Test B: Solid color blocks (Textureless flat objects like flat masks or phones)
                   const getGroupMaxDist = (points) => {
-                    const colors = points.map((idx) => getPixel(keypoints[idx]));
+                    const colors = points.map((idx) =>
+                      getPixel(keypoints[idx]),
+                    );
                     let maxD = 0;
                     for (let i = 0; i < colors.length; i++) {
                       for (let j = i + 1; j < colors.length; j++) {
@@ -378,18 +441,25 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
                   // 1. Mouth block (Masks cover lips uniformly with flat fabric)
                   // Points: inner upper lip, inner lower lip, left corner, right corner, outer upper, outer lower
-                  if (getGroupMaxDist([13, 14, 61, 291, 0, 17]) < 16) isColorOccluded = true;
+                  if (getGroupMaxDist([13, 14, 61, 291, 0, 17]) < 16)
+                    isColorOccluded = true;
 
                   // 2. Right side block (Phone covering right half of face)
                   // Points: right cheek, right eye outer, right mouth corner
-                  if (getGroupMaxDist([454, 263, 308]) < 12) isColorOccluded = true;
+                  if (getGroupMaxDist([454, 263, 308]) < 12)
+                    isColorOccluded = true;
 
                   // 3. Left side block (Phone covering left half of face)
                   // Points: left cheek, left eye outer, left mouth corner
-                  if (getGroupMaxDist([234, 33, 61]) < 12) isColorOccluded = true;
+                  if (getGroupMaxDist([234, 33, 61]) < 12)
+                    isColorOccluded = true;
                 }
 
-                const isMaskDetected = isMouthDistorted || isLowerFaceDistorted || isJawDistorted || isColorOccluded;
+                const isMaskDetected =
+                  isMouthDistorted ||
+                  isLowerFaceDistorted ||
+                  isJawDistorted ||
+                  isColorOccluded;
                 setMaskDetected(isMaskDetected);
 
                 if (isSideView || isEyesClosed || isMaskDetected) {
@@ -707,7 +777,9 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       }
 
       toast.success("Account created successfully!");
-      window.location.href = result.redirectUrl || DASHBOARD_REDIRECT_FALLBACK;
+      const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
+      const code = generateAuthCode(result.userId);
+      window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
     } finally {
       setIsSubmittingRegistration(false);
     }
@@ -1141,7 +1213,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         [&::-webkit-calendar-picker-indicator]:cursor-pointer
         [&::-webkit-datetime-edit]:pr-2
 
-        ${errors.dob ? 'border-red-400 focus:border-red-500' : 'border-[#0f4f4f]/40 hover:border-gray-400'}
+        ${errors.dob ? "border-red-400 focus:border-red-500" : "border-[#0f4f4f]/40 hover:border-gray-400"}
       `}
                           />
                         </div>
@@ -1166,10 +1238,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         text-slate-700 text-[clamp(13px,1vw,15px)] appearance-none cursor-pointer
         transition-colors duration-200 ease-in-out
         focus:outline-none focus:border-[#0f4f4f]
-        ${errors.gender ? 'border-red-400 focus:border-red-500' : 'border-[#0f4f4f]/40 hover:border-gray-400'}
+        ${errors.gender ? "border-red-400 focus:border-red-500" : "border-[#0f4f4f]/40 hover:border-gray-400"}
       `}
                           >
-                            <option value="" disabled hidden>Select</option>
+                            <option value="" disabled hidden>
+                              Select
+                            </option>
                             <option value="male">Male</option>
                             <option value="female">Female</option>
                             <option value="other">Other</option>
@@ -1356,9 +1430,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                     setValue("emailOtp", "", {
                                       shouldValidate: false,
                                     });
-                                    toast.success(
-                                      "A new OTP has been sent",
-                                    );
+                                    toast.success("A new OTP has been sent");
                                   }}
                                   disabled={isResendingEmailOtp}
                                   className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
@@ -1392,9 +1464,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                     }
 
                                     setIsEmailVerified(true);
-                                    toast.success(
-                                      "Email verified",
-                                    );
+                                    toast.success("Email verified");
                                   }}
                                   disabled={isVerifyingEmailOtp}
                                   className=" font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(10px,1vw,14px)]"
@@ -1597,7 +1667,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           </p>
                         ) : maskDetected ? (
                           <p className="text-sm text-red-600 font-semibold animate-pulse">
-                            ⚠️ Please remove your mask and glasses, then show your forehead for face detection.
+                            ⚠️ Please remove your mask and glasses, then show
+                            your forehead for face detection.
                           </p>
                         ) : (
                           <p className="text-sm text-gray-600 font-medium animate-pulse">
