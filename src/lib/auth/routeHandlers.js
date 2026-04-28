@@ -72,7 +72,7 @@ const setAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
 const loginAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
   response.cookies.set(name, JSON.stringify(payload), {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "none",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge,
