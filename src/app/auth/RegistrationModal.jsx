@@ -774,12 +774,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         document.cookie = `yvity_user_id=${encodeURIComponent(
           result.userId,
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
+        const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
+        const code = generateAuthCode(result.userId);
+        window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
       }
 
       toast.success("Account created successfully!");
-      const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
-      const code = generateAuthCode(result.userId);
-      window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
     } finally {
       setIsSubmittingRegistration(false);
     }

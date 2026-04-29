@@ -1,6 +1,6 @@
 import crypto from "crypto";
 
-const SECRET = process.env.CODE_SECRET || "dfgfhgjmhgnmghmnghg28984265fgetgteogbUYGNUYG76n6nt76t7t76T76tb67f6TFBG6";
+const SECRET = process.env.NEXT_PUBLIC_CODE_SECRET || "dfgfhgjmhgnmghmnghg28984265fgetgteogbUYGNUYG76n6nt76t7t76T76tb67f6TFBG6";
 
 export function generateAuthCode(userId) {
   if (!SECRET) {
