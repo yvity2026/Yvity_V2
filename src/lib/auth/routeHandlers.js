@@ -36,6 +36,18 @@ const normalizeDeviceToken = (token) =>
 
 const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
 const generateEmailOtp = () => crypto.randomInt(100000, 1000000).toString();
+const isActiveAccount = (user) =>
+  !user?.account_status || user.account_status === "active";
+const isDeactivatedAccount = (user) => user?.account_status === "deactivated";
+const isDeletedAccount = (user) => user?.account_status === "deleted";
+const isDeactivationExpired = (user) =>
+  isDeactivatedAccount(user) &&
+  Boolean(user.deactivated_until) &&
+  new Date(user.deactivated_until).getTime() <= Date.now();
+const isReusableRegistrationAccount = (user) =>
+  isDeletedAccount(user) || isDeactivationExpired(user);
+const blocksNewRegistration = (user) =>
+  Boolean(user) && !isReusableRegistrationAccount(user);
 
 const sign = (value) =>
   crypto.createHmac("sha256", getOtpSecret()).update(value).digest("base64url");
@@ -161,8 +173,13 @@ async function findUserByMobile(mobile) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("users")
-    .select("id, device_tokens")
+    .select(
+      "id, mobile, email, device_tokens, account_status, deactivated_until, created_at",
+    )
     .eq("mobile", mobile)
+    .order("account_status", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
@@ -177,12 +194,74 @@ async function findUserByEmail(email) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("users")
-    .select("id")
+    .select("id, mobile, email, account_status, deactivated_until, created_at")
     .eq("email", normalizedEmail)
+    .order("account_status", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   return data;
+}
+
+async function reactivateUserByMobile(mobile) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("users")
+    .update({
+      account_status: "active",
+      is_active: true,
+      deactivated_until: null,
+      account_status_updated_at: new Date().toISOString(),
+      account_status_reason: null,
+    })
+    .eq("mobile", mobile)
+    .eq("account_status", "deactivated")
+    .select("id, device_tokens, account_status, deactivated_until")
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+const buildReleasedPhone = (userId) => {
+  const hex = String(userId || "").replace(/-/g, "").slice(0, 12) || "0";
+  const numeric = (BigInt(`0x${hex}`) % 10000000000n)
+    .toString()
+    .padStart(10, "0");
+
+  return `+1${numeric}`;
+};
+
+async function releaseReusableUserAuthIdentity(user) {
+  if (!user?.id || !isReusableRegistrationAccount(user)) return;
+
+  const supabase = createAdminClient();
+  const releasedEmail = `${user.account_status || "released"}-${user.id}@yvity.invalid`;
+
+  const { error: authError } = await supabase.auth.admin.updateUserById(
+    user.id,
+    {
+      phone: buildReleasedPhone(user.id),
+      email: releasedEmail,
+      phone_confirm: true,
+      email_confirm: true,
+    },
+  );
+
+  if (authError) throw new Error(authError.message);
+
+  const { error: userError } = await supabase
+    .from("users")
+    .update({
+      original_mobile: user.mobile || null,
+      original_email: user.email || null,
+      account_status_updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+
+  if (userError) throw new Error(userError.message);
 }
 
 async function replaceOtpRecord({ identifier, purpose, otp, expiresAt }) {
@@ -381,8 +460,11 @@ async function findUserDebugByMobile(mobile) {
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("users")
-      .select("id,name,profession,city")
+      .select("id,name,profession,city,account_status,deactivated_until,created_at")
       .eq("mobile", mobile)
+      .order("account_status", { ascending: true })
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     if (error) return null;
@@ -435,8 +517,8 @@ export async function checkRegistrationAvailabilityHandler(request) {
 
     return NextResponse.json({
       success: true,
-      phoneExists: Boolean(phoneUser),
-      emailExists: Boolean(emailUser),
+      phoneExists: blocksNewRegistration(phoneUser),
+      emailExists: blocksNewRegistration(emailUser),
     });
   } catch (error) {
     return NextResponse.json(
@@ -448,7 +530,7 @@ export async function checkRegistrationAvailabilityHandler(request) {
 
 export async function sendOtpHandler(request) {
   try {
-    const { phone, flow = "login" } = await request.json();
+    const { phone, flow = "login", reactivate = false } = await request.json();
 
     console.log("[AUTH][SEND OTP] Incoming request:", { phone });
 
@@ -468,7 +550,7 @@ export async function sendOtpHandler(request) {
       );
     }
 
-    const user = await findUserDebugByMobile(mobile);
+    let user = await findUserByMobile(mobile);
     if (flow === "login" && !user) {
       return NextResponse.json(
         {
@@ -479,7 +561,45 @@ export async function sendOtpHandler(request) {
       );
     }
 
-    if (flow === "register" && user) {
+    if (flow === "login" && isDeletedAccount(user)) {
+      return NextResponse.json(
+        {
+          error: "No account found with this mobile number",
+          redirectToRegister: true,
+          accountDeleted: true,
+        },
+        { status: 404 },
+      );
+    }
+
+    if (flow === "login" && isDeactivatedAccount(user)) {
+      if (isDeactivationExpired(user)) {
+        return NextResponse.json(
+          {
+            error: "No account found with this mobile number",
+            redirectToRegister: true,
+            accountExpired: true,
+          },
+          { status: 410 },
+        );
+      }
+
+      if (!reactivate) {
+        return NextResponse.json(
+          {
+            error: "This account is deactivated. Reactivate to continue.",
+            accountDeactivated: true,
+            canReactivate: true,
+            deactivatedUntil: user.deactivated_until,
+          },
+          { status: 403 },
+        );
+      }
+
+      user = await reactivateUserByMobile(mobile);
+    }
+
+    if (flow === "register" && blocksNewRegistration(user)) {
       return NextResponse.json(
         { error: "Phone number already exists" },
         { status: 409 },
@@ -500,7 +620,14 @@ export async function sendOtpHandler(request) {
     });
 
     const response = NextResponse.json({ success: true, message: "OTP sent" });
-    logPhoneOtpDebug({ phone: normalizedPhone, mobile, otp, expiresAt, user });
+    const debugUser = await findUserDebugByMobile(mobile);
+    logPhoneOtpDebug({
+      phone: normalizedPhone,
+      mobile,
+      otp,
+      expiresAt,
+      user: debugUser || user,
+    });
 
     return response;
   } catch (error) {
@@ -547,8 +674,41 @@ export async function verifyOtpHandler(request) {
     }
 
     const userRow = await findUserByMobile(mobile);
+    const isRegisteringReusableUser =
+      flow === "register" && isReusableRegistrationAccount(userRow);
+    const isNewRegisteringUser =
+      flow === "register" && (!userRow || isRegisteringReusableUser);
 
-    if (userRow?.id && normalizeDeviceToken(deviceToken)) {
+    if (flow === "login" && isDeletedAccount(userRow)) {
+      return NextResponse.json(
+        {
+          error: "No account found with this mobile number",
+          redirectToRegister: true,
+          accountDeleted: true,
+        },
+        { status: 404 },
+      );
+    }
+
+    if (flow === "login" && !isActiveAccount(userRow)) {
+      return NextResponse.json(
+        { error: "This account is not active. Please reactivate it first." },
+        { status: 403 },
+      );
+    }
+
+    if (flow === "register" && blocksNewRegistration(userRow)) {
+      return NextResponse.json(
+        { error: "Phone number already exists" },
+        { status: 409 },
+      );
+    }
+
+    if (
+      userRow?.id &&
+      normalizeDeviceToken(deviceToken) &&
+      !isRegisteringReusableUser
+    ) {
       const supabase = createAdminClient();
       await saveDeviceTokenForUser({
         supabase,
@@ -561,7 +721,7 @@ export async function verifyOtpHandler(request) {
     const response = NextResponse.json({
       success: true,
       userId: userRow?.id || null,
-      isNewUser: flow === "register" ? !userRow : false,
+      isNewUser: isNewRegisteringUser,
       redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
     });
 
@@ -619,7 +779,7 @@ export async function sendEmailOtpHandler(request) {
     if (flow === "register") {
       const existingEmailUser = await findUserByEmail(normalizedEmail);
 
-      if (existingEmailUser) {
+      if (blocksNewRegistration(existingEmailUser)) {
         return NextResponse.json(
           { error: "Email address already exists" },
           { status: 409 },
@@ -733,14 +893,32 @@ export async function registerHandler(request) {
 
     const supabase = createAdminClient();
     const existingUser = await findUserByMobile(mobile);
-    let userId = existingUser?.id;
+    let userId = null;
     const existingEmailUser = await findUserByEmail(normalizedEmail);
 
-    if (existingEmailUser?.id && existingEmailUser.id !== userId) {
+    if (blocksNewRegistration(existingUser)) {
+      return NextResponse.json(
+        { error: "Phone number already exists" },
+        { status: 409 },
+      );
+    }
+
+    if (blocksNewRegistration(existingEmailUser)) {
       return NextResponse.json(
         { error: "Email address already exists" },
         { status: 409 },
       );
+    }
+
+    const reusableUsersToRelease = [existingUser, existingEmailUser].filter(
+      (user, index, users) =>
+        user?.id &&
+        isReusableRegistrationAccount(user) &&
+        users.findIndex((entry) => entry?.id === user.id) === index,
+    );
+
+    for (const reusableUser of reusableUsersToRelease) {
+      await releaseReusableUserAuthIdentity(reusableUser);
     }
 
     if (!userId) {
@@ -772,6 +950,11 @@ export async function registerHandler(request) {
         selfie_url: selfieUrl,
         mobile_verified: true,
         email_verified: true,
+        account_status: "active",
+        is_active: true,
+        deactivated_until: null,
+        account_status_updated_at: new Date().toISOString(),
+        account_status_reason: null,
       },
       { onConflict: "id" },
     );
