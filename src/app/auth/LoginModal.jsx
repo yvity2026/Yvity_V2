@@ -38,6 +38,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [deactivatedAccount, setDeactivatedAccount] = useState(null);
   const otpRefs = useRef([]);
   const authDeviceTokenRef = useRef("");
 
@@ -69,6 +70,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
       setIsSendingOtp(false);
       setIsResendingOtp(false);
       setIsVerifyingOtp(false);
+      setDeactivatedAccount(null);
       authDeviceTokenRef.current = "";
       reset(); // Resets React Hook Form
       setOtpArray(["", "", "", "", "", ""]);
@@ -130,6 +132,30 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
     }, 0);
   };
 
+  const handleLoginOtpResult = (result) => {
+    if (result.error) {
+      if (result.redirectToRegister) {
+        toast.error(result.error);
+        onSwitchToRegister();
+        return false;
+      }
+
+      if (result.accountDeactivated && result.canReactivate) {
+        setDeactivatedAccount({
+          deactivatedUntil: result.deactivatedUntil || null,
+        });
+        setStep(3);
+        return false;
+      }
+
+      toast.error(result.error);
+      return false;
+    }
+
+    setDeactivatedAccount(null);
+    return true;
+  };
+
   const handleNextStep = async (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -141,20 +167,35 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
     setIsSendingOtp(true);
     const result = await sendOtp(mobileValue, "login");
-    if (result.error) {
-      setIsSendingOtp(false);
-      if (result.redirectToRegister) {
-        toast.error(result.error);
-        onSwitchToRegister();
-        return;
-      }
-      toast.error(result.error);
+    setIsSendingOtp(false);
+
+    if (!handleLoginOtpResult(result)) {
       return;
     }
 
     toast.success("OTP sent");
-    setIsSendingOtp(false);
     setStep(2);
+  };
+
+  const handleReactivateAccount = async () => {
+    if (isSendingOtp) return;
+
+    setIsSendingOtp(true);
+    const result = await sendOtp(mobileValue, "login", { reactivate: true });
+    setIsSendingOtp(false);
+
+    if (!handleLoginOtpResult(result)) {
+      return;
+    }
+
+    toast.success("Account reactivated. OTP sent");
+    setStep(2);
+  };
+
+  const handleKeepDeactivated = () => {
+    setDeactivatedAccount(null);
+    setStep(1);
+    toast("Account remains deactivated");
   };
 
   const onSubmit = async (data) => {
@@ -234,12 +275,18 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
           <div className="flex justify-between items-start">
             <div className="text-white">
               <h2 className="text-[clamp(24px,4vw,32px)] font-semibold font-cormorant tracking-wide mt-7 md:mt-4">
-                {step === 1 ? "Welcome" : "Verify Your Number"}
+                {step === 1
+                  ? "Welcome"
+                  : step === 3
+                    ? "Reactivate Account"
+                    : "Verify Your Number"}
               </h2>
               <p className="text-[clamp(12px,1.5vw,16px)] text-[#A9A9A9] text-sm mt-1 pr-6">
                 {step === 1
                   ? "Enter your mobile number to continue"
-                  : `OTP sent to +91 ${mobileValue}`}
+                  : step === 3
+                    ? `Account found for +91 ${mobileValue}`
+                    : `OTP sent to +91 ${mobileValue}`}
               </p>
             </div>
             <div className="bg-white p-1 rounded mt-4">
@@ -405,13 +452,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                         const result = await sendOtp(mobileValue, "login");
                         setIsResendingOtp(false);
 
-                        if (result.error) {
-                          if (result.redirectToRegister) {
-                            toast.error(result.error);
-                            onSwitchToRegister();
-                            return;
-                          }
-                          toast.error(result.error);
+                        if (!handleLoginOtpResult(result)) {
                           return;
                         }
 
@@ -423,6 +464,67 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                       {isResendingOtp ? "Resending..." : "Resend OTP"}
                     </button>
                     {/* 4. Removed Cancel text button from here */}
+                  </div>
+                </motion.div>
+              )}
+
+              {step === 3 && (
+                <motion.div
+                  key="step3"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleKeepDeactivated}
+                    disabled={isSendingOtp}
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer disabled:text-gray-400"
+                  >
+                    <ArrowLeft size={16} /> Change Number
+                  </button>
+
+                  <div className="mb-6 rounded-[8px] border border-[#E6E6E6] bg-[#F8F6F1] p-4">
+                    <p className="text-[#0f4f4f] font-semibold text-[clamp(14px,1.5vw,18px)]">
+                      Reactivate account?
+                    </p>
+                    <p className="mt-2 text-[#6B7280] leading-6 text-[clamp(12px,1.5vw,14px)]">
+                      This mobile number belongs to a deactivated account. You
+                      can reactivate it now and continue with OTP login.
+                    </p>
+                    {deactivatedAccount?.deactivatedUntil && (
+                      <p className="mt-3 text-[#6B7280] text-[clamp(11px,1vw,13px)]">
+                        Reactivation available until{" "}
+                        {new Date(
+                          deactivatedAccount.deactivatedUntil,
+                        ).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                        .
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    <button
+                      type="button"
+                      onClick={handleReactivateAccount}
+                      disabled={isSendingOtp}
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
+                    >
+                      {isSendingOtp ? "Reactivating..." : "Reactivate & Send OTP"}
+                      {!isSendingOtp && <ArrowRight size={18} />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleKeepDeactivated}
+                      disabled={isSendingOtp}
+                      className="w-full border border-[#D1D5DB] text-[#374151] hover:border-[#0f4f4f] hover:text-[#0f4f4f] disabled:text-gray-400 disabled:cursor-not-allowed font-medium py-2 md:py-4 rounded-[8px] transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
+                    >
+                      No, keep deactivated
+                    </button>
                   </div>
                 </motion.div>
               )}

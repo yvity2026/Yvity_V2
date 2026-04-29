@@ -1120,9 +1120,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           return;
                         }
 
-                        if (!result.isNewUser) {
-                          toast.error("Account already exists. Please login.");
-                          onSwitchToLogin?.();
+                        if (result.isNewUser === false) {
+                          toast.error("Phone number already exists");
                           return;
                         }
 
