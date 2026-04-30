@@ -72,3 +72,37 @@
     scrollbar-width: none;
   }
 }
+
+
+
+.text-xs {
+  font-size: clamp(14px, 0.7rem + 0.2vw, 16px);
+}
+
+.text-sm {
+  font-size: clamp(14px, 0.8rem + 0.3vw, 18px);
+}
+
+.text-base {
+  font-size: clamp(15px, 0.9rem + 0.4vw, 20px);
+}
+
+.text-lg {
+  font-size: clamp(16px, 1rem + 0.5vw, 22px);
+}
+
+.text-xl {
+  font-size: clamp(18px, 1.1rem + 0.6vw, 24px);
+}
+
+.text-2xl {
+  font-size: clamp(20px, 1.2rem + 0.8vw, 28px);
+}
+
+.text-3xl {
+  font-size: clamp(24px, 1.5rem + 1vw, 32px);
+}
+
+.text-4xl {
+  font-size: clamp(28px, 1.8rem + 1.2vw, 40px);
+}
