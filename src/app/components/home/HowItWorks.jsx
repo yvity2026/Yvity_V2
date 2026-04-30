@@ -114,7 +114,7 @@ export default function HowItWorks() {
           <h2 className="text-[28px] sm:text-[36px] md:text-[42px] lg:text-[48px] text-[#162725] mb-1 font-bold font-cormorant">
             Built on Identity, Visibility & Trust
           </h2>
-          <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
+          <p className="text-[#374151] XS font-nunito">
             YVITY helps advisors build professional credibility and helps
             customers find trusted advisors with complete confidence.
           </p>
@@ -196,7 +196,7 @@ export default function HowItWorks() {
             </motion.button>
           </div>
 
-          <div className="w-full relative px-4 md:px-8">
+          <div className="w-full relative px-4 md:px-1">
             <div className="hidden md:block absolute top-[20px] left-[12.5%] right-[12.5%] h-[2px] bg-[#0a4d46] z-0"></div>
 
             <AnimatePresence mode="wait">
@@ -224,10 +224,10 @@ export default function HowItWorks() {
                       className="relative z-10"
                     />
 
-                    <h4 className="font-bold text-[#111827] mb-2 text-lg font-poppins relative z-10">
+                    <h4 className="font-bold text-[#111827] mb-2 text-sm font-poppins relative z-10">
                       {step.title}
                     </h4>
-                    <p className="text-[#374151] text-sm max-w-[250px] leading-relaxed font-nunito relative z-10">
+                    <p className="text-[#374151] text-xs max-w-[250px] leading-relaxed font-nunito relative z-10">
                       {step.description}
                     </p>
                   </motion.div>
