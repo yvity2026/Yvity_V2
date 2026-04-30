@@ -5,10 +5,14 @@ import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { FaArrowRight } from "react-icons/fa";
 import { AdvisorCard } from "./home-features/advisor-card";
+import RegistrationModal from "../auth/RegistrationModal";
+import LoginModal from "../auth/LoginModal";
 //  import { motion, animate, useMotionValue } from "framer-motion";
 // import { useEffect, useState } from "react";
 
 const Hero = ({ advisor }) => {
+  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const formatWithPlus = (num) => {
     if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
     if (num >= 100) return Math.floor(num / 10) * 10 + "+";
@@ -103,7 +107,7 @@ const Hero = ({ advisor }) => {
   return (
     <section
       id="home"
-      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-8 md:pt-45.5 lg:pt-25.5"
+      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full  md:pt-24 lg:pt-25.5 xl:pt-8 "
     >
       <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
         {/* Left side Panel */}
@@ -120,7 +124,7 @@ const Hero = ({ advisor }) => {
               animate={{ scale: [0.5, 1, 0.5] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <p className="font-poppins text-[13px] break-words whitespace-normal text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
+            <p className="font-poppins text-[12px] lg:text-[14px] break-words whitespace-normal text-left text-[var(--primary-900,#0A4A4A)] font-semibold p-1  ">
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
@@ -136,7 +140,10 @@ const Hero = ({ advisor }) => {
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
           </p>
-          <button className="w-62 md:w-74.75 h-13 md:h-13 font-poppins py-3.5 px-3 md:px-5 flex items-center gap- bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300">
+          <button
+            onClick={() => setIsRegistrationOpen(true)}
+            className="w-62 md:w-74.75 h-13 md:h-13 font-poppins py-3.5 px-3 md:px-5 flex items-center gap- bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
+          >
             <p className="mx-auto font-semibold">Create Your Free Profile</p>
             <span>
               <FaArrowRight />
@@ -182,6 +189,25 @@ const Hero = ({ advisor }) => {
           </div>
         ))}
       </div>
+
+      {/* Registration Modal */}
+      <RegistrationModal
+        isOpen={isRegistrationOpen}
+        onClose={() => setIsRegistrationOpen(false)}
+        onSwitchToLogin={() => {
+          setIsRegistrationOpen(false);
+          setIsLoginOpen(true);
+        }}
+      />
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        onSwitchToRegister={() => {
+          setIsLoginOpen(false);
+          setIsRegistrationOpen(true);
+        }}
+      />
     </section>
   );
 };

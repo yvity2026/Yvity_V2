@@ -59,7 +59,7 @@ const Testimonials = () => {
             Real Stories.{" "}
             <span className="text-[#F59E0B] italic">Real Trust.</span>
           </h2>
-          <p className="text-gray-600 text-[11px] sm:text-[12px] md:text-[14px] lg:text-[16px] font-nunito">
+          <p className="text-gray-600 xs font-nunito">
             See how YVITY is helping advisors build credibility and customers
             find trusted professionals.
           </p>

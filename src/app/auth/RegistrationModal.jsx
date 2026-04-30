@@ -901,20 +901,20 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   <button
                     type="button"
                     onClick={onClose}
-                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-xs cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Back
                   </button>
 
                   <div className="space-y-4 md:space-y-5">
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2  text-[clamp(12px,1.5vw,16px)]">
+                      <label className="block text-gray-800 font-semibold mb-2  text-xs">
                         Full Name <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("fullName")}
                         placeholder="e.g. Krishna Mohan Noti"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-[8px] px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-[8px] px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-xs"
                       />
                       {errors.fullName && (
                         <p className="text-red-500 text-xs mt-1">
@@ -924,11 +924,11 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2  text-[clamp(12px,1.5vw,16px)]">
+                      <label className="block text-gray-800 font-semibold mb-2  text-xs">
                         Phone <span className="text-red-500">*</span>
                       </label>
                       <div className="flex bg-[#fcfbf9] rounded-[8px] overflow-hidden border border-gray-200 focus-within:border-[#0f4f4f] transition-colors">
-                        <span className="flex items-center justify-center px-4 font-semibold text-[#374151] text-[clamp(12px,1.5vw,16px)]">
+                        <span className="flex items-center justify-center px-4 font-semibold text-[#374151] text-xs">
                           +91
                         </span>
                         <input
@@ -939,7 +939,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                             void checkPhoneExists(phoneValue);
                           }}
                           placeholder="9876543210"
-                          className="w-full py-3.5 bg-[#F7F4ED] outline-none text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
+                          className="w-full py-3.5 bg-[#F7F4ED] outline-none text-gray-800 transition-colors text-xs"
                         />
                       </div>
                       {errors.phone && (
@@ -988,7 +988,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                             setIsPhoneVerified(false);
                           }}
                           disabled={isSendingPhoneOtp}
-                          className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(12px,1.5vw,16px)]"
+                          className=" font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-xs"
                         >
                           {isSendingPhoneOtp ? "Sending..." : "Send OTP"}
                         </button>
@@ -1078,7 +1078,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                 toast.success("OTP resent successfully");
                               }}
                               disabled={isResendingPhoneOtp}
-                              className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
+                              className="text-gray-500 text-xs mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
                             >
                               {isResendingPhoneOtp
                                 ? "Resending..."
@@ -1138,7 +1138,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         phoneOtp.join("").length !== 6 ||
                         isVerifyingPhoneOtp
                       }
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[10px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[10px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs
 "
                     >
                       {isVerifyingPhoneOtp ? "Verifying..." : "Verify Identity"}{" "}
@@ -1165,12 +1165,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </div>
                   )}
 
-                  <div className="mt-4 md:mt-6 text-center text-[clamp(8px,1vw,12px)] text-[#6B7280]">
+                  <div className="mt-4 md:mt-6 text-center text-xs text-[#6B7280]">
                     Already have an account?{" "}
                     <button
                       type="button"
                       onClick={onSwitchToLogin}
-                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer ml-2 text-[clamp(12px,1.5vw,16px)]"
+                      className="font-bold text-[#0f4f4f] hover:underline hover:text-[#0a3a3a] cursor-pointer ml-2 text-xs"
                     >
                       Login
                     </button>
@@ -1188,7 +1188,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-sm cursor-pointer"
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-xs cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Back
                   </button>
@@ -1196,7 +1196,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                   <div className="space-y-4 md:space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-slate-700 font-medium mb-1.5 text-[clamp(13px,1.5vw,15px)]">
+                        <label className="block text-slate-700 font-medium mb-1.5 text-xs">
                           DOB <span className="text-red-500">*</span>
                         </label>
 
@@ -1229,7 +1229,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         )}
                       </div>
                       <div>
-                        <label className="block text-slate-700 font-medium mb-1.5 text-[clamp(13px,1.5vw,15px)]">
+                        <label className="block text-slate-700 font-medium mb-1.5 text-xs">
                           Gender <span className="text-red-500">*</span>
                         </label>
 
@@ -1270,7 +1270,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
+                      <label className="block text-gray-800 font-semibold mb-2 text-xs">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -1285,7 +1285,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           },
                         })}
                         placeholder="you@email.com"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-lg px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-lg px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-xs"
                       />
                       {errors.email && (
                         <p className="text-red-500 text-xs mt-1">
@@ -1336,7 +1336,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                               toast.success("Email OTP sent");
                             }}
                             disabled={isSendingEmailOtp}
-                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(12px,1.5vw,16px)]"
+                            className="text-sm font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-xs"
                           >
                             {isSendingEmailOtp ? "Sending..." : "Send OTP"}
                           </button>
@@ -1353,7 +1353,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         >
                           {!isEmailVerified && (
                             <>
-                              <p className="text-[#0f4f4f] font-semibold mb-4 text-center text-[clamp(12px,1.5vw,16px)]">
+                              <p className="text-[#0f4f4f] font-semibold mb-4 text-center text-xs">
                                 Enter Email OTP
                               </p>
                               <div className="flex justify-center gap-1.5  md:gap-3 w-full">
@@ -1364,7 +1364,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                       otpRefs.current[idx] = element;
                                     }}
                                     type="text"
-                                    className="w-10 h-12 md:w-12 md:h-14  rounded-[10px] border bg-[#fcfbf9] text-center font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all text-[clamp(10px,1vw,14px)]"
+                                    className="w-10 h-12 md:w-12 md:h-14  rounded-[10px] border bg-[#fcfbf9] text-center font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all text-xs"
                                     value={digit}
                                     onChange={(e) =>
                                       handleOtpChange(idx, e.target.value)
@@ -1436,7 +1436,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                     toast.success("A new OTP has been sent");
                                   }}
                                   disabled={isResendingEmailOtp}
-                                  className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
+                                  className="text-gray-500 text-xs mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
                                 >
                                   {isResendingEmailOtp
                                     ? "Resending..."
@@ -1470,7 +1470,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                     toast.success("Email verified");
                                   }}
                                   disabled={isVerifyingEmailOtp}
-                                  className=" font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-[clamp(10px,1vw,14px)]"
+                                  className=" font-semibold text-[#0f4f4f] hover:text-[#0a3a3a] disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer text-xs"
                                 >
                                   {isVerifyingEmailOtp
                                     ? "Verifying..."
@@ -1507,13 +1507,13 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </AnimatePresence>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
+                      <label className="block text-gray-800 font-semibold mb-2 text-xs">
                         City <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("city")}
                         placeholder="e.g. Nellore, Hyderabad, Vijayawada"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-xs"
                       />
                       {errors.city && (
                         <p className="text-red-500 text-xs mt-1">
@@ -1523,13 +1523,13 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                     </div>
 
                     <div>
-                      <label className="block text-gray-800 font-semibold mb-2 text-[clamp(12px,1.5vw,16px)]">
+                      <label className="block text-gray-800 font-semibold mb-2 text-xs">
                         Profession <span className="text-red-500">*</span>
                       </label>
                       <input
                         {...register("profession")}
                         placeholder="Enter your profession"
-                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-[clamp(12px,1.5vw,16px)]"
+                        className="w-full bg-[#F7F4ED] border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-[#0f4f4f] text-gray-800 transition-colors text-xs"
                       />
                       {errors.profession && (
                         <p className="text-red-500 text-xs mt-1">
@@ -1562,7 +1562,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         setStep(4);
                       }}
                       disabled={!isEmailVerified}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs"
                     >
                       Continue <ArrowRight size={18} />
                     </button>
@@ -1582,7 +1582,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                       <button
                         type="button"
                         onClick={() => setStep(2)}
-                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
+                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-xs cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Back
                       </button>
@@ -1592,11 +1592,11 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                       </div>
 
                       <div className="text-center">
-                        <h3 className=" font-bold text-gray-900 mb-4 text-[clamp(12px,1.5vw,16px)]">
+                        <h3 className=" font-bold text-gray-900 mb-4 text-xs">
                           Quick Live Identity Check
                         </h3>
                         <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-4 rounded-r-lg mb-8">
-                          <p className="text-gray-600 text-[clamp(10px,1vw,14px)]">
+                          <p className="text-gray-600 text-xs">
                             Please position your face in the circle. It will
                             turn from red to green when verified.
                           </p>
@@ -1606,7 +1606,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         <button
                           type="button"
                           onClick={() => setSelfieState("capture")}
-                          className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
+                          className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs"
                         >
                           Start Camera <ArrowRight size={18} />
                         </button>
@@ -1622,29 +1622,29 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                       <button
                         type="button"
                         onClick={() => setSelfieState("instructions")}
-                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
+                        className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-xs cursor-pointer"
                       >
                         <ArrowLeft size={16} /> Cancel
                       </button>
 
                       <div className="text-center mb-6">
-                        <p className="font-semibold text-gray-800 text-[clamp(12px,1.5vw,16px)]">
+                        <p className="font-semibold text-gray-800 text-xs">
                           Please wait, camera is initializing...
                         </p>
                       </div>
 
                       <div className="flex justify-center mb-4 md:mb-6 relative">
-                        <div className="w-39 h-39 md:w-56 md:h-56 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
+                        <div className="w-44 h-44 md:w-58 md:h-58 rounded-full bg-[#f4f8f8] border-2 border-dashed border-[#d1e0e0] flex items-center justify-center">
                           <button
                             type="button"
                             onClick={startCamera}
-                            className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold text-[clamp(10px,1vw,14px)]"
+                            className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold text-xs"
                           >
                             Enable Camera
                           </button>
                         </div>
                       </div>
-                      <p className="text-center text-sm text-gray-500 font-medium mb-8">
+                      <p className="text-center text-xs text-gray-500 font-medium mb-8">
                         Click above to allow camera access
                       </p>
                     </motion.div>
@@ -1792,7 +1792,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                             void handleSubmit(onSubmit)();
                           }}
                           disabled={isSubmittingRegistration}
-                          className="w-full bg-[#F59E0B] hover:bg-[#e0910d] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer text-[clamp(8px,1vw,12px)]"
+                          className="w-full bg-[#F59E0B] hover:bg-[#e0910d] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors tracking-wide cursor-pointer text-xs"
                         >
                           {isSubmittingRegistration
                             ? "Completing Registration..."

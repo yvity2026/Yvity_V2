@@ -120,7 +120,7 @@ const Pricing = () => {
           <p className=" text-[22px] sm:text-[28px] md:text-[36px] lg:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
             Simple, Tranparent Pricing
           </p>
-          <p className="text-sm md:text-[16px] font-normal md:self-stretch md:leading-6.5 text-black font-nunito text-center md:text-left">
+          <p className="text-xs font-normal md:self-stretch md:leading-6.5 text-black font-nunito text-center md:text-left">
             Start free and upgrade when you’re ready. No hidden charges.
           </p>
         </span>
@@ -137,11 +137,11 @@ const Pricing = () => {
               variants={itemstyle}
               className={`${item.cardStyle} relative h-auto min-h-96 md:min-h-[520px] w-full md:max-w-[450px] p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col gap-2 items-center sm:items-start text-center sm:text-left rounded-2xl hover:transition-all hover:duration-300 hover:bg-[#FFF] hover:ease-in-out transition-all duration-300 ease-in-out`}
             >
-              <p className="text-xl md:text-2xl font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) uppercase font-poppins leading-none">
+              <p className="text-sm font-semibold tracking-[1.4px] text-(--ct-as-badges-accents,#F59E0B) uppercase font-poppins leading-none">
                 {item.title}
               </p>
               <p
-                className={`text-xl sm:text-2xl lg:text-3xl font-bold font-poppins text-[#111827] ${
+                className={`text-3xl font-bold font-poppins text-[#111827] ${
                   Number(item.price?.split("/")[0] || 0) === 0
                     ? "invisible"
                     : ""
@@ -185,7 +185,7 @@ const Pricing = () => {
                   ))}
                 </ul>
                 <button
-                  className={`w-full flex items-center justify-center gap-2 rounded-full transition-all duration-500 ease-in-out ${item.buttonStyle}`}
+                  className={`w-full text-sm font-semibold flex items-center justify-center gap-2 rounded-full transition-all duration-500 ease-in-out ${item.buttonStyle}`}
                 >
                   {item.buttonText}
                   <FaArrowRight />
@@ -193,7 +193,7 @@ const Pricing = () => {
               </div>
               {item.cover && (
                 <span
-                  className={`${item.coverStyle} flex items-center gap-1 font-poppins font-semibold md:gap-2 md:w-36`}
+                  className={`${item.coverStyle} flex items-center text-xs gap-1 font-poppins font-semibold md:gap-2 p-3`}
                 >
                   <Check size={16} />
                   {item.cover}

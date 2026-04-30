@@ -315,16 +315,16 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                   exit={{ opacity: 0, x: 20 }}
                 >
                   <div className="mb-6">
-                    <label className="block text-[#374151] font-semibold mb-2 ml-1 text-[clamp(12px,1.5vw,16px)]">
+                    <label className="block text-[#374151] font-semibold mb-2 ml-1 text-xs">
                       Mobile Number
                     </label>
                     <div className="flex bg-[#F8F6F1] rounded-lg overflow-hidden border border-[#E6E6E6] focus-within:border-[#0f4f4f] transition-colors outline-none">
-                      <span className="flex items-center justify-center px-4 font-bold text-[#374151] text-[clamp(10px,1vw,14px)]">
+                      <span className="flex items-center justify-center px-4 font-bold text-[#374151] text-xs">
                         +91
                       </span>
                       <input
                         type="text"
-                        className="w-full py-4 bg-[#F7F4ED] outline-none text-gray-800 tracking-wider font-medium placeholder-[#6B7280] text-[clamp(10px,1vw,14px)]"
+                        className="w-full py-4 bg-[#F7F4ED] outline-none text-gray-800 tracking-wider font-medium placeholder-[#6B7280] text-xs"
                         placeholder="9876543210"
                         value={mobileValue}
                         onChange={handleMobileChange}
@@ -337,7 +337,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     )}
                   </div>
 
-                  <p className="text-[clamp(8px,1vw,12px)] text-[#6B7280] mb-4 md:mb-8 ml-1">
+                  <p className="text-xs text-[#6B7280] mb-4 md:mb-8 ml-1">
                     We'll send an OTP - no Passwords needed
                   </p>
 
@@ -345,21 +345,21 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     type="button"
                     onClick={handleNextStep}
                     disabled={mobileValue.length !== 10 || isSendingOtp}
-                    className="w-full bg-[#0A4A4A] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(8px,1vw,12px)]"
+                    className="w-full bg-[#0A4A4A] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs"
                   >
                     {isSendingOtp ? "Sending OTP..." : "Continue"}{" "}
                     <ArrowRight size={18} />
                   </button>
 
                   <div
-                    className="mt-6 text-center text-[clamp(8px,1vw,12px)]
+                    className="mt-6 text-center text-xs
  text-[#6B7280]"
                   >
                     Don't have an account?{" "}
                     <button
                       type="button"
                       onClick={onSwitchToRegister}
-                      className="font-bold text-[#0A4A4A] hover:transform-stroke hover:text-[#0a3a3a] cursor-pointer ml-2 text-[clamp(12px,1.5vw,16px)]"
+                      className="font-bold text-[#0A4A4A] hover:transform-stroke hover:text-[#0a3a3a] cursor-pointer ml-2 text-xs"
                     >
                       Register Now
                     </button>
@@ -379,13 +379,13 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     type="button"
                     onClick={() => setStep(1)}
                     disabled={isVerifyingOtp}
-                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-[clamp(10px,1vw,14px)] cursor-pointer"
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors mb-6 text-xs cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Change Number
                   </button>
 
                   <div className="text-center mb-6">
-                    <p className="text-[#0f4f4f] font-semibold mb-2 md:mb-4 text-[clamp(12px,1.5vw,16px)]">
+                    <p className="text-[#0f4f4f] font-semibold mb-2 md:mb-4 text-xs">
                       Enter 6-digit OTP
                     </p>
                     <div className="flex justify-center gap-1 md:gap-3 ">
@@ -426,7 +426,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                     <button
                       type="submit"
                       disabled={otpValue.length !== 6 || isVerifyingOtp}
-                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-[clamp(10px,1vw,14px)]"
+                      className="w-full bg-[#0f4f4f] hover:bg-[#0a3a3a] disabled:bg-gray-300 disabled:cursor-not-allowed text-white py-2 md:py-4 rounded-[8px] flex items-center justify-center gap-2 transition-colors cursor-pointer text-xs"
                     >
                       {isVerifyingOtp ? "Verifying..." : "Verify & Continue"}{" "}
                       {!isVerifyingOtp && <ArrowRight size={18} />}
@@ -463,7 +463,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                         toast.success("OTP resent");
                       }}
                       disabled={isResendingOtp || isVerifyingOtp}
-                      className="text-gray-500 text-[clamp(12px,1.5vw,16px)] mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
+                      className="text-gray-500 text-xs mt-0 md:mt-2 hover:text-[#0A4A4A] font-semibold cursor-pointer disabled:text-gray-400"
                     >
                       {isResendingOtp ? "Resending..." : "Resend OTP"}
                     </button>
