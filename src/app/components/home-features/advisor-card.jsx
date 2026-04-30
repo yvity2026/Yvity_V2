@@ -1,9 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { motion } from "framer-motion";
 
 import ShieldIcon from "../../../../public/svgs/home/advisor_card/twemoji_shield.svg";
 import CapsuleIcon from "../../../../public/svgs/home/advisor_card/bi_capsule.svg";
 import TrophyIcon from "../../../../public/svgs/home/advisor_card/noto_trophy.svg";
-import StarIcon from "../../../../public/svgs/home/advisor_card/noto_star.svg";
 
 const tagConfig = {
   "Life Insurance": {
@@ -21,10 +23,15 @@ const tagConfig = {
     text: "text-[#0A4A4A]",
     icon: TrophyIcon,
   },
-  Founding: {
+  COT: {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
-    icon: StarIcon,
+    icon: TrophyIcon,
+  },
+  TOT: {
+    bg: "bg-[rgba(232,244,244,0.60)]",
+    text: "text-[#0A4A4A]",
+    icon: TrophyIcon,
   },
 };
 
@@ -40,33 +47,54 @@ export const AdvisorCard = ({
   clients,
   tags,
   isButtonHover,
-  ButtonText
+  ButtonText,
+  avatarUrl,
+  profileUrl,
+  showVerifiedBadge,
 }) => {
+  const [showAllTags, setShowAllTags] = useState(false);
+  const initials = name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const visibleTags = tags.filter((tag) => tagConfig[tag]);
+  const collapsedTags = visibleTags.slice(0, 2);
+  const hasHiddenTags = visibleTags.length > collapsedTags.length;
+
   return (
     <div className="bg-white rounded-[32px] p-2 sm:p-2.5 md:p-3 lg:p-2 xl:p-4 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] hover:shadow-[0_0_6px_4px_rgba(255,169,70,0.25)]">
       <div className="bg-white rounded-[inherit] p-5 md:p-3 border-[1.5px] border-[#f59e0b] relative group shadow-sm flex flex-col h-full font-sans">
         <div className="flex items-center gap-3 sm:gap-4 md:gap-5">
           <div className="relative flex-shrink-0">
             <div className=" rounded-full border-[2.5px] border-[#f59e0b] flex items-center justify-center">
-              <div className="w-[59px] h-[59px] sm:w-[64px] sm:h-[64px] md:w-[68px] md:h-[68px] xl:h-[73px] xl:w-[73px] rounded-full bg-[#115e59] text-center text-white font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex items-center justify-center justify-center">
-                <p className="text-[16px] md:text-[19px] lg:text-[22px]">
-                  {name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </p>
-              </div>
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={name}
+                  className="w-[59px] h-[59px] sm:w-[64px] sm:h-[64px] md:w-[68px] md:h-[68px] xl:h-[73px] xl:w-[73px] rounded-full object-cover bg-[#115e59]"
+                />
+              ) : (
+                <div className="w-[59px] h-[59px] sm:w-[64px] sm:h-[64px] md:w-[68px] md:h-[68px] xl:h-[73px] xl:w-[73px] rounded-full bg-[#115e59] text-center text-white font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex items-center justify-center">
+                  <p className="text-[16px] md:text-[19px] lg:text-[22px]">
+                    {initials}
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div className="absolute bottom-0 right-0 bg-white rounded-full p-[2px] shadow-sm">
-              <div className="bg-white rounded-full flex items-center justify-center">
-                <img
-                  src="/svgs/home/advisor_card/verified.svg"
-                  alt="Verified"
-                  className="w-3.5 h-3.5"
-                />
+            {showVerifiedBadge ? (
+              <div className="absolute bottom-0 right-0 bg-white rounded-full p-[2px] shadow-sm">
+                <div className="bg-white rounded-full flex items-center justify-center">
+                  <img
+                    src="/svgs/home/advisor_card/verified.svg"
+                    alt="Verified"
+                    className="w-3.5 h-3.5"
+                  />
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
           <div>
@@ -122,8 +150,14 @@ export const AdvisorCard = ({
         </div>
 
         {/* Tags */}
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-6">
-          {tags.map((tag) => {
+        <div
+          className={`mb-6 ${
+            showAllTags
+              ? "flex flex-wrap gap-1.5 sm:gap-2"
+              : "flex items-center gap-1.5 sm:gap-2 overflow-hidden whitespace-nowrap min-h-[32px]"
+          }`}
+        >
+          {(showAllTags ? visibleTags : collapsedTags).map((tag) => {
             const config = tagConfig[tag];
             const Icon = config.icon;
             return (
@@ -136,6 +170,17 @@ export const AdvisorCard = ({
               </span>
             );
           })}
+
+          {!showAllTags && hasHiddenTags ? (
+            <button
+              type="button"
+              onClick={() => setShowAllTags(true)}
+              className="shrink-0 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-[12px] font-medium font-poppins text-[#0A4A4A] bg-[rgba(232,244,244,0.60)]"
+              aria-label="Show all tags"
+            >
+              ...
+            </button>
+          ) : null}
         </div>
 
         <div className="w-full h-[2px] bg-gray-400 mb-5"></div>
@@ -286,29 +331,55 @@ export const AdvisorCard = ({
         </div>
 
         {/* Button */}
-        <button 
-        // className={`${ isButtonHover ? "hover:bg-[#076868] hover:text-[#F59E0B]" : ``} cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] text-[#115e59] font-extrabold  hover:bg-[#076868] hover:text-[#F59E0B] transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
-        className={`${
-    isButtonHover
-      ? "bg-(--primary-900,#0A4A4A) text-[#F59E0B] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)]" // always active
-      : "text-[#115e59] hover:bg-[#076868] hover:text-[#F59E0B]"
-  } cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] font-extrabold transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
-        >
-          {ButtonText ? "View Sample Profile" : "View Profile"}
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
+        {profileUrl ? (
+          <a
+            href={profileUrl}
+            className={`${
+              isButtonHover
+                ? "bg-(--primary-900,#0A4A4A) text-[#F59E0B] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)]"
+                : "text-[#115e59] hover:bg-[#076868] hover:text-[#F59E0B]"
+            } cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] font-extrabold transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M14 5l7 7m0 0l-7 7m7-7H3"
-            />
-          </svg>
-        </button>
+            {ButtonText ? "View Sample Profile" : "View Profile"}
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M14 5l7 7m0 0l-7 7m7-7H3"
+              />
+            </svg>
+          </a>
+        ) : (
+          <button
+            type="button"
+            className={`${
+              isButtonHover
+                ? "bg-(--primary-900,#0A4A4A) text-[#F59E0B] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)]"
+                : "text-[#115e59] hover:bg-[#076868] hover:text-[#F59E0B]"
+            } cursor-pointer font-poppins w-full py-2.5 sm:py-3 text-[13px] sm:text-[14px] md:text-[15px] rounded-full border-[1.5px] border-[#115e59] font-extrabold transition-colors flex items-center justify-center gap-2 mt-auto mb-2`}
+          >
+            {ButtonText ? "View Sample Profile" : "View Profile"}
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M14 5l7 7m0 0l-7 7m7-7H3"
+              />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );

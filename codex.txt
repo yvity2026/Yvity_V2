@@ -1,0 +1,235 @@
+create table public.advisor_scores (
+  id uuid not null default gen_random_uuid (),
+  advisor_id uuid not null,
+  identity_total integer not null default 0,
+  visibility_total integer not null default 0,
+  trust_total integer not null default 0,
+  total_score integer not null default 0,
+  mobile_pts integer not null default 0,
+  email_pts integer not null default 0,
+  selfie_pts integer not null default 0,
+  irda_pts integer not null default 0,
+  intro_video_pts integer not null default 0,
+  public_profile_pts integer not null default 0,
+  self_share_pts integer not null default 0,
+  client_share_pts integer not null default 0,
+  profile_strength_pts integer not null default 0,
+  login_activity_pts integer not null default 0,
+  testimonial_pts integer not null default 0,
+  recommendation_pts integer not null default 0,
+  achievement_pts integer not null default 0,
+  created_at timestamp with time zone not null default now(),
+  updated_at timestamp with time zone not null default now(),
+  login_score_last_awarded_on date null,
+  login_score_last_decay_month date null,
+  constraint advisor_scores_pkey primary key (id),
+  constraint advisor_scores_advisor_id_key unique (advisor_id),
+  constraint advisor_scores_advisor_id_fkey foreign KEY (advisor_id) references users (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+create index IF not exists idx_advisor_scores_total on public.advisor_scores using btree (total_score desc) TABLESPACE pg_default;
+
+create trigger advisor_scores_updated_at BEFORE
+update on advisor_scores for EACH row
+execute FUNCTION update_updated_at ();
+
+
+
+
+
+create table public.advisor_profiles (
+  id uuid not null default gen_random_uuid (),
+  advisor_id uuid not null,
+  advisor_role_id uuid not null,
+  services jsonb not null default '[]'::jsonb,
+  short_bio text null,
+  iridai_certificate_url text not null,
+  profile_status boolean null default false,
+  created_at timestamp without time zone null default now(),
+  updated_at timestamp without time zone null default now(),
+  intro_url text null default ''::text,
+  ispublic_professional boolean null default true,
+  ispublic_services boolean null default true,
+  ispublic_achievements boolean null default true,
+  ispublic_gallery boolean null default true,
+  ispublic_testimonials boolean null default true,
+  ispublic_profile boolean null default false,
+  score_last_recalculated_at timestamp with time zone null,
+  expected_time timestamp with time zone null default (now() + '48:00:00'::interval),
+  account_status public.advisor_status null default 'under_review'::advisor_status,
+  subscription_plan public.advisor_plan_enum null default 'free'::advisor_plan_enum,
+  profile_slug text null,
+  subscription_expires_at timestamp with time zone null,
+  subscription_activated_at timestamp with time zone null,
+  plan_active boolean null default false,
+  designation text null,
+  constraint advisor_profiles_pkey primary key (id),
+  constraint advisor_profiles_user_id_key unique (advisor_id),
+  constraint advisor_profiles_advisor_id_fkey foreign KEY (advisor_id) references users (id),
+  constraint advisor_profiles_advisor_role_id_fkey foreign KEY (advisor_role_id) references advisor_roles (id)
+) TABLESPACE pg_default;
+
+create index IF not exists idx_advisor_profiles_verified on public.advisor_profiles using btree (profile_status) TABLESPACE pg_default;
+
+create index IF not exists idx_advisor_profiles_public on public.advisor_profiles using btree (ispublic_profile) TABLESPACE pg_default;
+
+create unique INDEX IF not exists idx_advisor_profiles_profile_slug on public.advisor_profiles using btree (profile_slug) TABLESPACE pg_default
+where
+  (profile_slug is not null);
+
+
+
+  create table public.users (
+  id uuid not null,
+  mobile character varying(10) not null,
+  name text not null,
+  dob date null,
+  gender text null,
+  email text null,
+  city text null,
+  profession text null,
+  selfie_url text null,
+  mobile_verified boolean null default false,
+  email_verified boolean null default false,
+  roles jsonb null default '["customer"]'::jsonb,
+  device_tokens jsonb null default '[]'::jsonb,
+  created_at timestamp with time zone null default now(),
+  updated_at timestamp with time zone null default now(),
+  is_active boolean not null default true,
+  last_login_at timestamp with time zone null,
+  account_status text not null default 'active'::text,
+  deactivated_until timestamp with time zone null,
+  deleted_at timestamp with time zone null,
+  account_status_updated_at timestamp with time zone null,
+  account_status_reason text null,
+  original_mobile character varying(10) null,
+  original_email text null,
+  constraint users_pkey primary key (id),
+  constraint users_id_fkey foreign KEY (id) references auth.users (id) on delete CASCADE,
+  constraint users_account_status_check check (
+    (
+      account_status = any (
+        array[
+          'active'::text,
+          'deactivated'::text,
+          'deleted'::text
+        ]
+      )
+    )
+  ),
+  constraint users_gender_check check (
+    (
+      gender = any (
+        array['male'::text, 'female'::text, 'other'::text]
+      )
+    )
+  )
+) TABLESPACE pg_default;
+
+create index IF not exists idx_users_roles on public.users using gin (roles) TABLESPACE pg_default;
+
+create index IF not exists idx_users_mobile_verified on public.users using btree (mobile_verified) TABLESPACE pg_default;
+
+create index IF not exists idx_users_email_verified on public.users using btree (email_verified) TABLESPACE pg_default;
+
+create index IF not exists idx_users_active on public.users using btree (is_active) TABLESPACE pg_default;
+
+create index IF not exists idx_users_account_status on public.users using btree (account_status) TABLESPACE pg_default;
+
+create index IF not exists idx_users_deactivated_until on public.users using btree (deactivated_until) TABLESPACE pg_default;
+
+create unique INDEX IF not exists users_active_mobile_unique on public.users using btree (mobile) TABLESPACE pg_default
+where
+  (account_status = 'active'::text);
+
+create unique INDEX IF not exists users_active_email_unique on public.users using btree (email) TABLESPACE pg_default
+where
+  (
+    (email is not null)
+    and (account_status = 'active'::text)
+  );
+
+create trigger users_updated_at BEFORE
+update on users for EACH row
+execute FUNCTION update_updated_at ();
+
+
+create table public.advisor_services (
+  id uuid not null default gen_random_uuid (),
+  advisor_id uuid not null,
+  service_type text not null,
+  company text not null,
+  experience_years integer null,
+  key_services text[] null default '{}'::text[],
+  created_at timestamp without time zone null default now(),
+  updated_at timestamp without time zone null default now(),
+  is_public boolean null default true,
+  constraint advisor_services_pkey primary key (id)
+) TABLESPACE pg_default;
+
+
+
+
+create table public.advisor_achievements (
+  id uuid not null default gen_random_uuid (),
+  advisor_id uuid not null,
+  title text not null,
+  organisation text not null,
+  description text null,
+  icon text null,
+  achievement_year text not null,
+  created_at timestamp with time zone null default now(),
+  updated_at timestamp with time zone null default now(),
+  constraint advisor_achievements_pkey primary key (id)
+) TABLESPACE pg_default;
+
+
+
+
+
+
+
+
+here image comes from users schema selfie_url field,
+here Nellore, AP comes from users schema city field,
+here Chief Life Planner comes from users schema profession field,
+here Krishna Mohan comes from users schema name field,
+
+
+
+in advisor_services if any one service_type field is having Life Insurance then show Life Insurance tag, 
+in advisor_services if any one service_type field is having Health Insurance then show Health Insurance tag, 
+in advisor_achievements if any one achievement_year field is having MDRT then show MDRT tag, 
+in advisor_achievements if any one achievement_year field is having COT then show COT tag, 
+in advisor_achievements if any one achievement_year field is having TOT then show TOT tag, 
+here achievement_year is in the format MDRT 2024, COT 2025, TOT 2024
+
+Founding tag no need remove it,
+
+
+
+yvity score comes from advisor_score schema total_score field,
+
+instead of Top 10% Advisor this text i need Verified Advisor this text is static for all users,
+
+
+here Exp, Reviews, Recs, Clients current place 0 for all users static later we can write backend for this,
+
+
+
+here every user need to check ispublic_profile true or not if true then get the user data,
+
+
+for view profile button action i need to redirect https://yvity-dashboard.vercel.app/dashboard/1f8f6f88-a15a-4e45-9c4a-343989ab73ce this link 
+here this link is not in this repo or not this domain also so redirect another project file redirect,
+
+
+
+here yvity-dashboard.vercel.app comes from env's first check NODE_ENV is equal to production then use DASHBOARD_PRODUCTION_URL in env's if not in production then use DASHBOARD_LOCAL_URL,
+
+
+/dashboard/ is static no change
+
+
+1f8f6f88-a15a-4e45-9c4a-343989ab73ce comes from profile_slug field in advisor_profiles schema
+

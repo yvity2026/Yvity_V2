@@ -3,13 +3,12 @@ import { animate, useMotionValue, motion } from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { advisors } from "./home/FindAdvisors";
 import { FaArrowRight } from "react-icons/fa";
 import { AdvisorCard } from "./home-features/advisor-card";
 //  import { motion, animate, useMotionValue } from "framer-motion";
 // import { useEffect, useState } from "react";
 
-const Hero = () => {
+const Hero = ({ advisor }) => {
   const formatWithPlus = (num) => {
     if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
     if (num >= 100) return Math.floor(num / 10) * 10 + "+";
@@ -158,13 +157,11 @@ const Hero = () => {
           transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
           viewport={{ once: true, margin: "-100px" }}
         >
-          <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
-            <AdvisorCard
-              {...advisors[0]}
-              isButtonHover={true}
-              ButtonText={true}
-            />
-          </div>
+          {advisor ? (
+            <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
+              <AdvisorCard {...advisor} isButtonHover={true} />
+            </div>
+          ) : null}
         </motion.div>
       </div>
       {/* Count Bar */}
