@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { getPublicAdvisors } from "@/lib/advisors";
 import HowItWorks from "@/app/components/home/HowItWorks";
 import FindAdvisors from "@/app/components/home/FindAdvisors";
 import Testimonials from "@/app/components/home/Testimonials";
@@ -8,13 +10,23 @@ import Hero from "./components/Hero";
 import Pricing from "./components/Pricing";
 import Getstarted from "./components/Getstarted";
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+
+  let advisors = [];
+
+  try {
+    advisors = await getPublicAdvisors();
+  } catch (error) {
+    console.error("Failed to load homepage advisors", error);
+  }
+
   return (
     <>
     <Navbar/>
-    <Hero/>
+    <Hero advisor={advisors[0] ?? null} />
     <HowItWorks/>
-    <FindAdvisors/>
+    <FindAdvisors advisors={advisors} />
     <Testimonials/>
     <Pricing/>
     <Getstarted/>
