@@ -1012,7 +1012,11 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                 ref={(element) => {
                                   phoneOtpRefs.current[idx] = element;
                                 }}
-                                type="text"
+                                 type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          autoComplete="one-time-code"
+                          maxLength={1}
                                 className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#fcfbf9] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                                 value={digit}
                                 onChange={(e) =>
