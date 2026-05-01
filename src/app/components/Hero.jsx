@@ -3,7 +3,6 @@ import { animate, useMotionValue, motion } from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { advisors } from "./home/FindAdvisors";
 import { FaArrowRight } from "react-icons/fa";
 import { AdvisorCard } from "./home-features/advisor-card";
 import RegistrationModal from "../auth/RegistrationModal";
@@ -11,7 +10,7 @@ import LoginModal from "../auth/LoginModal";
 //  import { motion, animate, useMotionValue } from "framer-motion";
 // import { useEffect, useState } from "react";
 
-const Hero = () => {
+const Hero = ({ advisor }) => {
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const formatWithPlus = (num) => {
@@ -167,11 +166,7 @@ const Hero = () => {
   viewport={{ once: true, margin: "-100px" }}
 >
   <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
-    <AdvisorCard
-      {...advisors[0]}
-      isButtonHover={true}
-      ButtonText={true}
-    />
+<AdvisorCard {...advisor} isButtonHover={true} />
   </div>
 </motion.div>
       </div>
