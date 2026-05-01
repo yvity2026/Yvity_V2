@@ -111,10 +111,13 @@ export default function HowItWorks() {
           <p className="text-[#F59E0B] text-sm font-poppins font-semibold tracking-[0.1em] uppercase mb-3">
             How it works
           </p>
-          <h2 className="text-[28px] sm:text-[36px] md:text-[42px] lg:text-[48px] text-[#162725] mb-1 font-bold font-cormorant">
-            Built on Identity, Visibility & Trust
+          <h2 className="text-[28px] flex flex-col gap-0 leading-8 md:flex-row sm:text-[36px] md:text-[42px] lg:text-[48px] text-[#162725] mb-3 font-bold font-cormorant">
+            Built on Identity, {""} 
+            <p className="">
+            Visibility & Trust
+            </p>
           </h2>
-          <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
+          <p className="text-[#374151] text-[12px] leading-5 sm:text-[13px] md:text-[14px] lg:text-[16px] font-poppins">
             YVITY helps advisors build professional credibility and helps
             customers find trusted advisors with complete confidence.
           </p>

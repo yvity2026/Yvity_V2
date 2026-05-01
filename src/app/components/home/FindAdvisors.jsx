@@ -124,17 +124,17 @@ export default function FindAdvisors() {
           <p className="text-[#F59E0B] text-sm font-semibold tracking-[0.15em] uppercase mb-4 font-poppins">
             FIND ADVISORS
           </p>
-          <h2 className="text-4xl md:text-5xl font-bold font-cormorant text-[#111827] mb-4 leading-[1.1]">
+          <h2 className="text-[28px] leading-6 md:text-5xl font-bold font-cormorant text-[#111827] mb-4 leading-[1.1]">
             Discover Verified Advisors
             <br className="hidden lg:block" /> Near You
           </h2>
-          <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
+          <p className="text-[#374151] text-[12px] leading-6 sm:text-[13px] md:text-[14px] lg:text-[16px] font-poppins">
             Search from 500+ YVITY verified insurance advisors across India.
           </p>
         </motion.div>
 
-        <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center divide-x font-poppins">
-          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151]  lg:ml-8 border-r-gray-600">
+        <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x font-poppins">
+          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151]  lg:ml-8 md:border-r-gray-600">
             {" "}
             <img
               src="/svgs/home/advisor_card/boxicons_location.svg"
@@ -304,7 +304,7 @@ export default function FindAdvisors() {
         </div>
 
         <div className="flex justify-center mt-6">
-          <button className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] flex w-[80%] sm:w-[300px] md:w-[350px] lg:w-[409px] h-[52px] px-[22px] py-[14px] justify-center items-center gap-[10px]">
+          <button className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] text-[12px] py-3 px-6 font-bold flex w-[80%]  md:w-[350px] lg:w-[409px]  md:px-[22px] md:py-[14px] justify-center items-center gap-[10px]">
             View All Advisors
             <svg
               className="w-4 h-4"

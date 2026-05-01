@@ -104,9 +104,9 @@ const Hero = () => {
   return (
     <section
       id="home"
-      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full pt-1  xl:pt-8 md:pt-45.5 lg:pt-25.5"
+      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full"
     >
-      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-20 md:mt-26 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
         {/* Left side Panel */}
         <motion.div
           className="flex flex-col h-full gap-6 items-start lg:items-center  justify-between lg:items-start lg:col-span-7"
@@ -121,23 +121,24 @@ const Hero = () => {
               animate={{ scale: [0.5, 1, 0.5] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <p className="font-poppins text-[13px] break-words whitespace-normal text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
+            <p className="font-poppins text-[9px]  md:text-[13px] break-words whitespace-normal text-left md:text-sm text-[var(--primary-900,#0A4A4A)] font-semibold">
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
-          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-5xl  md:text-[64px] font-cormorant font-bold leading-10 md:leading-16 lg:leading-16">
-            <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-5xl text-left md:text-left md:text-6xl xl:text-7xl font-cormorant font-bold md:leading-16">
+          {/* text main */}
+          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-[35px]  md:text-[64px] font-cormorant font-bold leading-9  lg:leading-16">
+            <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-left md:text-left  font-cormorant font-bold">
               Build a Credible Profile.
             </p>
-            <p>That Speaks</p>
-            <p>Before You Do.</p>
+            <p className="">That Speaks</p>
+            <p className="">Before You Do.</p>
           </span>
-          <p className="w-full xl:max-w-xl leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-left lg:text-left text-[15px] px-1 md:px-1 md:text-lg">
+          <p className="w-full leading-5 md:leading-9 font-poppins text-(--Body-content,#374151) text-left lg:text-left text-[12px] leading-4 md:text-[15px] px-1 md:px-1 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
           </p>
-          <button className="w-62 md:w-74.75 h-13 md:h-13 font-poppins py-3.5 px-3 md:px-5 flex items-center gap- bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300">
+          <button className="font-poppins text-[12px] py-3 px-6 md:py-[14px] md:px-[22px]  flex items-center gap-[10px] bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-[16px] hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300">
             <p className="mx-auto font-semibold">Create Your Free Profile</p>
             <span>
               <FaArrowRight />
@@ -158,7 +159,7 @@ const Hero = () => {
           transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
           viewport={{ once: true, margin: "-100px" }}
         >
-          <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
+          <div className="md:w-[450px] lg:w-[400px] sm:p-4  xl:w-auto mx-auto">
             <AdvisorCard
               {...advisors[0]}
               isButtonHover={true}
@@ -168,7 +169,7 @@ const Hero = () => {
         </motion.div>
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-4 md:mt-20 md:mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}
@@ -176,7 +177,7 @@ const Hero = () => {
           >
             <RollingNumber value={item.count} />
 
-            <p className="text-[7px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
+            <p className="text-[10px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
               {item.title}
             </p>
             {index !== CountData.length - 1 && (
