@@ -1655,7 +1655,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                     >
-                      <div className="bg-[#fcfdfd] mb-4 text-center h-[20px]">
+                      <div className="bg-[#fcfdfd] mb-8 text-center h-[20px]">
                         {multipleFacesDetected ? (
                           <p className="text-sm text-red-600 font-semibold animate-pulse">
                             ⚠️ Multiple faces detected — only one person allowed

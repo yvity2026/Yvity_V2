@@ -168,7 +168,7 @@ const Pricing = () => {
                       key={idx}
                       className="lg:text-base md:text-sm text-md xl:font-normal md:leading-[26px] text-slate-700 font-nunito flex items-center gap-4"
                     >
-                      <FaCheck className="text-green-400" />
+                      <FaCheck className="text-[#065F46]" />
                       {feature}
                     </li>
                   ))}

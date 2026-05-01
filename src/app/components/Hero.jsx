@@ -109,10 +109,10 @@ const Hero = ({ advisor }) => {
       id="home"
       className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full  md:pt-24 lg:pt-25.5 xl:pt-8 "
     >
-      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch ">
         {/* Left side Panel */}
         <motion.div
-          className="flex flex-col h-full gap-6 items-start lg:items-center  justify-between lg:items-start lg:col-span-7"
+          className="flex flex-col h-full gap-6 items-start  justify-between lg:items-start lg:col-span-7  mr-20"
           initial={{ x: -100, opacity: 0 }}
           whileInView={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
@@ -158,18 +158,17 @@ const Hero = ({ advisor }) => {
         {/* </div> */}
         {/* Right side pannel */}
         <motion.div
-          className="xl:pr-25 md:mx-auto h-full lg:col-span-5"
-          initial={{ x: 100, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          {advisor ? (
-            <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
-              <AdvisorCard {...advisor} isButtonHover={true} />
-            </div>
-          ) : null}
-        </motion.div>
+  // Added justify-center and items-center here
+  className="xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
+  initial={{ x: 100, opacity: 0 }}
+  whileInView={{ x: 0, opacity: 1 }}
+  transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+  viewport={{ once: true, margin: "-100px" }}
+>
+  <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
+<AdvisorCard {...advisor} isButtonHover={true} />
+  </div>
+</motion.div>
       </div>
       {/* Count Bar */}
       <div className="grid  w-full grid-cols-3 items-center mt-20 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
