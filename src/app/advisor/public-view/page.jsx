@@ -222,11 +222,13 @@ const buildJourneySections = (entries = []) => {
     };
   });
 };
-const page = () => {
+const PublicViewPage = () => {
   const qrRef = React.useRef(null);
   const { user, advisor, loading: authLoading } = useAuth();
   const [activeModal, setActiveModal] = useState(null);
-  const [appOrigin, setAppOrigin] = useState("");
+  const [appOrigin] = useState(() =>
+    typeof window !== "undefined" ? window.location.origin : "",
+  );
   const [serverBaseUrl, setServerBaseUrl] = useState("");
   const [advisorScore, setAdvisorScore] = useState({
     total: 0,
@@ -257,9 +259,9 @@ const page = () => {
   );
   const advisorProfileId = advisor?.advisor_id || user?.id || "";
   const publicProfilePath = advisorProfileSlug
-    ? `/dashboard/${advisorProfileSlug}`
+    ? `/${advisorProfileSlug}`
     : advisorProfileId
-      ? `/dashboard/${advisorProfileId}`
+      ? `/${advisorProfileId}`
       : "";
   const publicBaseUrl = serverBaseUrl || appOrigin;
   const normalizedBaseUrl = publicBaseUrl
@@ -290,12 +292,6 @@ const page = () => {
     };
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setAppOrigin(window.location.origin);
-    }
   }, []);
 
   useEffect(() => {
@@ -1693,7 +1689,7 @@ const page = () => {
                 {/* WhatsApp */}
                 <button
                   onClick={handleShareOnWhatsApp}
-                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                  className="cursor-pointer w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
                 >
                   <div className="bg-black text-white p-2 rounded-full">
                     <FaWhatsapp size={18} />
@@ -1707,7 +1703,7 @@ const page = () => {
                 {/* Email */}
                 <button
                   onClick={handleShareByEmail}
-                  className="w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
+                  className="cursor-pointer w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
                 >
                   <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-700">
                     <MdOutlineMail size={18} />
@@ -1721,7 +1717,7 @@ const page = () => {
                 {/* SMS */}
                 <button
                   onClick={handleShareBySms}
-                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                  className="cursor-pointer w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
                 >
                   <div className="bg-black text-white p-2 rounded-full">
                     <MdSms size={18} />
@@ -1735,7 +1731,7 @@ const page = () => {
                 {/* Facebook */}
                 <button
                   onClick={handleShareOnFacebook}
-                  className="w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
+                  className="cursor-pointer w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
                 >
                   <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-700">
                     <FaFacebookF size={16} />
@@ -1749,7 +1745,7 @@ const page = () => {
                 {/* Copy Link */}
                 <button
                   onClick={handleCopyProfileLink}
-                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                  className="cursor-pointer w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
                 >
                   <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-400 rotate-45">
                     <FaLink size={16} />
@@ -1836,5 +1832,5 @@ const page = () => {
   );
 };
 
-export default page;
+export default PublicViewPage;
 

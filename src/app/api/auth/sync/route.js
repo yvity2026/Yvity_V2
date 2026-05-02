@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateToken } from "@/lib/auth/jwt/GenerateToken";
 import { NextResponse } from "next/server";
+import { AUTH_DASHBOARD_PATH } from "@/lib/auth/redirects";
 
 export async function POST(req) {
   try {
@@ -51,7 +52,7 @@ export async function POST(req) {
         userId: data.id,
         deviceTokens: data.device_tokens,
       },
-      redirectUrl: "/dashboard",
+      redirectUrl: AUTH_DASHBOARD_PATH,
       error: null,
     });
 

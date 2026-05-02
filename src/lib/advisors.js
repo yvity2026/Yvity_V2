@@ -9,7 +9,7 @@ const DEFAULT_CARD_METRICS = {
   clients: "0",
 };
 
-const DASHBOARD_PATH_PREFIX = "/dashboard/";
+const PUBLIC_PROFILE_PATH_PREFIX = "/";
 const SEARCHABLE_SERVICE_TAGS = ["Life Insurance", "Health Insurance"];
 
 function normalizeValue(value) {
@@ -25,35 +25,12 @@ function normalizeValue(value) {
 //   return segments[segments.length - 1]?.trim() ?? "";
 // }
 
-function getDashboardBaseUrl() {
-  const envUrl =
-    process.env.NODE_ENV === "production"
-      ? process.env.DASHBOARD_PRODUCTION_URL
-      : process.env.DASHBOARD_LOCAL_URL;
-  const normalizedUrl = envUrl?.trim();
-
-  if (!normalizedUrl) {
-    return "";
-  }
-
-  if (/^https?:\/\//i.test(normalizedUrl)) {
-    return normalizedUrl.replace(/\/+$/, "");
-  }
-
-  const protocol =
-    process.env.NODE_ENV === "production" ? "https://" : "http://";
-
-  return `${protocol}${normalizedUrl}`.replace(/\/+$/, "");
-}
-
 function buildProfileUrl(profileSlug) {
-  const baseUrl = getDashboardBaseUrl();
-
-  if (!baseUrl || !profileSlug) {
+  if (!profileSlug) {
     return null;
   }
 
-  return `${baseUrl}${DASHBOARD_PATH_PREFIX}${profileSlug}`;
+  return `${PUBLIC_PROFILE_PATH_PREFIX}${profileSlug}`;
 }
 
 function deriveTags(services = [], achievements = []) {
