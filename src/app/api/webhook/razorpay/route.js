@@ -1,13 +1,8 @@
-import path from "path";
-import { createRequire } from "module";
+import { NextResponse } from "next/server";
 
-const require = createRequire(import.meta.url);
-const userland = require(path.join(process.cwd(), ".next/server/app/advisor/api/webhook/razorpay/route.js")).routeModule.userland;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export const GET = userland.GET;
-export const POST = userland.POST;
-export const PUT = userland.PUT;
-export const PATCH = userland.PATCH;
-export const DELETE = userland.DELETE;
-export const HEAD = userland.HEAD;
-export const OPTIONS = userland.OPTIONS;
+export async function POST() {
+  return NextResponse.json({ success: true });
+}
