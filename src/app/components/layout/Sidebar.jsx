@@ -316,7 +316,7 @@ export default function AppShell({ children }) {
             className={`
     mb-2 pt-4
     flex flex-col items-center
-    ${collapsed ? "gap-2" : "gap-3 pl-10 items-start"}
+    ${collapsed ? "gap-2" : "gap-3 pl-6 items-start"}
   `}
           >
             {/* Avatar */}
@@ -403,9 +403,9 @@ export default function AppShell({ children }) {
           {/* sidebar content */}
           <div className="flex-1 overflow-y-auto no-scrollbar scroll-smooth overflow-x-visible">
             {menuItems.map((section, i) => (
-              <div key={i} className="mb-4">
+              <div key={i} className="mb-5">
                 {!collapsed && (
-                  <h3 className="text-sm font-bold leading-2 tracking-[1.4px] px-[40px] text-left my-4 text-[#53807E] uppercase ">
+                  <h3 className=" text-sm font-bold leading-2 tracking-[1.4px] px-6 text-left my-4 text-[#53807E] uppercase ">
                     {section.title}
                   </h3>
                 )}
@@ -435,8 +435,8 @@ export default function AppShell({ children }) {
                       }
                       whileHover={{ scale: 1.01 }}
                       transition={{ duration: 0.2, ease: "easeOut" }}
-                      className={` relative group flex w-full items-center cursor-pointer rounded-lg
-    ${collapsed ? "justify-center py-3" : "gap-4 px-10 py-2"}
+                      className={`text-base relative group flex w-full items-center cursor-pointer rounded-lg
+    ${collapsed ? "justify-center py-3" : "gap-4 pl-6 pr-4 py-2"}
     font-semibold
     transition-colors duration-300
     ${isActive ? "bg-[#107171]" : "hover:bg-[#0f6f6f]"}
@@ -481,13 +481,13 @@ export default function AppShell({ children }) {
             <motion.div
               whileHover={{ scale: 1.05, x: 5, color: "#ff4d4f" }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-4 font-semibold px-10 py-3 text-[#8BBEBE] cursor-pointer border-t border-[#107171]"
+              className="flex items-center gap-4 font-semibold pl-6 pr-4 py-3 text-[#8BBEBE] cursor-pointer border-t border-[#107171]"
             >
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={logoutLoading}
-                className="flex items-center justify-center space-x-1 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                className="flex items-center justify-center space-x-1 cursor-pointer disabled:opacity-60 disabled:cursor-wait pb-8"
               >
                 <span className="">
                   <MdOutlineLogout />
@@ -548,28 +548,28 @@ export default function AppShell({ children }) {
                 currentHeader.actions.includes("notifications") ||
                 currentHeader.actions.includes("profile")
               ) && (
-                <motion.button
-                  onClick={() => {
-                    if (pathname === "/advisor/services")
-                      openModal("ADD_SERVICE");
-                    if (pathname === "/advisor/professional-journey")
-                      openModal("ADD_ENTRY");
-                    if (pathname === "/advisor/achievements")
-                      openModal("ADD_ACHIEVEMENT");
-                    if (pathname === "/advisor/testimonials")
-                      openModal("REQUEST_TESTIMONIAL");
-                    if (pathname === "/advisor/gallery") openModal("ADD_PHOTO");
-                    if (pathname === "/advisor/professional-journey")
-                      openModal("ADD_PROFESSIONAL_JOURNEY");
-                    if (pathname === "/advisor/recommendations")
-                      openModal("ADD_RECOMMENDATION");
-                  }}
-                  className="px-4 py-[10px] bg-[#0A4A4A] text-white font-poppins text-[clamp(10px,1vw,14px)] rounded-md flex gap-2 items-center cursor-pointer"
-                >
-                  <FaPlus />
-                  {currentHeader.actions[0]}
-                </motion.button>
-              )}
+                  <motion.button
+                    onClick={() => {
+                      if (pathname === "/advisor/services")
+                        openModal("ADD_SERVICE");
+                      if (pathname === "/advisor/professional-journey")
+                        openModal("ADD_ENTRY");
+                      if (pathname === "/advisor/achievements")
+                        openModal("ADD_ACHIEVEMENT");
+                      if (pathname === "/advisor/testimonials")
+                        openModal("REQUEST_TESTIMONIAL");
+                      if (pathname === "/advisor/gallery") openModal("ADD_PHOTO");
+                      if (pathname === "/advisor/professional-journey")
+                        openModal("ADD_PROFESSIONAL_JOURNEY");
+                      if (pathname === "/advisor/recommendations")
+                        openModal("ADD_RECOMMENDATION");
+                    }}
+                    className="px-4 py-[10px] bg-[#0A4A4A] text-white font-poppins text-[clamp(10px,1vw,14px)] rounded-md flex gap-2 items-center cursor-pointer"
+                  >
+                    <FaPlus />
+                    {currentHeader.actions[0]}
+                  </motion.button>
+                )}
             </div>
           )}
           <button
@@ -604,7 +604,7 @@ export default function AppShell({ children }) {
 
               {/* PROFILE */}
               <div className="px-6 py-4">
-                <div className=" relative w-[50px] h-[50px] rounded-full bg-white mb-2 overflow-hidden">
+                <div className=" relative  rounded-full bg-white mb-2 overflow-hidden">
                   {user?.selfie_url ? (
                     <Image
                       src={user.selfie_url}
@@ -643,7 +643,7 @@ export default function AppShell({ children }) {
               <div className="flex-1 h-screen overflow-y-auto">
                 {menuItems.map((section, i) => (
                   <div key={i} className="mb-4">
-                    <h3 className="text-xs tracking-widest px-6 mt-4 mb-2 text-[#53807E] uppercase">
+                    <h3 className=" text-xs tracking-widest px-6 mt-4 mb-2 text-[#53807E] uppercase">
                       {section.title}
                     </h3>
 
@@ -657,7 +657,7 @@ export default function AppShell({ children }) {
                           key={j}
                           href={item.link || "#"}
                           onClick={() => setMobileOpen(false)}
-                          className={`flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors duration-200
+                          className={` flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors duration-200
                   ${isActive ? "bg-[#107171] text-white" : "text-[#8BBEBE]"}`}
                         >
                           <span className="text-lg">{item.icon}</span>

@@ -143,8 +143,8 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
   return (
     <div className="w-full mx-auto bg-[#0D4D4D] text-white pt-[66px] overflow-hidden font-poppins">
       <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 pb-[39px]">
-        <div className="mb-6 flex flex-col gap-3">
-          <p className="flex items-center gap-2 text-[clamp(12px,1.5vw,16px)] font-normal text-[#B4B1AA]">
+        <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700 flex flex-col gap-3">
+          <p className="flex items-center gap-2 text-base font-normal text-[#B4B1AA]">
             {wave[0]}, {user?.name}{" "}
             <span role="img" aria-label="wave">
               {wave[1]}

@@ -18,13 +18,43 @@ import PaymentProcessingModal from "./modals/PaymentProcessingModal";
 
 const Header = () => {
   const router = useRouter();
-  const { user, advisor, loading, setLoading } = useAuth();
+  const { user, advisor, loading, setLoading, setUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const profileSubmitInFlightRef = useRef(false);
+
+  const clearBrowserCookies = () => {
+    document.cookie.split(";").forEach((cookie) => {
+      const name = cookie.split("=")[0]?.trim();
+      if (!name) return;
+
+      document.cookie = `${name}=; Max-Age=0; path=/`;
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    });
+  };
+
+  const handleLogout = async () => {
+    if (logoutLoading) return;
+
+    try {
+      setLogoutLoading(true);
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+
+      clearBrowserCookies();
+      if (setUser) setUser(null);
+      window.location.href = data.redirect_url || "/";
+    } catch (error) {
+      console.error("Logout failed:", error);
+      clearBrowserCookies();
+      if (setUser) setUser(null);
+      window.location.href = "/";
+    }
+  };
 
   const MODALS = {
     PROFILE: "profile",
@@ -319,9 +349,13 @@ const Header = () => {
                   </div>
                 </div>
 
-                <button className="flex items-center gap-2 text-[clamp(10px,1vw,14px)] leading-[16px] font-medium text-[#EF5555] font-poppins cursor-pointer px-2 py-1">
+                <button 
+                  onClick={handleLogout}
+                  disabled={logoutLoading}
+                  className="flex items-center gap-2 text-[clamp(10px,1vw,14px)] leading-[16px] font-medium text-[#EF5555] font-poppins cursor-pointer px-2 py-1 disabled:opacity-60 disabled:cursor-wait"
+                >
                   <FiLogOut size={20} />
-                  Logout
+                  {logoutLoading ? "Logging out..." : "Logout"}
                 </button>
               </div>
             </div>
@@ -366,8 +400,12 @@ const Header = () => {
                       <span className="font-medium">Account</span>
                     </div>
 
-                    <button className="text-red-500 flex items-center gap-1">
-                      <FiLogOut /> Logout
+                    <button 
+                      onClick={handleLogout}
+                      disabled={logoutLoading}
+                      className="text-red-500 flex items-center gap-1 disabled:opacity-60 disabled:cursor-wait"
+                    >
+                      <FiLogOut /> {logoutLoading ? "Logging out..." : "Logout"}
                     </button>
                   </div>
                 </div>
