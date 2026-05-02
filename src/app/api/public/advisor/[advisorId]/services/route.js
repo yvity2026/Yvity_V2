@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(_request, { params }) {
+  const { advisorId } = await params;
+
+  if (!advisorId) {
+    return NextResponse.json(
+      { success: false, error: "Advisor ID is required" },
+      { status: 400 },
+    );
+  }
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("advisor_services")
+    .select("*")
+    .eq("advisor_id", advisorId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({ success: true, data: data ?? [] });
+}

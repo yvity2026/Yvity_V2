@@ -1,0 +1,51 @@
+export const achievementsData = [
+  {
+    id: "ach-1",
+    icon: "🏆",
+    iconBg: "bg-[#FEF3C7]",
+    title: "MDRT Qualifier",
+    description:
+      "Million Dollar Round Table - Global recognition for top advisors",
+    highlightText: "2022, 2023, 2024",
+  },
+  {
+    id: "ach-2",
+    icon: "🏵️",
+    iconBg: "bg-[#F3F4F6]",
+    title: "Branch Champion",
+    description: "Highest premium collection in Nellore LIC branch",
+    highlightText: "2023",
+  },
+  {
+    id: "ach-3",
+    icon: "🌟",
+    iconBg: "bg-[#FEF3C7]",
+    title: "500+ Clients Served",
+    description: "Successfully secured coverage for 500+ families",
+    highlightText: "2024 milestone",
+  },
+  {
+    id: "ach-4",
+    icon: "📜",
+    iconBg: "bg-[#F3F4F6]",
+    title: "IRDAI Certified",
+    description: "Valid IRDAI license verified by YVITY platform",
+    highlightText: "Active",
+  },
+  {
+    id: "ach-5",
+    icon: "💎",
+    iconBg: "bg-[#EFF6FF]",
+    title: "YVITY Founding Advisor",
+    description: "Among first 500 verified advisors on YVITY",
+    highlightText: "2024",
+  },
+  {
+    id: "ach-6",
+    icon: "🎓",
+    iconBg: "bg-[#F4ECE1]",
+    title: "Licentiate Cleared",
+    description: "Insurance Institute of India - Professional certification",
+    highlightText: "2015",
+  },
+];

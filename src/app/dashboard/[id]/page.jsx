@@ -1,0 +1,2009 @@
+"use client";
+import ProgressBar from "@/app/components/ui/Progressionbar";
+import React, { useEffect, useState } from "react";
+import {
+  BsArrowRepeat,
+  BsCalendarCheck,
+  BsChatDots,
+  BsChatSquare,
+  BsFillInfoSquareFill,
+  BsShare,
+} from "react-icons/bs";
+import { CiBank, CiCalendar } from "react-icons/ci";
+import {
+  FaBuilding,
+  FaFacebookF,
+  FaLink,
+  FaPlay,
+  FaPlayCircle,
+  FaWhatsapp,
+} from "react-icons/fa";
+import { IoIosCall, IoIosPlay, IoMdCheckmarkCircle } from "react-icons/io";
+import {
+  MdAccessTime,
+  MdBarChart,
+  MdCall,
+  MdLocationPin,
+  MdOutlineChevronLeft,
+  MdOutlineMail,
+  MdSms,
+  MdVerified,
+} from "react-icons/md";
+import { TbAlertSquareFilled, TbDownload, TbMail } from "react-icons/tb";
+import { useRouter } from "next/navigation";
+import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
+import { IoClose, IoQrCode } from "react-icons/io5";
+import {
+  FiArrowRight,
+  FiCheckCircle,
+  FiShield,
+  FiUpload,
+} from "react-icons/fi";
+import { QRCodeCanvas } from "qrcode.react";
+import { AiOutlineLike } from "react-icons/ai";
+import { FaRegCirclePlay } from "react-icons/fa6";
+import { BiSolidCapsule } from "react-icons/bi";
+import { PiHospitalBold } from "react-icons/pi";
+import toast from "react-hot-toast";
+import { ChevronDown, ShieldCheck } from "lucide-react";
+import JourneySection from "@/components/features/advisor/professional-journey/journey-section";
+// import { journeyData } from "@/app/advisor/professional-journey/page";
+import AchievementCard from "@/components/features/advisor/achievements/achievement-card";
+import Testimonials_filters from "@/components/features/advisor/Testimonials/Testimonials_filters";
+import GalleryItem from "@/components/features/advisor/gallery/gallery-item";
+import ServiceSection from "@/components/features/advisor/services/ServiceSection";
+import { motion, AnimatePresence } from "framer-motion";
+import Skeleton from "@/app/components/skeleton/Skeleton";
+import Image from "next/image";
+import { useParams } from "next/navigation";
+import GiveTestimonialModal from "@/components/features/user/landing/modals/public-profile/GiveTestimonialModal";
+import {
+  advisorQrCodeImageSettings,
+  advisorQrCodeLevel,
+} from "@/lib/advisor/qrBranding";
+import { useAdvisorAuth } from "@/context/AuthAdvisorContext";
+import FloatingSaveButton from "@/components/ui/FloatingSaveButton";
+
+const getServiceLabels = (services = []) => {
+  return [
+    ...new Set(
+      services
+        .flatMap((service) => {
+          const value =
+            service?.service ||
+            service?.service_type ||
+            service?.name ||
+            service?.category;
+
+          return Array.isArray(value) ? value : [value];
+        })
+        .filter(Boolean),
+    ),
+  ];
+};
+
+const getNumberValue = (value) => {
+  const match = String(value ?? "").match(/\d+/);
+  return match ? Number(match[0]) : 0;
+};
+
+const getServiceExperienceYears = (services = [], advisorServices = []) => {
+  const serviceYears = services
+    .map((service) => getNumberValue(service?.experience_years))
+    .filter((value) => Number.isFinite(value));
+  const profileYears = advisorServices
+    .map((service) => getNumberValue(service?.experience))
+    .filter((value) => Number.isFinite(value));
+
+  return Math.max(0, ...serviceYears, ...profileYears);
+};
+
+const isMeaningfulProfileText = (value) => {
+  const text = String(value || "").trim();
+  const normalized = text.toLowerCase();
+
+  if (!text) return false;
+  if (
+    ["test", "testing", "testingg", "demo", "sample", "na", "n/a"].includes(
+      normalized,
+    )
+  ) {
+    return false;
+  }
+
+  return text.length >= 20 || text.split(/\s+/).length >= 4;
+};
+
+const formatDate = (date) => {
+  if (!date) return "-";
+  return new Date(date).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const getDaysAgo = (date) => {
+  if (!date) return "-";
+  const diff = Math.floor(
+    (Date.now() - new Date(date)) / (1000 * 60 * 60 * 24),
+  );
+
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return `${diff} days ago`;
+};
+
+const buildJourneySections = (entries = []) => {
+  const sectionMeta = {
+    Education: {
+      icon: BsFillInfoSquareFill,
+      themeColor: "bg-[#0A4A4A]",
+      textColor: "text-[#0A4A4A]",
+    },
+    Profession: {
+      icon: FaBuilding,
+      themeColor: "bg-[#0A4A4A]",
+      textColor: "text-[#0A4A4A]",
+    },
+    Certificate: {
+      icon: IoMdCheckmarkCircle,
+      themeColor: "bg-[#0A4A4A]",
+      textColor: "text-[#0A4A4A]",
+    },
+  };
+
+  return Object.entries(
+    entries.reduce((acc, entry) => {
+      const key = entry?.entry_type || "Profession";
+      if (!acc[key]) {
+        acc[key] = [];
+      }
+      acc[key].push(entry);
+      return acc;
+    }, {}),
+  ).map(([category, groupedEntries]) => {
+    const meta = sectionMeta[category] || sectionMeta.Profession;
+
+    return {
+      id: category,
+      category,
+      icon: meta.icon,
+      themeColor: meta.themeColor,
+      textColor: meta.textColor,
+      count: `${groupedEntries.length} entr${
+        groupedEntries.length === 1 ? "y" : "ies"
+      }`,
+      entries: groupedEntries.map((entry) => {
+        const startYear = entry?.from_year;
+        const endYear = entry?.is_ongoing
+          ? "Present"
+          : entry?.to_year || entry?.date || "";
+        const period =
+          category === "Certificate"
+            ? String(entry?.date || "")
+            : startYear && endYear
+              ? `${startYear} - ${endYear}`
+              : startYear
+                ? `${startYear}`
+                : endYear
+                  ? `${endYear}`
+                  : "Details";
+
+        return {
+          id: entry?.id,
+          period,
+          title:
+            entry?.title ||
+            entry?.certificate_name ||
+            entry?.degree_or_certificate ||
+            "Journey Entry",
+          subtitle:
+            entry?.organisation ||
+            entry?.institution ||
+            entry?.service_category ||
+            entry?.custom_service_category ||
+            "",
+          description: entry?.description || "",
+        };
+      }),
+    };
+  });
+};
+
+const page = () => {
+  const qrRef = React.useRef(null);
+  const params = useParams();
+  const advisorId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeModal, setActiveModal] = useState(null);
+
+  // Get context functions for fetching public advisor data
+  const {
+    fetchPublicAdvisorServices,
+    fetchPublicAdvisorTestimonials,
+    fetchPublicAdvisorAchievements,
+    fetchPublicAdvisorGallery,
+    fetchPublicAdvisorJourney,
+  } = useAdvisorAuth();
+
+  // Public advisor data states
+  const [publicServices, setPublicServices] = useState([]);
+  const [publicTestimonials, setPublicTestimonials] = useState([]);
+  const [publicAchievements, setPublicAchievements] = useState([]);
+  const [publicGallery, setPublicGallery] = useState([]);
+  const [publicJourney, setPublicJourney] = useState([]);
+
+  // Loading state for public data
+  const [publicDataLoading, setPublicDataLoading] = useState({
+    services: false,
+    testimonials: false,
+    achievements: false,
+    gallery: false,
+    journey: false,
+  });
+
+  const MODALS = {
+    TESTIMONIAL: "testimonial",
+    RECOMMEND: "recommend",
+    SHARE: "share",
+    VIDEO: "video",
+    QR: "qr",
+  };
+  const user = profile?.user || profile;
+  const advisor = profile?.advisor_profiles;
+  const advisorScore = profile?.advisor_score || { total: 0, max: 100 };
+  const profileSummary = profile?.profile_summary || {
+    testimonials: 0,
+    recommendations: 0,
+    profile_views: 0,
+    clients: 0,
+    member_since_year: "",
+  };
+  const advisorPhone = String(
+    user?.mobile || user?.mobile_number || "",
+  ).replace(/\D/g, "");
+  const advisorWhatsappPhone =
+    advisorPhone.length === 10 ? `91${advisorPhone}` : advisorPhone;
+  const advisorEmail = String(user?.email || "").trim();
+  const introVideoUrl = advisor?.intro_url?.trim() || "";
+  const introVideoTitle = user?.name
+    ? `${user.name} Introduction`
+    : "Advisor Introduction";
+  const introVideoSubtitle = [user?.profession, user?.city]
+    .filter(Boolean)
+    .join(" - ");
+
+  /**
+   * Fetch all public advisor data when advisorId changes
+   */
+  useEffect(() => {
+    if (!advisorId) return;
+
+    const fetchAllPublicData = async () => {
+      try {
+        // Fetch all data in parallel
+        setPublicDataLoading({
+          services: true,
+          testimonials: true,
+          achievements: true,
+          gallery: true,
+          journey: true,
+        });
+
+        const [srvcs, tests, achvmts, gllry, jrny] = await Promise.all([
+          fetchPublicAdvisorServices(advisorId),
+          fetchPublicAdvisorTestimonials(advisorId),
+          fetchPublicAdvisorAchievements(advisorId),
+          fetchPublicAdvisorGallery(advisorId),
+          fetchPublicAdvisorJourney(advisorId),
+        ]);
+
+        setPublicServices(srvcs);
+        setPublicTestimonials(tests);
+        setPublicAchievements(achvmts);
+        setPublicGallery(gllry);
+        setPublicJourney(jrny);
+      } catch (error) {
+        console.error("Failed to fetch public advisor data:", error);
+      } finally {
+        setPublicDataLoading({
+          services: false,
+          testimonials: false,
+          achievements: false,
+          gallery: false,
+          journey: false,
+        });
+      }
+    };
+
+    fetchAllPublicData();
+  }, [
+    advisorId,
+    fetchPublicAdvisorServices,
+    fetchPublicAdvisorTestimonials,
+    fetchPublicAdvisorAchievements,
+    fetchPublicAdvisorGallery,
+    fetchPublicAdvisorJourney,
+  ]);
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setActiveModal(null);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, []);
+
+  const handleEditClick = (entry) => {
+    setEditingEntry(entry);
+    setIsEntryModalOpen(true);
+  };
+
+  const handleDeleteClick = (entry) => {
+    setDeletingEntry(entry);
+    setIsDeleteModalOpen(true);
+  };
+
+  const downloadQR = () => {
+    const canvas = qrRef.current?.querySelector("canvas");
+    if (!canvas) return;
+
+    const pngUrl = canvas.toDataURL("image/png");
+
+    const link = document.createElement("a");
+    link.href = pngUrl;
+    link.download = `${user?.name || "advisor"}-qr.png`;
+    link.click();
+  };
+
+  const handleCallAdvisor = () => {
+    if (!advisorPhone) {
+      toast.error("Advisor mobile number is not available");
+      return;
+    }
+
+    window.location.href = `tel:${advisorPhone}`;
+  };
+
+  const handleWhatsappAdvisor = () => {
+    if (!advisorWhatsappPhone) {
+      toast.error("Advisor WhatsApp number is not available");
+      return;
+    }
+
+    const message = encodeURIComponent("Hi, I want to connect with you.");
+    window.open(
+      `https://wa.me/${advisorWhatsappPhone}?text=${message}`,
+      "_blank",
+    );
+  };
+
+  const handleEmailAdvisor = () => {
+    if (!advisorEmail) {
+      toast.error("Advisor email is not available");
+      return;
+    }
+
+    const subject = encodeURIComponent("Inquiry");
+    const body = encodeURIComponent("Hello, I would like to connect.");
+    window.location.href = `mailto:${advisorEmail}?subject=${subject}&body=${body}`;
+  };
+
+  const handleOpenIntroVideo = () => {
+    if (!introVideoUrl) {
+      toast.error("Intro video is not available");
+      return;
+    }
+
+    setActiveModal(MODALS.VIDEO);
+  };
+
+  // const actions = [
+  //   { label: "Recommendations" },
+  //   { label: "Testimonials" },
+  //   { label: "Share" },
+  //   { label: "QR Code" },
+  // ];
+
+  const statsData = [
+    { label: "Testimonials", value: profileSummary.testimonials || 0 },
+    { label: "Recommendations", value: profileSummary.recommendations || 0 },
+    { label: "Profile Views", value: profileSummary.profile_views || 0 },
+    {
+      label: "Member Since",
+      value:
+        profileSummary.member_since_year ||
+        user?.created_at?.slice(0, 4) ||
+        "-",
+    },
+  ];
+
+  const [isOpen, setIsOpen] = useState(true);
+  const footerheadings = [
+    {
+      name: "Home",
+      isvisible: true,
+    },
+    {
+      name: "Journey",
+      isvisible: advisor?.ispublic_professional,
+    },
+    {
+      name: "Service",
+      isvisible: advisor?.ispublic_services,
+    },
+    {
+      name: "Achievements",
+      isvisible: advisor?.ispublic_achievements,
+    },
+    {
+      name: "Gallery",
+      isvisible: advisor?.ispublic_gallery,
+    },
+    {
+      name: "Testimonials",
+      isvisible: advisor?.ispublic_testimonials,
+    },
+  ];
+
+  const [activeTab, setActiveTab] = useState("Home");
+
+  const companies = [
+    {
+      icon: <CiBank />,
+      data: "Quick Response",
+    },
+    {
+      icon: <BiSolidCapsule />,
+      data: "Best Policy Advice",
+    },
+    {
+      icon: <PiHospitalBold />,
+      data: "Great Experience",
+    },
+  ];
+
+  const safePublicJourney = Array.isArray(publicJourney) ? publicJourney : [];
+  const publicJourneySections = buildJourneySections(safePublicJourney);
+
+  const router = useRouter();
+
+  const actions = [
+    {
+      label: "Recommendations",
+      icon: <AiOutlineLike />,
+      modal: MODALS.RECOMMEND,
+    },
+    {
+      label: "Testimonials",
+      icon: <BsChatSquare />,
+      modal: MODALS.TESTIMONIAL,
+    },
+    { label: "Share", icon: <BsShare />, modal: MODALS.SHARE },
+    { label: "QR Code", icon: <IoQrCode />, modal: MODALS.QR },
+  ];
+  const [mobile, setMobile] = useState("");
+  const [testimonial, setTestimonial] = useState("");
+  const [rating, setRating] = useState(0);
+  const [recommendLoading, setRecommendLoading] = useState(false);
+
+  // ✅ Validation + Submit
+
+  const [selectedReasons, setSelectedReasons] = useState([]);
+  const [step, setStep] = useState("form"); // form | otp
+  const [verificationToken, setVerificationToken] = useState(null);
+  const [otp, setOtp] = useState("");
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [baseUrl, setBaseUrl] = useState("");
+
+  useEffect(() => {
+    const fetchBaseUrl = async () => {
+      try {
+        const response = await fetch("/api/config/public-base-url", {
+          method: "GET",
+          cache: "no-store",
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result?.baseUrl) {
+          return;
+        }
+
+        setBaseUrl(result.baseUrl);
+      } catch (error) {
+        console.error("Failed to load base URL", error);
+      }
+    };
+
+    fetchBaseUrl();
+  }, []);
+
+  const normalizedBaseUrl = (
+    baseUrl || (typeof window !== "undefined" ? window.location.origin : "")
+  ).replace(/\/+$/, "");
+  const publicProfilePath = `/dashboard/${advisor?.profile_slug || advisorId}`;
+  const profileUrl =
+    normalizedBaseUrl && publicProfilePath
+      ? `${normalizedBaseUrl}${publicProfilePath}`
+      : publicProfilePath;
+  const profileUrlLabel = profileUrl
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
+
+  const handleShareOnWhatsApp = () => {
+    if (!profileUrl) {
+      toast.error("Profile link is not available");
+      return;
+    }
+
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(profileUrl)}`,
+      "_blank",
+    );
+  };
+
+  const handleShareByEmail = () => {
+    if (!profileUrl) {
+      toast.error("Profile link is not available");
+      return;
+    }
+
+    const subject = encodeURIComponent("Advisor Profile");
+    const body = encodeURIComponent(profileUrl);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
+  const handleShareBySms = () => {
+    if (!profileUrl) {
+      toast.error("Profile link is not available");
+      return;
+    }
+
+    window.location.href = `sms:?&body=${encodeURIComponent(profileUrl)}`;
+  };
+
+  const handleShareOnFacebook = () => {
+    if (!profileUrl) {
+      toast.error("Profile link is not available");
+      return;
+    }
+
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`,
+      "_blank",
+    );
+  };
+
+  const handleCopyProfileLink = async () => {
+    if (!profileUrl) {
+      toast.error("Profile link is not available");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(profileUrl);
+      toast.success("Profile link copied");
+    } catch (error) {
+      window.prompt("Copy this link:", profileUrl);
+    }
+  };
+
+  const reasonsList = [
+    "Helpful & Honest",
+    "Expert Knowledge",
+    "Quick Response",
+    "Best Policy Advice",
+    "Trustworthy",
+    "Great Experience",
+  ];
+
+  // ✅ toggle selection
+  const toggleReason = (reason) => {
+    setSelectedReasons((prev) =>
+      prev.includes(reason)
+        ? prev.filter((r) => r !== reason)
+        : [...prev, reason],
+    );
+  };
+
+  // ✅ submit
+  const handleSubmit = async () => {
+    if (selectedReasons.length === 0) {
+      toast.error("Select at least one reason");
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      toast.error("Enter valid mobile number");
+      return;
+    }
+
+    try {
+      setSubmitLoading(true);
+
+      const res = await fetch("/api/customer/recommendation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          advisor_id: advisorId,
+          mobile_number: mobile,
+          recommendations: selectedReasons,
+        }),
+      });
+
+      const data = await res.json();
+
+      // ✅ Case 1: OTP required
+      if (data.require_otp) {
+        setVerificationToken(data.verification_token); // 🔥 IMPORTANT
+        setStep("otp");
+        toast.success("OTP sent to your mobile");
+        return;
+      }
+
+      // ✅ Case 2: Success
+      if (res.ok) {
+        toast.success("Recommendation submitted 🎉");
+        setActiveModal(null);
+        return;
+      }
+
+      throw new Error(data.error);
+    } catch (err) {
+      toast.error(err.message || "Something went wrong");
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  //verify otp :
+  const handleVerifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      toast.error("Enter valid 6-digit OTP");
+      return;
+    }
+
+    try {
+      setSubmitLoading(true);
+
+      const res = await fetch("/api/otp/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          mobile_number: mobile,
+          otp_code: otp,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error);
+
+      // ✅ Save token
+      setVerificationToken(data.verification_token);
+
+      toast.success("OTP verified");
+
+      // ✅ Retry submission automatically
+      await handleSubmit();
+    } catch (err) {
+      toast.error(err.message || "OTP failed");
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (otp.length === 6 && !submitLoading) {
+      handleVerifyOtp();
+    }
+  }, [otp]);
+
+  useEffect(() => {
+    if (!advisorId) return;
+
+    const fetchAdvisor = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`/api/customer/advisor/${advisorId}`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        const result = await res.json();
+
+        if (!res.ok) {
+          throw new Error(result?.error || "Failed to load advisor profile");
+        }
+
+        setProfile(result.data);
+      } catch (error) {
+        console.error("Advisor fetch failed:", error);
+        setProfile(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAdvisor();
+  }, [advisorId]);
+
+  const profileServices = publicServices.length
+    ? publicServices
+    : Array.isArray(advisor?.services)
+      ? advisor.services
+      : [];
+  const serviceLabels = getServiceLabels(profileServices);
+  const serviceLabelText = serviceLabels.join(", ");
+  const serviceExperienceYears = getServiceExperienceYears(
+    publicServices,
+    Array.isArray(advisor?.services) ? advisor.services : [],
+  );
+  const companyNames = [
+    ...new Set(
+      profileServices.map((service) => service?.company).filter(Boolean),
+    ),
+  ];
+  const specializationNames = [
+    ...new Set(
+      profileServices
+        .flatMap((service) => {
+          const values = [
+            ...(Array.isArray(service?.key_services)
+              ? service.key_services
+              : []),
+            ...(Array.isArray(service?.services) ? service.services : []),
+          ];
+
+          if (values.length > 0) {
+            return values;
+          }
+
+          const fallback =
+            service?.service ||
+            service?.service_type ||
+            service?.name ||
+            service?.category;
+
+          return Array.isArray(fallback) ? fallback : [fallback];
+        })
+        .filter(Boolean),
+    ),
+  ];
+  const displayCompanyItems = companyNames.length
+    ? companyNames
+    : companies.map((company) => company.data);
+  const displaySpecializationItems = specializationNames.length
+    ? specializationNames
+    : serviceLabels.length
+      ? serviceLabels
+      : companies.map((company) => company.data);
+  const topServiceItems = serviceLabels.length
+    ? serviceLabels.slice(0, 2)
+    : ["Life Insurance", "Health Insurance"];
+  const homeDescription = isMeaningfulProfileText(advisor?.short_bio)
+    ? advisor.short_bio.trim()
+    : String(user?.bio || "").trim();
+  const aboutData = [
+    ...serviceLabels.slice(0, 2),
+    advisor?.is_verified ? "Licence verified" : "Verified Advisor",
+  ].filter(Boolean);
+  const summaryData = [
+    {
+      count: serviceExperienceYears ? `${serviceExperienceYears}+` : "0",
+      label: "Exp",
+    },
+    {
+      count: `${profileSummary.testimonials || 0}`,
+      label: "Reviews",
+    },
+    {
+      count: `${profileSummary.recommendations || 0}`,
+      label: "Recs",
+    },
+    {
+      count: `${profileSummary.clients || 0}`,
+      label: "Clients",
+    },
+  ];
+
+  useEffect(() => {
+    if (!activeModal) {
+      setStep("form");
+      setOtp("");
+      setVerificationToken(null);
+      setSelectedReasons([]);
+      setMobile("");
+    }
+  }, [activeModal]);
+
+  const stats = [
+    {
+      icon: <MdLocationPin />,
+      data: profile?.city || "Nellore, Andhra Pradesh",
+    },
+    {
+      icon: <CiCalendar />,
+      data: `Member since ${formatDate(profile?.created_at)}`,
+    },
+    {
+      icon: <FiShield />,
+      data: advisor?.is_verified
+        ? "IRDAI License Verified"
+        : "Verification Pending",
+    },
+    {
+      icon: <BsArrowRepeat />,
+      data: `Last updated ${getDaysAgo(profile?.updated_at)}`,
+    },
+  ];
+
+  function ProfilePage({ profile }) {
+    const handleSaveComplete = (savedProfile) => {
+      console.log("Profile saved:", savedProfile);
+      // Update UI or show custom message
+    };
+  }
+
+  const handleRemoveComplete = (removedProfile) => {
+    console.log("Profile removed:", removedProfile);
+    // Update UI
+  };
+
+  // if(!advisor?.ispublic_services){
+  //   return null;
+  // }
+  return (
+    <div className="bg-[#F8F6F1]">
+      {profile && (
+        <FloatingSaveButton
+          profileId={profile.id}
+          profileName={profile.name}
+          profileImage={profile.profile_url}
+          // initialSaved={profile.isAlreadySaved || false}
+          onRemoveComplete={handleRemoveComplete}
+        />
+      )}
+      {/* Header */}
+      <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md">
+        <span
+          className="flex items-center px-4 sm:px-6 md:pl-10 md:py-[18px] cursor-pointer text-gray-200 hover:text-white"
+          onClick={() => router.back()}
+        >
+          <MdOutlineChevronLeft />
+          Back
+        </span>
+      </header>
+      {/* content */}
+      <div className="w-full flex flex-col gap-4 p-4 sm:p-6 xl:px-[15px] ">
+        <div className="flex flex-col lg:flex-row pt-6 w-full gap-4">
+          {/* left Portion */}
+          <div className="relative rounded-2xl bg-white shadow-sm flex-1">
+            <div className="h-[78px] bg-gradient-to-r from-[#032B2B] to-[#095A5B] mb-[65px] w-full rounded-t-2xl"></div>
+            {/* profile circle */}
+            {loading ? (
+              <span className="absolute top-[39px] left-4 md:left-[30px]">
+                <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
+              </span>
+            ) : (
+              <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full top-[39px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden">
+                {user?.selfie_url ? (
+                  <Image
+                    src={user.selfie_url}
+                    alt="User profile"
+                    fill
+                    priority
+                    loading="eager"
+                    sizes="(min-width: 768px) 88px, (min-width: 640px) 80px, 64px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="flex items-center justify-center w-full h-full text-2xl">
+                    {/* fallback (initial or icon) */}
+                    {user?.name?.charAt(0)}
+                  </span>
+                )}
+              </span>
+            )}
+            {/* Advisor Details */}
+            {loading ? (
+              <div className="px-4 md:px-6">
+                {/* Header */}
+                <div className="flex justify-between items-start">
+                  <div className="flex flex-col gap-2 w-full">
+                    <Skeleton className="h-6 w-40 rounded-md" />
+                    <Skeleton className="h-4 w-28 rounded-md" />
+                    <Skeleton className="h-3 w-48 rounded-md" />
+                  </div>
+
+                  <div className="flex flex-col gap-2 pr-6">
+                    <Skeleton className="h-8 w-28 rounded-full" />
+                    <Skeleton className="h-8 w-32 rounded-full" />
+                  </div>
+                </div>
+
+                {/* Intro Video */}
+                <div className="mt-6 px-[29px]">
+                  <Skeleton className="h-16 w-full rounded-lg" />
+                </div>
+
+                {/* About Tags */}
+                <div className="mt-4 px-[29px] flex gap-2">
+                  <Skeleton className="h-7 w-28 rounded-full" />
+                  <Skeleton className="h-7 w-32 rounded-full" />
+                  <Skeleton className="h-7 w-24 rounded-full" />
+                </div>
+
+                {/* Score Card */}
+                <div className="mt-4 px-[29px]">
+                  <Skeleton className="h-20 w-full rounded-lg" />
+                </div>
+
+                {/* Summary Grid */}
+                <div className="mt-4 px-[29px] grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-16 rounded-lg" />
+                  ))}
+                </div>
+
+                {/* Actions */}
+                <div className="mt-4 px-[29px] grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-10 rounded-lg" />
+                  ))}
+                </div>
+
+                {/* Download Button */}
+                <div className="mt-3 px-[29px]">
+                  <Skeleton className="h-12 w-full rounded-lg" />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="px-4 md:px-6 md:flex justify-between">
+                  <span className="flex flex-col gap-1">
+                    <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-cormorant">
+                      {user?.name}
+                    </p>
+                    <span className="flex gap-2 items-center">
+                      <FiCheckCircle className="text-[#0A4A4A]" />
+                      <p className="">Identity Verified</p>
+                    </span>
+                    <p className="text-gray-700 text-[10px] sm:text-xs md:text-xs font-normal leading-4 font-poppins">
+                      {[serviceLabelText, user?.city]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </p>
+
+                    {/* <p className="text-teal-950 text-[clamp(8px,1vw,12px)] font-medium leading-4 font-poppins">
+                  Life Insurance · Health Insurance
+                </p> */}
+                  </span>
+                  <span className="text-teal-950 text-[clamp(8px,1vw,12px)] font-medium leading-4 font-poppins pr-6 flex flex-col gap-3">
+                    {topServiceItems.map((item, index) => (
+                      <p
+                        key={index}
+                        className="flex p-[10px] gap-1 bg-[#E0F4F3] rounded-full gap-2"
+                      >
+                        <FaBuilding /> {item}
+                      </p>
+                    ))}
+                  </span>
+                </div>
+                {/* intro video */}
+                <div className="pr-[30px] pl-[29px]">
+                  <div
+                    className={`
+    bg-amber-200 w-full pl-[20px] pr-[23px] py-[9px] mt-[24px] 
+    bg-gradient-to-r from-[#022927] to-[#053F40] rounded-lg
+    transition-all duration-300 ease-in-out
+  `}
+                  >
+                    <span
+                      className={`
+      flex gap-5 h-full
+      cursor-pointer
+      transition-all duration-300
+    `}
+                      onClick={handleOpenIntroVideo}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" && handleOpenIntroVideo()
+                      }
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <div
+                        className={`
+      flex gap-5 w-full transition-all duration-300
+    `}
+                      >
+                        <FaRegCirclePlay
+                          size={40}
+                          className={`
+          flex justify-center text-white items-center
+          transition-all duration-300
+        `}
+                        />
+                        <span className="flex flex-col justify-between w-full">
+                          <span className="flex gap-1 text-[#F8F6F1] text-[10px] text-xs sm:text-sm font-medium leading-4 font-poppins">
+                            <IoIosPlay />
+                            Watch Intro Video
+                          </span>
+                          <p className="text-[#82ADAD] text-[10px] sm:text-xs font-normal leading-4 font-poppins">
+                            {introVideoUrl
+                              ? `${user?.name || "Advisor"} introduces themselves`
+                              : "Intro video not available"}
+                          </p>
+                        </span>
+                      </div>
+                    </span>
+                  </div>
+                </div>
+                {/* verified fields */}
+                <div className="pl-[29px] pr-4 md:pr-[40px] mt-[16px]">
+                  <div className="flex gap-2 items-center">
+                    {aboutData.map((data, index) => (
+                      <span
+                        key={index}
+                        className="h-[28px] md:gap-[8px] flex items-center text-[clamp(8px,1vw,12px)] p-[10px] text-teal-950 font-semibold leading-normal font-poppins rounded-2xl bg-[#E8F1EE]"
+                      >
+                        <CiBank />
+                        {data}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] py-[12px] pl-[18px] pr-[34px] mt-[16px] ">
+                    <span className="flex items-center gap-[11px] ">
+                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
+                        {advisorScore.total}/{advisorScore.max}
+                      </h2>
+                      <span>⭐⭐⭐⭐</span>
+                      <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs font-semibold leading-normal font-poppins">
+                        YVITY Credibility Score
+                      </p>
+                    </span>
+                    <span>
+                      <ProgressBar
+                        value={
+                          advisorScore.max
+                            ? (advisorScore.total / advisorScore.max) * 100
+                            : 0
+                        }
+                      />
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                    {summaryData.map((item, index) => (
+                      <div
+                        key={index}
+                        className="w-full px-4 sm:px-6 py-3 
+      flex flex-col justify-center border rounded-md bg-[#F0F8F8] cursor-pointer rounded-lg border border-[#E2E2E2] bg-[#F0F8F8]"
+                      >
+                        {/* count */}
+                        <span className="text-heading text-center font-poppins text-base font-bold leading-[16px]">
+                          {item.count}
+                        </span>
+
+                        {/* label */}
+                        <span className="text-secondaryLabel text-center font-poppins text-xs font-semibold">
+                          {item.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                    {actions.map((item, index) => {
+                      // Different conditions for each action
+                      const getLockStatus = () => {
+                        switch (item.label) {
+                          case "Recommendations":
+                            return advisor?.subscription_plan === "free";
+                          case "Testimonials":
+                            return true;
+                          case "Share":
+                            return false;
+                          case "QR Code":
+                            return (
+                              advisor?.subscription_plan === "free" &&
+                              advisor?.subscription_plan === "silver"
+                            );
+                          default:
+                            return false;
+                        }
+                      };
+
+                      const isLocked = getLockStatus();
+
+                      return (
+                        <div key={index} className="relative group">
+                          <button
+                            className="px-3 py-2 rounded-md 
+  flex items-center justify-center 
+  text-xs sm:text-sm font-medium 
+  hover:bg-teal-950 hover:text-white transition flex items-center gap-2 cursor-pointer rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] w-full"
+                            onClick={() =>
+                              !isLocked &&
+                              item.modal &&
+                              setActiveModal(item.modal)
+                            }
+                          >
+                            {isLocked && (
+                              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
+                                <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300">
+                                  <svg
+                                    className="w-3.5 h-3.5 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                                    />
+                                  </svg>
+                                  <span className="text-white text-[10px] font-medium whitespace-nowrap">
+                                    {`No ${item.label} yet`}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            <span
+                              className={`flex items-center gap-2 transition-all duration-300 ${isLocked ? "blur-[1.5px] group-hover:blur-[2.5px]" : ""}`}
+                            >
+                              <span>{item.icon}</span>
+                              {item.label}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+
+                    {/* Full width button */}
+                    <div className="relative group col-span-1 sm:col-span-2">
+                      <button
+                        className="min-h-[45px] sm:min-h-[50px] 
+  col-span-1 sm:col-span-2 
+  bg-black text-white rounded-md 
+  flex items-center gap-2 justify-center 
+  text-xs sm:text-sm font-semibold 
+  hover:bg-gray-800 transition mb-[19px] xl:mb-[39px] cursor-pointer w-full"
+                        onClick={() => {
+                          const isPdfLocked =
+                            advisor.subscription_plan === "free";
+                          if (!isPdfLocked) {
+                            // Your download logic
+                          }
+                        }}
+                      >
+                        {advisor.subscription_plan === "888" && (
+                          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
+                            <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300">
+                              <svg
+                                className="w-3.5 h-3.5 text-white"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                                />
+                              </svg>
+                              <span className="text-white text-[10px] font-medium whitespace-nowrap">
+                                Upgrade
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        <span
+                          className={`flex items-center gap-2 transition-all duration-300`}
+                        >
+                          <TbDownload />
+                          Download PDF Profile
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          {/* Right potion */}
+          <div className="flex flex-col gap-4 lg:justify-between w-full lg:w-[320px]">
+            {/* R1 */}
+            {loading ? (
+              <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-5 w-5 rounded-full" />
+                  <Skeleton className="h-4 w-32 rounded-md" />
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-col gap-2 mt-2">
+                  <Skeleton className="w-full h-[44px] rounded-lg" />
+                  <Skeleton className="w-full h-[44px] rounded-lg" />
+                  <Skeleton className="w-full h-[44px] rounded-lg" />
+                </div>
+              </div>
+            ) : (
+              <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <span className="text-[16px] font-bold text-[#111827] font-poppins flex items-center gap-2">
+                  <span>
+                    <MdCall className="text-[#DC2020]" />
+                  </span>
+                  Contact Advisor
+                </span>
+
+                {/* Buttons container */}
+                <div className="flex flex-col gap-2 flex-1">
+                  <button
+                    onClick={handleCallAdvisor}
+                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
+                  >
+                    <IoIosCall size={18} />
+                    Call Now
+                  </button>
+
+                  <button
+                    onClick={handleWhatsappAdvisor}
+                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
+                  >
+                    <BsChatDots size={18} />
+                    Whatsapp
+                  </button>
+
+                  <button
+                    onClick={handleEmailAdvisor}
+                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
+                  >
+                    <TbMail size={18} />
+                    Send Mail
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* R2 */}
+            {loading ? (
+              <div className="w-full px-[17px] py-[23px] flex flex-col gap-[15px] rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <div className="flex items-center gap-[15px]">
+                  <Skeleton className="h-5 w-5 rounded-full" />
+                  <Skeleton className="h-4 w-28 rounded-md" />
+                </div>
+
+                {/* Stats list */}
+                <div className="flex flex-col gap-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="py-[8px] pl-5 pr-[10px] flex justify-between items-center rounded-lg bg-[#F0F8F8]"
+                    >
+                      <Skeleton className="h-3 w-24 rounded-md" />
+                      <Skeleton className="h-4 w-10 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="w-full px-[17px] py-[23px] flex flex-col gap-[15px] rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <span className="text-[var(--headings-important-text)] text-[16px] font-bold font-poppins leading-normal flex items-center gap-[15px]">
+                  <span>
+                    <MdBarChart />
+                  </span>
+                  Quick Stats
+                </span>
+
+                <div className="flex flex-col flex-1 gap-2">
+                  {statsData.map((item, index) => (
+                    <div
+                      key={index}
+                      className="py-[8px] pl-5 pr-[10px] flex justify-between items-center rounded-lg bg-[#F0F8F8] cursor-pointer"
+                    >
+                      <span className="text-[12px] font-normal text-[#6B7280] font-Nunito leading-[16px]">
+                        {item.label}
+                      </span>
+                      <span className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins text-right leading-normal">
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* R3 */}
+            {loading ? (
+              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-5 w-5 rounded-full" />
+                  <Skeleton className="h-4 w-28 rounded-md" />
+                </div>
+
+                {/* Details */}
+                <div className="flex flex-col gap-2 mt-1">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-4 rounded-full" />
+                      <Skeleton className="h-3 w-40 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
+                {/* Heading */}
+                <span className="text-[var(--headings-important-text)] text-[16px] font-bold font-poppins leading-normal flex items-center gap-2">
+                  <span>
+                    <TbAlertSquareFilled className="text-[#57A5F4]" />
+                  </span>
+                  Profile Info
+                </span>
+
+                {/* Details */}
+                <div className="flex flex-col gap-2">
+                  {stats.map((item, index) => (
+                    <span
+                      key={index}
+                      className="flex flex-wrap gap-2 items-center text-[12px] font-normal text-[#6B7280] font-nunito leading-[16px]"
+                    >
+                      <span>{item.icon}</span>
+                      {item.data}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        {/* second layer */}
+        <div className="rounded-2xl bg-white shadow-soft">
+          <div className="border-b border-[#E8F4F4] border-highlights rounded-t-2xl flex overflow-x-auto no-scrollbar md:pl-10">
+            {loading
+              ? [1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="p-[10px]">
+                    <Skeleton className="h-4 w-20 rounded-md" />
+                  </div>
+                ))
+              : footerheadings.map(
+                  (heading, index) =>
+                    heading.isvisible && (
+                      <button
+                        key={index}
+                        onClick={() => setActiveTab(heading.name)}
+                        className="relative font-poppins p-[10px] text-center text-[clamp(10px,1vw,14px)] cursor-pointer text-sm font-bold"
+                      >
+                        <span
+                          className={`${
+                            activeTab === heading.name
+                              ? "text-primary-900"
+                              : "text-gray-400"
+                          }`}
+                        >
+                          {heading.name}
+                        </span>
+
+                        {/* Animated underline */}
+                        {activeTab === heading.name && (
+                          <motion.div
+                            layoutId="footerTabUnderline"
+                            className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-primary-900 rounded-full"
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 35,
+                            }}
+                          />
+                        )}
+                      </button>
+                    ),
+                )}
+          </div>
+
+          {/* Dynamic content */}
+          <div className="pt-[20px] px-4 xl:pl-[40px] xl:pr-[240px] pb-[36px] flex flex-col gap-2">
+            {loading ? (
+              <>
+                {/* Paragraph */}
+                <Skeleton className="h-4 w-full rounded-md" />
+                <Skeleton className="h-4 w-[90%] rounded-md" />
+                <Skeleton className="h-4 w-[80%] rounded-md" />
+
+                {/* Section heading */}
+                <Skeleton className="h-4 w-40 mt-3 rounded-md" />
+
+                {/* Tags */}
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-8 w-28 rounded-full" />
+                  ))}
+                </div>
+
+                {/* Another section */}
+                <Skeleton className="h-4 w-32 mt-3 rounded-md" />
+
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-8 w-24 rounded-full" />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                >
+                  {activeTab === "Home" ? (
+                    <>
+                      <p className="text-[#6B7280] font-nunito text-sm font-normal leading-6 text-[clamp(10px,1vw,14px)]">
+                        {homeDescription || "-"}
+                      </p>
+
+                      <div className="flex flex-col gap-2">
+                        <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                          Companies Associated
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {displayCompanyItems.map((company, index) => (
+                            <span
+                              key={index}
+                              className="p-[10px] flex gap-2 items-center text-[clamp(8px,1vw,12px)] font-semibold font-poppins leading-normal rounded-2xl bg-[#E8F4F4]"
+                            >
+                              <span>
+                                {companies[index % companies.length]?.icon}
+                              </span>
+                              {company}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <p className="text-[12px] sm:text-[14px] font-bold leading-normal">
+                          Specialization
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                          {displaySpecializationItems.map(
+                            (specialization, index) => (
+                              <span
+                                key={index}
+                                className="px-3 py-1 w-full sm:w-auto flex items-center justify-center sm:justify-start sm:text-[12px] font-semibold rounded-2xl bg-[#E0F4F3] text-[clamp(8px,1vw,12px)]"
+                              >
+                                {specialization}
+                              </span>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : activeTab === "Service" && advisor?.ispublic_services ? (
+                    publicDataLoading.services ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Skeleton className="h-40 w-full" />
+                      </div>
+                    ) : publicServices.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* {publicServices.map((service) => ( */}
+                        {/* <div key={service.id} className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6"> */}
+                        {/* <h3 className="font-bold text-[#111827] mb-2">{service.service_type}</h3>
+                            <p className="text-sm text-[#6B7280] mb-2">{service.company}</p>
+                            <p className="text-xs text-[#6B7280] mb-3">{service.experience_years}+ years experience</p>
+                            {Array.isArray(service.key_services) && service.key_services.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {service.key_services.map((svc, idx) => (
+                                  <span key={idx} className="text-xs px-2 py-1 bg-[#E0F4F3] rounded-full text-[#0A4A4A]">
+                                    {svc}
+                                  </span>
+                                ))}
+                              </div>
+                            )} */}
+                        {/* </div> */}
+                        {/* // ))} */}
+                        <ServiceSection
+                          data={publicServices}
+                          ShowActions={false}
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-gray-400 text-sm font-medium">
+                        No services available
+                      </p>
+                    )
+                  ) : activeTab === "Achievements" &&
+                    advisor?.ispublic_achievements ? (
+                    publicDataLoading.achievements ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Skeleton className="h-40 w-full" />
+                      </div>
+                    ) : publicAchievements.length > 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {publicAchievements.map((achievement) => (
+                          <AchievementCard
+                            key={achievement.id}
+                            data={achievement}
+                            ShowActions={false}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-gray-400 text-sm font-medium">
+                        No achievements available
+                      </p>
+                    )
+                  ) : activeTab === "Gallery" && advisor?.ispublic_gallery ? (
+                    publicDataLoading.gallery ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Skeleton className="h-40 w-full" />
+                      </div>
+                    ) : publicGallery.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+                        {publicGallery.map((item) => (
+                          <GalleryItem
+                            showActions={false}
+                            key={item.id}
+                            data={item}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-gray-400 text-sm font-medium">
+                        No gallery items available
+                      </p>
+                    )
+                  ) : activeTab === "Testimonials" &&
+                    advisor?.ispublic_testimonials ? (
+                    <Testimonials_filters
+                      showActions={false}
+                      testimonials={publicTestimonials}
+                      allTestimonials={publicTestimonials}
+                    />
+                  ) : activeTab === "Journey" &&
+                    advisor?.ispublic_professional ? (
+                    publicDataLoading.journey ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Skeleton className="h-40 w-full" />
+                      </div>
+                    ) : publicJourneySections.length > 0 ? (
+                      <div className="flex flex-col gap-5">
+                        {publicJourneySections.map((section) => (
+                          <JourneySection
+                            key={section.id}
+                            data={section}
+                            showActions={false}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-gray-400 text-sm font-medium">
+                        No journey data available
+                      </p>
+                    )
+                  ) : (
+                    <p className="text-gray-400 text-sm font-medium">
+                      No data available
+                    </p>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {activeModal === MODALS.TESTIMONIAL && (
+        <GiveTestimonialModal
+          open={activeModal}
+          onClose={() => setActiveModal(null)}
+          loading={recommendLoading}
+        />
+      )}
+      {activeModal === MODALS.QR && (
+        <ModalWrapper onClose={() => setActiveModal(null)}>
+          <div className="w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl shadow-xl">
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b">
+              <span className="flex items-center gap-2 font-semibold text-gray-800">
+                QR Code
+              </span>
+
+              <button
+                onClick={() => setActiveModal(null)}
+                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full"
+              >
+                <IoClose size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex flex-col items-center px-6 py-6 gap-5">
+              {/* QR */}
+              <div
+                ref={qrRef}
+                className="bg-gray-100 p-4 rounded-2xl w-[180px] h-[180px] sm:w-[220px] sm:h-[220px] flex items-center justify-center"
+              >
+                <QRCodeCanvas
+                  value={profileUrl}
+                  size={180}
+                  level={advisorQrCodeLevel}
+                  imageSettings={advisorQrCodeImageSettings}
+                />
+              </div>
+
+              {/* Info */}
+              <div className="text-center">
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                  {user?.name}
+                </h2>
+                <p className="text-sm text-gray-500 break-all">{profileUrl}</p>
+              </div>
+
+              {/* Button */}
+              <button
+                onClick={downloadQR}
+                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98]"
+              >
+                Download QR →
+              </button>
+            </div>
+          </div>
+        </ModalWrapper>
+      )}
+      {activeModal === MODALS.RECOMMEND && (
+        <ModalWrapper onClose={() => setActiveModal(null)}>
+          {/* 1. Removed max-h and overflow-y-auto to stop scrolling.
+      2. Set width to max-w-lg and height to auto for a tight fit.
+    */}
+          <div className="bg-white rounded-[2.5rem] shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto">
+            {/* Header - Reduced vertical padding slightly for better fit */}
+            <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">👍</span>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Recommend Advisor
+                </h2>
+              </div>
+
+              <button
+                onClick={() => setActiveModal(null)}
+                className="text-gray-400 hover:text-gray-600 bg-gray-100 p-1.5 rounded-full transition-colors"
+              >
+                <IoClose size={20} />
+              </button>
+            </div>
+
+            {/* Body - Adjusted gap and padding for vertical efficiency */}
+            <div className="p-7 space-y-5">
+              <p className="text-slate-500 text-[1.05rem]">
+                {` Why do you recommend ${advisor.name}?`}
+              </p>
+
+              {/* Grid remains responsive but compact */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => toggleReason("Helpful & Honest")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Helpful & Honest")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }
+  `}
+                >
+                  <span className="text-xl">🤝</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Helpful & Honest
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => toggleReason("Expert Knowledge")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Expert Knowledge")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }
+  `}
+                >
+                  <span className="text-xl">🏆</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Expert Knowledge
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => toggleReason("Quick Response")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Quick Response")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
+                >
+                  <span className="text-xl text-orange-500">⚡</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Quick Response
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => toggleReason("Best Policy Advice")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Best Policy Advice")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
+                >
+                  <span className="text-xl">💯</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Best Policy Advice
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => toggleReason("Trustworthy")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Trustworthy")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
+                >
+                  <span className="text-xl text-blue-400">🛡️</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Trustworthy
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => toggleReason("Great Experience")}
+                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+    ${
+      selectedReasons.includes("Great Experience")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
+                >
+                  <span className="text-xl">😊</span>
+                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                    Great Experience
+                  </span>
+                </button>
+              </div>
+
+              {/* Input Section */}
+              <div className="space-y-2">
+                <label className="block font-bold text-slate-800 text-base">
+                  Mobile (OTP Verification){" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  placeholder="10 digit mobile number"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  className="w-full px-5 py-3.5 bg-slate-50 border border-gray-100 rounded-2xl text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all placeholder:text-slate-400"
+                />
+              </div>
+              {step === "form" ? (
+                <button
+                  onClick={handleSubmit}
+                  disabled={submitLoading}
+                  className="w-full bg-[#0a4d4a] hover:bg-[#073a38] text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                >
+                  {submitLoading ? "Submitting..." : "Submit"}
+                  <FiArrowRight size={18} />
+                </button>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-center text-gray-600">
+                    Enter OTP sent to {mobile}
+                  </p>
+
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full px-5 py-3 border rounded-xl text-center text-lg tracking-widest"
+                  />
+
+                  <button
+                    onClick={handleVerifyOtp}
+                    disabled={submitLoading}
+                    className="w-full bg-green-600 text-white py-3 rounded-xl"
+                  >
+                    {submitLoading ? "Verifying..." : "Verify OTP"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </ModalWrapper>
+      )}
+      {activeModal === MODALS.SHARE && (
+        <ModalWrapper onClose={() => setActiveModal(null)}>
+          <div className="w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl shadow-xl">
+            <div className="bg-white rounded-[2.5rem] shadow-xl w-full max-w-lg overflow-hidden border border-gray-100">
+              {/* Header */}
+              <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100">
+                <div className="flex items-center gap-3">
+                  <div className="text-slate-800 text-xl">
+                    <FiUpload />
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Share Profile
+                  </h2>
+                </div>
+
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="text-gray-400 hover:text-gray-600 bg-cyan-50/50 p-1.5 rounded-full transition-colors"
+                >
+                  <IoClose size={20} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-6 space-y-4">
+                {/* WhatsApp */}
+                <button
+                  onClick={handleShareOnWhatsApp}
+                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                >
+                  <div className="bg-black text-white p-2 rounded-full">
+                    <FaWhatsapp size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">Whatsapp</h3>
+                    <p className="text-sm text-slate-500">Share via WhatsApp</p>
+                  </div>
+                </button>
+
+                {/* Email */}
+                <button
+                  onClick={handleShareByEmail}
+                  className="w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
+                >
+                  <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-700">
+                    <MdOutlineMail size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">Email</h3>
+                    <p className="text-sm text-slate-500">Share via Email</p>
+                  </div>
+                </button>
+
+                {/* SMS */}
+                <button
+                  onClick={handleShareBySms}
+                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                >
+                  <div className="bg-black text-white p-2 rounded-full">
+                    <MdSms size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">SMS</h3>
+                    <p className="text-sm text-slate-500">Share via SMS</p>
+                  </div>
+                </button>
+
+                {/* Facebook */}
+                <button
+                  onClick={handleShareOnFacebook}
+                  className="w-full flex items-center gap-4 p-4 bg-[#eff4ff] rounded-2xl border border-transparent hover:border-blue-200 transition-all text-left"
+                >
+                  <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-700">
+                    <FaFacebookF size={16} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">Facebook</h3>
+                    <p className="text-sm text-slate-500">Share on Facebook</p>
+                  </div>
+                </button>
+
+                {/* Copy Link */}
+                <button
+                  onClick={handleCopyProfileLink}
+                  className="w-full flex items-center gap-4 p-4 bg-[#e9f7ef] rounded-2xl border border-transparent hover:border-emerald-200 transition-all text-left"
+                >
+                  <div className="bg-white border border-gray-200 p-2 rounded-lg text-slate-400 rotate-45">
+                    <FaLink size={16} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800">
+                      Copy Profile Link
+                    </h3>
+                    <p className="text-sm text-slate-500 font-medium">
+                      {profileUrlLabel || "Profile link unavailable"}
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalWrapper>
+      )}
+      {activeModal === MODALS.VIDEO && (
+        <ModalWrapper onClose={() => setActiveModal(null)}>
+          <div className="flex items-center justify-center p-4">
+            <div className="bg-white rounded-[2.5rem] shadow-xl w-full max-w-2xl overflow-hidden border border-gray-100">
+              {/* Header */}
+              <div className="flex items-center justify-between px-8 py-5">
+                <div className="flex items-center gap-3">
+                  <div className="text-slate-800 text-xl">
+                    <FiUpload />
+                  </div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    Intro Video
+                  </h2>
+                </div>
+
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="text-gray-400 hover:text-gray-600 bg-cyan-50/50 p-1.5 rounded-full transition-colors"
+                >
+                  <IoClose size={20} />
+                </button>
+              </div>
+
+              {/* Video Preview */}
+              <div className="w-full aspect-video bg-[#f2f8f8] flex items-center justify-center relative overflow-hidden">
+                {introVideoUrl ? (
+                  <video
+                    key={introVideoUrl}
+                    className="h-full w-full bg-black object-cover"
+                    controls
+                    autoPlay
+                    playsInline
+                    preload="metadata"
+                  >
+                    <source src={introVideoUrl} type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                ) : (
+                  <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+                    <FaPlay size={28} className="text-[#0a4d4a]" />
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="p-8 space-y-1">
+                <h3 className="text-2xl font-bold text-slate-900 leading-tight">
+                  {introVideoTitle}
+                </h3>
+                <p className="text-slate-500 font-medium text-lg">
+                  {introVideoSubtitle || "Advisor intro video"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </ModalWrapper>
+      )}
+    </div>
+  );
+};
+
+export default page;
