@@ -1,12 +1,5 @@
 import { NextResponse } from "next/server";
-
-function getFallbackRedirectUrl() {
-  if (process.env.NODE_ENV === "development") {
-    return process.env.DASHBOARD_LOCAL_FALLBACK || "http://localhost:3000";
-  }
-
-  return process.env.DASHBOARD_PRODUCTION_FALLBACK || "https://yvity.vercel.app";
-}
+import { AUTH_FALLBACK_PATH } from "@/lib/auth/redirects";
 
 function clearCookie(response, name) {
   response.cookies.set(name, "", {
@@ -23,7 +16,7 @@ export async function POST() {
   const response = NextResponse.json({
     success: true,
     message: "Logged out successfully",
-    redirect_url: getFallbackRedirectUrl(),
+    redirect_url: AUTH_FALLBACK_PATH,
   });
 
   ["session", "yvity_user_id"].forEach((name) => clearCookie(response, name));

@@ -1,12 +1,31 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolvePublicAdvisorProfile } from "@/lib/advisor/resolvePublicAdvisorId";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request, context) {
-  const { advisorId } = await context.params;
+  const { advisorId: advisorKey } = await context.params;
   const supabase = createAdminClient();
+  const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
+
+  if (!resolvedProfile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor not found" },
+      { status: 404 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_profile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  const { advisorId } = resolvedProfile;
+
   const { data, error } = await supabase
     .from("advisor_recommendations")
     .select("*")
@@ -19,7 +38,7 @@ export async function GET(_request, context) {
 }
 
 export async function POST(request, context) {
-  const { advisorId } = await context.params;
+  const { advisorId: advisorKey } = await context.params;
   const body = await request.json();
   const recommendations = Array.isArray(body.recommendations)
     ? body.recommendations.filter(Boolean)
@@ -33,6 +52,24 @@ export async function POST(request, context) {
   }
 
   const supabase = createAdminClient();
+  const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
+
+  if (!resolvedProfile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor not found" },
+      { status: 404 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_profile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  const { advisorId } = resolvedProfile;
+
   const { data, error } = await supabase
     .from("advisor_recommendations")
     .insert({

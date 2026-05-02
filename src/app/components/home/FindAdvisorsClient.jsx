@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { AdvisorCard } from "../home-features/advisor-card";
 
 export default function FindAdvisorsClient({ advisors }) {
-  const [results, setResults] = useState(advisors);
+  const [results, setResults] = useState(null);
   const [searchName, setSearchName] = useState("");
   const [searchCity, setSearchCity] = useState("");
   // const [searchState, setSearchState] = useState("");
@@ -45,30 +45,37 @@ export default function FindAdvisorsClient({ advisors }) {
     };
   }, []);
 
-  async function runSearch() {
+  const runSearch = useCallback(async ({
+    city = "",
+    service = "",
+    name = "",
+    signal,
+  } = {}) => {
     const params = new URLSearchParams();
 
-    if (searchCity.trim()) {
-      params.set("city", searchCity.trim());
+    if (city.trim()) {
+      params.set("city", city.trim());
     }
 
     // if (searchState) {
     //   params.set("state", searchState);
     // }
 
-    if (searchService) {
-      params.set("service", searchService);
+    if (service) {
+      params.set("service", service);
     }
 
-    if (searchName.trim()) {
-      params.set("name", searchName.trim());
+    if (name.trim()) {
+      params.set("name", name.trim());
     }
 
     setIsSearching(true);
     setSearchError("");
 
     try {
-      const response = await fetch(`/api/advisors/search?${params.toString()}`);
+      const response = await fetch(`/api/advisors/search?${params.toString()}`, {
+        signal,
+      });
       const payload = await response.json();
 
       if (!response.ok) {
@@ -77,25 +84,51 @@ export default function FindAdvisorsClient({ advisors }) {
 
       setResults(payload.advisors ?? []);
     } catch (error) {
+      if (error.name === "AbortError") {
+        return;
+      }
+
       setSearchError(error.message || "Search failed");
       setResults([]);
     } finally {
-      setIsSearching(false);
+      if (!signal?.aborted) {
+        setIsSearching(false);
+      }
     }
-  }
+  }, []);
 
-  async function resetSearch() {
-    setSearchName("");
-    setSearchCity("");
-    // setSearchState("");
-    setSearchService("");
-    setSearchError("");
-    setResults(advisors);
-    setActiveFilter("all");
-    setIsServiceMenuOpen(false);
-  }
+  useEffect(() => {
+    const trimmedCity = searchCity.trim();
+    const trimmedName = searchName.trim();
 
-  const filteredAdvisors = results.filter((advisor) => {
+    if (!trimmedCity && !trimmedName && !searchService) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      runSearch({
+        city: trimmedCity,
+        service: searchService,
+        name: trimmedName,
+        signal: controller.signal,
+      });
+    }, 350);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timeoutId);
+    };
+  }, [runSearch, searchCity, searchName, searchService]);
+
+  const hasSearchInputs =
+    Boolean(searchName.trim()) ||
+    Boolean(searchCity.trim()) ||
+    Boolean(searchService);
+
+  const advisorsToDisplay = hasSearchInputs ? results ?? [] : advisors;
+
+  const filteredAdvisors = advisorsToDisplay.filter((advisor) => {
     let filterMatch = true;
 
     if (activeFilter === "top") {
@@ -121,12 +154,19 @@ export default function FindAdvisorsClient({ advisors }) {
     return filterMatch;
   });
 
+  const hasActiveFilters =
+    activeFilter !== "all" || hasSearchInputs;
+
+  const displayedAdvisors = hasActiveFilters
+    ? filteredAdvisors.slice(0, 15)
+    : filteredAdvisors.slice(0, 9);
+
   return (
     <section
       id="find-advisors"
-      className="w-full bg-[#F8F6F1] py-16 md:py-14 p-3 overflow-x-hidden"
+      className="w-full overflow-x-hidden bg-[#F8F6F1] px-2 py-16 md:px-2.5 md:py-14"
     >
-      <div className="max-w-384 mx-auto px-1 md:px-1 lg:px-5 xl:px-14">
+      <div className="max-w-384 mx-auto px-0 lg:px-3 xl:px-8">
         <motion.div
           initial={{ opacity: 0, x: 60 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -146,8 +186,8 @@ export default function FindAdvisorsClient({ advisors }) {
           </p>
         </motion.div>
 
-        <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center divide-x font-poppins">
-          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
+        <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x font-poppins">
+          <div className="w-full md:flex-[0.5] py-3 md:py-4 pl-4 md:pl-5 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
             <img
               src="/svgs/home/advisor_card/boxicons_location.svg"
               alt="location"
@@ -157,7 +197,11 @@ export default function FindAdvisorsClient({ advisors }) {
               type="text"
               placeholder="City (e.g. Nellore, Hyderabad)"
               value={searchCity}
-              onChange={(e) => setSearchCity(e.target.value)}
+              onChange={(e) => {
+                setSearchCity(e.target.value);
+                setIsSearching(false);
+                setSearchError("");
+              }}
               className="w-full outline-none text-[13px] md:text-[12px] xl:text-[13px] placeholder-gray bg-transparent text-[#374151] truncate font-medium"
             />
           </div>
@@ -186,7 +230,7 @@ export default function FindAdvisorsClient({ advisors }) {
 
           <div
             ref={serviceMenuRef}
-            className="relative w-full md:w-auto py-3 md:py-1 px-4 flex items-center gap-1 text-gray-400 border-t md:border-t-0 border-gray-600"
+            className="relative w-full md:w-auto py-3 md:py-4 px-4 md:px-5 flex items-center gap-1 text-gray-400 border-t md:border-t-0 border-gray-600"
           >
             <img
               src="/svgs/home/advisor_card/charm_square-tick.svg"
@@ -225,6 +269,8 @@ export default function FindAdvisorsClient({ advisors }) {
                   onClick={() => {
                     setSearchService("");
                     setIsServiceMenuOpen(false);
+                    setIsSearching(false);
+                    setSearchError("");
                   }}
                   className={`flex w-full items-center px-4 py-3 text-left text-[13px] font-medium font-poppins transition-colors ${
                     searchService === ""
@@ -241,6 +287,8 @@ export default function FindAdvisorsClient({ advisors }) {
                     onClick={() => {
                       setSearchService(service);
                       setIsServiceMenuOpen(false);
+                      setIsSearching(false);
+                      setSearchError("");
                     }}
                     className={`flex w-full items-center px-4 py-3 text-left text-[13px] font-medium font-poppins transition-colors ${
                       searchService === service
@@ -255,7 +303,7 @@ export default function FindAdvisorsClient({ advisors }) {
             ) : null}
           </div>
 
-          <div className="w-full md:flex-[1.5] p-4 md:p-0 md:py-1 md:pl-4 md:pr-1 flex flex-col md:flex-row items-center gap-4 md:gap-2 justify-between border-t md:border-t-0 border-gray-600">
+          <div className="w-full md:flex-[1.5] p-4 md:p-0 md:py-4 md:px-5 flex items-center border-t md:border-t-0 border-gray-600">
             <div className="w-full flex items-center flex-grow overflow-hidden text-gray-400">
               <img
                 src="/svgs/home/advisor_card/mdi_search.svg"
@@ -267,37 +315,26 @@ export default function FindAdvisorsClient({ advisors }) {
                 type="text"
                 placeholder="Search by name.."
                 value={searchName}
-                onChange={(e) => setSearchName(e.target.value)}
+                onChange={(e) => {
+                  setSearchName(e.target.value);
+                  setIsSearching(false);
+                  setSearchError("");
+                }}
                 className="w-full outline-none text-[13px] md:text-[12px] placeholder-gray bg-transparent text-[#111827] truncate font-medium"
               />
             </div>
-            <button
-              type="button"
-              onClick={runSearch}
-              disabled={isSearching}
-              className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#F59E0B] px-6 py-3 md:py-3.5 md:px-10 lg:mr-3 rounded-full text-sm font-semibold transition-colors flex z-10 flex-shrink-0 items-center gap-2 md:ml-2 w-full md:w-auto justify-center disabled:opacity-60"
-            >
-              {isSearching ? "Searching..." : "Search"}
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                />
-              </svg>
-            </button>
           </div>
         </div>
 
-        {searchError ? (
+        {hasSearchInputs && searchError ? (
           <p className="mb-4 text-sm font-poppins text-[#B91C1C]">
             {searchError}
+          </p>
+        ) : null}
+
+        {hasSearchInputs && isSearching ? (
+          <p className="mb-4 text-sm font-poppins text-[#6B7280]">
+            Searching...
           </p>
         ) : null}
 
@@ -386,24 +423,25 @@ export default function FindAdvisorsClient({ advisors }) {
           </button>
         </div>
 
-        <div className="w-full overflow-x-auto overflow-y-hidden px-1 md:px-2 lg:px-1 mb-12 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {filteredAdvisors.length ? (
+        <div className="mb-12 w-full overflow-x-auto overflow-y-hidden px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {displayedAdvisors.length ? (
             <div
               className={`
                 flex lg:grid
-                lg:grid-cols-3
-                lg:gap-3 xl:gap-6
+                xl:grid-cols-3
+                lg:grid-cols-2
+                lg:gap-3 xl:gap-5
                 w-max lg:w-full
-                py-4
+                py-2
                 animate-marquee lg:animate-none
                 pause-on-interaction
               `}
             >
-              <div className="flex gap-8 md:gap-4 lg:contents pr-8 md:pr-4 lg:pr-0">
-                {filteredAdvisors.map((advisor, index) => (
+              <div className="flex gap-5 md:gap-3 lg:contents pr-5 md:pr-3 lg:pr-0">
+                {displayedAdvisors.map((advisor, index) => (
                   <div
                     key={`group1-${advisor.id ?? index}`}
-                    className="w-[88vw] sm:w-[400px] md:w-[46vw] lg:w-auto flex-shrink-0 lg:flex-shrink-0"
+                    className="w-[88vw] sm:w-[400px] md:w-[46vw] lg:w-full lg:max-w-[520px] lg:mx-auto flex-shrink-0 lg:flex-shrink-0"
                   >
                     <AdvisorCard {...advisor} />
                   </div>
@@ -412,9 +450,9 @@ export default function FindAdvisorsClient({ advisors }) {
 
               <div
                 aria-hidden="true"
-                className="flex gap-8 md:gap-4 lg:hidden pr-8 md:pr-4"
+                className="flex gap-5 md:gap-3 lg:hidden pr-5 md:pr-3"
               >
-                {filteredAdvisors.map((advisor, index) => (
+                {displayedAdvisors.map((advisor, index) => (
                   <div
                     key={`group2-${advisor.id ?? index}`}
                     className="w-[88vw] sm:w-[400px] md:w-[46vw] flex-shrink-0"
@@ -431,7 +469,7 @@ export default function FindAdvisorsClient({ advisors }) {
           )}
         </div>
 
-        <div className="flex justify-center mt-6">
+        {/* <div className="flex justify-center mt-6">
           <button
             type="button"
             onClick={resetSearch}
@@ -452,7 +490,7 @@ export default function FindAdvisorsClient({ advisors }) {
               />
             </svg>
           </button>
-        </div>
+        </div> */}
       </div>
     </section>
   );

@@ -24,6 +24,7 @@ import { createPortal } from "react-dom";
 import { useModal } from "@/context/ModalContext";
 import clsx from "clsx";
 import { useAuth } from "@/context/AuthUserContext";
+import { AUTH_DASHBOARD_PATH, AUTH_FALLBACK_PATH } from "@/lib/auth/redirects";
 
 function clearBrowserCookies() {
   document.cookie.split(";").forEach((cookie) => {
@@ -241,7 +242,7 @@ export default function AppShell({ children }) {
     };
 
     fetchUser();
-  }, [pathname]);
+  }, [pathname, setLoading, setUser]);
 
   useEffect(() => {
     if (mobileOpen) {
@@ -266,13 +267,13 @@ export default function AppShell({ children }) {
       clearBrowserCookies();
       setUser(null);
       setaUser(null);
-      window.location.href = data.redirect_url || "/";
+      window.location.href = data.redirect_url || AUTH_FALLBACK_PATH;
     } catch (error) {
       console.error("Logout failed:", error);
       clearBrowserCookies();
       setUser(null);
       setaUser(null);
-      window.location.href = "/";
+      window.location.href = AUTH_FALLBACK_PATH;
     }
   };
 
@@ -298,7 +299,7 @@ export default function AppShell({ children }) {
           {/* Website Logo */}
           <div
             className="h-[60px] bg-[#FAFAFA]  flex justify-center items-center cursor-pointer"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push(AUTH_DASHBOARD_PATH)}
           >
             <Image
               src="/images/yvity.png"

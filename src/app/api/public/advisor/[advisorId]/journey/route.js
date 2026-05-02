@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolvePublicAdvisorProfile } from "@/lib/advisor/resolvePublicAdvisorId";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request, { params }) {
-  const { advisorId } = await params;
+  const { advisorId: advisorKey } = await params;
 
-  if (!advisorId) {
+  if (!advisorKey) {
     return NextResponse.json(
       { success: false, error: "Advisor ID is required" },
       { status: 400 },
@@ -15,6 +16,28 @@ export async function GET(_request, { params }) {
   }
 
   const supabase = createAdminClient();
+  const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
+
+  if (!resolvedProfile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor not found" },
+      { status: 404 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_profile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_professional) {
+    return NextResponse.json({ success: true, data: [] });
+  }
+
+  const { advisorId } = resolvedProfile;
+
   const { data, error } = await supabase
     .from("advisor_journey")
     .select("*")

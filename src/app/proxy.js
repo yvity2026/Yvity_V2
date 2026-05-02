@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import { verifyJwt } from "./lib/auth/jwt/VerifyJwt";
+import { AUTH_FALLBACK_PATH } from "@/lib/auth/redirects";
 
 
 const PUBLIC_PATHS = ["/api/auth/validate"];
-const REDIRECTION_LINK =
-  process.env.NODE_ENV === "production"
-    ? process.env.DASHBOARD_PRODUCTION_FALLBACK
-    : process.env.DASHBOARD_LOCAL_FALLBACK;
 
 export async function proxy(req) {
   const { pathname } = req.nextUrl;
@@ -45,7 +42,7 @@ export async function proxy(req) {
 }
 
 function redirectToLogin(req, error) {
-  const loginUrl = new URL(REDIRECTION_LINK);
+  const loginUrl = new URL(AUTH_FALLBACK_PATH, req.url);
   // loginUrl.searchParams.set("error", error);
 
   const response = NextResponse.redirect(loginUrl);
@@ -63,7 +60,7 @@ function redirectToLogin(req, error) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
+    "/advisor/:path*",
     "/api/protected/:path*", // optional
   ],
 };
