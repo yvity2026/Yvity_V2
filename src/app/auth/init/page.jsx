@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { AUTH_DASHBOARD_PATH, AUTH_FALLBACK_PATH } from "@/lib/auth/redirects";
 
 function getCookie(name) {
   const value = `; ${document.cookie}`;
@@ -16,7 +17,7 @@ export default function InitPage() {
     const userId = getCookie("yvity_user_id");
 
     if (!userId) {
-      window.location.href = "/";
+      window.location.href = AUTH_FALLBACK_PATH;
       return;
     }
 
@@ -30,15 +31,15 @@ export default function InitPage() {
       .then(async (res) => {
         const result = await res.json().catch(() => null);
         if (res.ok && result?.success) {
-          window.location.href = result.redirectUrl || "/dashboard";
+          window.location.href = result.redirectUrl || AUTH_DASHBOARD_PATH;
           return;
         }
 
-        window.location.href = "/";
+        window.location.href = AUTH_FALLBACK_PATH;
       })
       .catch(() => {
-        window.location.href = "/";
-    });
+        window.location.href = AUTH_FALLBACK_PATH;
+      });
   }, []);
 
   return <p>Loading...</p>;

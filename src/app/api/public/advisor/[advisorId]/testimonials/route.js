@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolvePublicAdvisorProfile } from "@/lib/advisor/resolvePublicAdvisorId";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,9 +11,9 @@ const normalizeTestimonial = (testimonial) => ({
 });
 
 export async function GET(_request, { params }) {
-  const { advisorId } = await params;
+  const { advisorId: advisorKey } = await params;
 
-  if (!advisorId) {
+  if (!advisorKey) {
     return NextResponse.json(
       { success: false, error: "Advisor ID is required" },
       { status: 400 },
@@ -20,6 +21,28 @@ export async function GET(_request, { params }) {
   }
 
   const supabase = createAdminClient();
+  const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
+
+  if (!resolvedProfile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor not found" },
+      { status: 404 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_profile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_testimonials) {
+    return NextResponse.json({ success: true, data: [] });
+  }
+
+  const { advisorId } = resolvedProfile;
+
   const { data, error } = await supabase
     .from("advisor_testimonials")
     .select("*")
@@ -41,7 +64,7 @@ export async function GET(_request, { params }) {
 }
 
 export async function POST(request, { params }) {
-  const { advisorId } = await params;
+  const { advisorId: advisorKey } = await params;
   const body = await request.json();
   const name = String(body.name || "").trim();
   const mobileNumber = String(body.mobileNumber || body.mobile_number || "").trim();
@@ -52,7 +75,7 @@ export async function POST(request, { params }) {
   const mediaUrl = body.mediaUrl || body.media_url || null;
   const testimonialRating = Number(body.testimonialRating || body.rating || 0);
 
-  if (!advisorId || !name || !mobileNumber || (!content && !mediaUrl)) {
+  if (!advisorKey || !name || !mobileNumber || (!content && !mediaUrl)) {
     return NextResponse.json(
       { success: false, error: "Missing required testimonial fields" },
       { status: 400 },
@@ -67,6 +90,31 @@ export async function POST(request, { params }) {
   }
 
   const supabase = createAdminClient();
+  const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
+
+  if (!resolvedProfile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor not found" },
+      { status: 404 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_profile) {
+    return NextResponse.json(
+      { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  if (!resolvedProfile.profile.ispublic_testimonials) {
+    return NextResponse.json(
+      { success: false, error: "Testimonials are not public for this advisor" },
+      { status: 403 },
+    );
+  }
+
+  const { advisorId } = resolvedProfile;
+
   const { data, error } = await supabase
     .from("advisor_testimonials")
     .insert({

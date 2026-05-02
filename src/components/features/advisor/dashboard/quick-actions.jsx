@@ -77,9 +77,9 @@ export default function QuickActions() {
   );
   const advisorProfileId = advisor?.advisor_id || user?.id || "";
   const publicProfilePath = advisorProfileSlug
-    ? `/dashboard/${advisorProfileSlug}`
+    ? `/${advisorProfileSlug}`
     : advisorProfileId
-      ? `/dashboard/${advisorProfileId}`
+      ? `/${advisorProfileId}`
       : "";
   const publicBaseUrl = serverBaseUrl || appOrigin;
   const normalizedBaseUrl = publicBaseUrl

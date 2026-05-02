@@ -2,26 +2,23 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateToken } from "@/lib/auth/jwt/GenerateToken";
 import { verifyCode } from "@/lib/auth/validate";
-
-const REDIRECTION_LINK =
-  process.env.NODE_ENV === "production"
-    ? process.env.DASHBOARD_PRODUCTION_FALLBACK
-    : process.env.DASHBOARD_LOCAL_FALLBACK;
-
-const POST_LOGIN_REDIRECT_PATH = "/dashboard";
+import {
+  AUTH_DASHBOARD_PATH,
+  AUTH_FALLBACK_PATH,
+} from "@/lib/auth/redirects";
 
 export async function completeValidation(request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
 
   if (!code) {
-    return NextResponse.redirect(new URL(REDIRECTION_LINK, request.url));
+    return NextResponse.redirect(new URL(AUTH_FALLBACK_PATH, request.url));
   }
 
   const result = await verifyCode(code);
 
   if (!result) {
-    return NextResponse.redirect(new URL(REDIRECTION_LINK, request.url));
+    return NextResponse.redirect(new URL(AUTH_FALLBACK_PATH, request.url));
   }
 
   const supabase = createAdminClient();
@@ -32,7 +29,7 @@ export async function completeValidation(request) {
     .maybeSingle();
 
   if (!user) {
-    return NextResponse.redirect(new URL(REDIRECTION_LINK, request.url));
+    return NextResponse.redirect(new URL(AUTH_FALLBACK_PATH, request.url));
   }
 
   const sessionToken = await generateToken(
@@ -44,7 +41,7 @@ export async function completeValidation(request) {
   );
 
   const response = NextResponse.redirect(
-    new URL(POST_LOGIN_REDIRECT_PATH, request.url),
+    new URL(AUTH_DASHBOARD_PATH, request.url),
   );
 
   response.cookies.set("session", sessionToken, {
