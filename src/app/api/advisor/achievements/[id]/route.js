@@ -1,8 +1,51 @@
-import path from "path";
-import { createRequire } from "module";
+import { NextResponse } from "next/server";
+import { ValidateAdvisor } from "@/lib/auth/ValidateAdvisor";
+import { createAdminClient } from "@/lib/supabase/server";
 
-const require = createRequire(import.meta.url);
-const userland = require(path.join(process.cwd(), ".next/server/app/advisor/api/advisor/achievements/[id]/route.js")).routeModule.userland;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export const DELETE = userland.DELETE;
-export const PUT = userland.PUT;
+async function getParams(context) {
+  return context?.params ? await context.params : {};
+}
+
+export async function PUT(request, context) {
+  const user = await ValidateAdvisor();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await getParams(context);
+  const body = await request.json();
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("advisor_achievements")
+    .update({
+      title: body.title,
+      organisation: body.organisation,
+      description: body.description,
+      icon: body.icon,
+      achievement_year: body.achievement_year,
+    })
+    .eq("id", id)
+    .eq("advisor_id", user.id)
+    .select()
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ achievement: data });
+}
+
+export async function DELETE(_request, context) {
+  const user = await ValidateAdvisor();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await getParams(context);
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("advisor_achievements")
+    .delete()
+    .eq("id", id)
+    .eq("advisor_id", user.id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true });
+}

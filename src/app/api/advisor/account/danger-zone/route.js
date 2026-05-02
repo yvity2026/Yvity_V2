@@ -1,9 +1,12 @@
-import path from "path";
-import { createRequire } from "module";
+import { routeUnavailable } from "@/app/api/_routeUnavailable";
 
-const require = createRequire(import.meta.url);
-const userland = require(path.join(process.cwd(), ".next/server/app/advisor/api/advisor/account/danger-zone/route.js")).routeModule.userland;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export const PATCH = userland.PATCH;
-export const POST = userland.POST;
-export const runtime = userland.runtime;
+export async function PATCH() {
+  return routeUnavailable();
+}
+
+export async function POST() {
+  return routeUnavailable();
+}

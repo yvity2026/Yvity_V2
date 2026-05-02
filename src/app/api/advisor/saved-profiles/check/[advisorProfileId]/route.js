@@ -1,7 +1,21 @@
-import path from "path";
-import { createRequire } from "module";
+import { NextResponse } from "next/server";
+import { ValidateUser } from "@/lib/auth/ValidateUser";
+import { createAdminClient } from "@/lib/supabase/server";
+import { checkIfProfileSaved } from "@/lib/advisor/saved-profiles/savedProfilesService";
 
-const require = createRequire(import.meta.url);
-const userland = require(path.join(process.cwd(), ".next/server/app/advisor/api/advisor/saved-profiles/check/[advisorProfileId]/route.js")).routeModule.userland;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export const GET = userland.GET;
+export async function GET(_request, context) {
+  const user = await ValidateUser();
+  if (!user) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+
+  const { advisorProfileId } = await context.params;
+  const result = await checkIfProfileSaved(createAdminClient(), user.id, advisorProfileId);
+
+  if (result.error) {
+    return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+  }
+
+  return NextResponse.json({ success: true, ...result });
+}
