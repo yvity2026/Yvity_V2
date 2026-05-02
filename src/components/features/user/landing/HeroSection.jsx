@@ -77,7 +77,7 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors }) => {
       {/* 1. HERO SECTION */}
       <div className=" mx-auto  px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 pb-[39px] ">
         <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700 flex flex-col gap-3">
-          <p className="flex items-center gap-2 text-[clamp(12px,1.5vw,16px)] font-normal text-[#B4B1AA]">
+          <p className="flex items-center gap-2 text-base font-normal text-[#B4B1AA]">
             {Wave[0]}, {user?.name}{" "}
             <span role="img" aria-label="wave">
               {Wave[1]}
@@ -143,11 +143,10 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors }) => {
               key={tag}
               onClick={() => setActiveFilter(tag)}
               className={`px-4 py-1.5 rounded-full text-sm transition-all duration-200 cursor-pointer border border-transparent whitespace-nowrap outline-none
-        ${
-          activeFilter === tag
-            ? "bg-orange-400 text-[#0D4D4D] shadow-md shadow-orange-400/20 ring-2 ring-orange-300"
-            : "bg-white/5 text-gray-200 border-gray-600 hover:bg-white/10 hover:border-gray-400"
-        }
+        ${activeFilter === tag
+                  ? "bg-orange-400 text-[#0D4D4D] shadow-md shadow-orange-400/20 ring-2 ring-orange-300"
+                  : "bg-white/5 text-gray-200 border-gray-600 hover:bg-white/10 hover:border-gray-400"
+                }
       `}
             >
               {tag}
@@ -204,7 +203,7 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors }) => {
             <IoIosArrowRoundForward />
           </button>
         </span>
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 gap-y-12 ">   
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 gap-y-12 ">
           {filteredAdvisors.map((advisor, index) => (
             <AdvisorCard
               key={advisor.id || index}

@@ -2,8 +2,69 @@ import React, { useEffect, useRef, useState } from "react";
 import { IoClose, IoChevronDown, IoCloudUploadOutline } from "react-icons/io5";
 import { HiOutlineArrowLeft, HiOutlineArrowRight } from "react-icons/hi";
 import { LuPlus } from "react-icons/lu";
+import { MdKeyboardArrowDown } from "react-icons/md";
 import Image from "next/image";
 import toast from "react-hot-toast";
+
+const SERVICE_TYPE_OPTIONS = [
+  "Life Insurance",
+  "Health Insurance",
+  "General Insurance",
+  "Other",
+];
+
+const COMPANY_OPTIONS = {
+  "Life Insurance": [
+    "Life Insurance Corporation of India (LIC)",
+    "HDFC Life Insurance",
+    "SBI Life Insurance",
+    "ICICI Prudential Life Insurance",
+    "Max Life Insurance",
+    "Tata AIA Life Insurance",
+    "Bajaj Allianz Life Insurance",
+    "Kotak Mahindra Life Insurance",
+    "Aditya Birla Sun Life Insurance",
+    "PNB MetLife India Insurance",
+    "Canara HSBC Life Insurance",
+    "IndiaFirst Life Insurance",
+    "Edelweiss Tokio Life Insurance",
+    "Ageas Federal Life Insurance",
+    "Aviva Life Insurance",
+    "Bharti AXA Life Insurance",
+    "Bandhan Life Insurance",
+  ],
+  "Health Insurance": [
+    "Star Health and Allied Insurance",
+    "Niva Bupa Health Insurance",
+    "Care Health Insurance",
+    "Aditya Birla Health Insurance",
+    "ManipalCigna Health Insurance",
+    "Galaxy Health Insurance",
+  ],
+  "General Insurance": [
+    "New India Assurance",
+    "United India Insurance",
+    "Oriental Insurance Company",
+    "National Insurance Company",
+    "ICICI Lombard General Insurance",
+    "Bajaj Allianz General Insurance",
+    "Tata AIG General Insurance",
+    "HDFC ERGO General Insurance",
+    "Reliance General Insurance",
+    "IFFCO Tokio General Insurance",
+    "Cholamandalam MS General Insurance",
+    "Future Generali India Insurance",
+    "Go Digit General Insurance",
+    "ACKO General Insurance",
+    "Universal Sompo General Insurance",
+    "Raheja QBE General Insurance",
+    "SBI General Insurance",
+    "Shriram General Insurance",
+    "Magma HDI General Insurance",
+    "Navi General Insurance",
+    "Zuno General Insurance",
+  ],
+};
 
 const AdvisorFormModal = ({
   isOpen,
@@ -13,14 +74,6 @@ const AdvisorFormModal = ({
   form,
   isSubmitting = false,
 }) => {
-  // Available services list
-  const initialServices = [
-    "Life Insurance",
-    "Health Insurance",
-    "General Insurance",
-    "Mutual Funds",
-  ];
-
   const [errors, setErrors] = useState({});
   const [file, setFile] = useState(() => form?.certificate_file || null);
   const [preview, setPreview] = useState(null);
@@ -36,6 +89,55 @@ const AdvisorFormModal = ({
     experience: "",
     designation: "",
   });
+
+  const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
+  const [companySearchTerm, setCompanySearchTerm] = useState("");
+  const companyDropdownRef = useRef(null);
+
+  const companyOptions = COMPANY_OPTIONS[serviceData.service] || [];
+  const isOtherServiceType = serviceData.service === "Other";
+  const filteredCompanyOptions = companyOptions.filter((option) =>
+    option.toLowerCase().includes(companySearchTerm.trim().toLowerCase())
+  );
+
+  const availableServices = SERVICE_TYPE_OPTIONS.filter(
+    (s) => !formData.services.some((as) => as.service === s && as.service !== "Other")
+  );
+
+  useEffect(() => {
+    if (!isCompanyDropdownOpen) return;
+
+    const handleClickOutside = (event) => {
+      if (
+        companyDropdownRef.current &&
+        !companyDropdownRef.current.contains(event.target)
+      ) {
+        setIsCompanyDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isCompanyDropdownOpen]);
+
+  const handleServiceTypeChange = (value) => {
+    setIsCompanyDropdownOpen(false);
+    setCompanySearchTerm("");
+
+    setServiceData((prev) => {
+      const nextCompanies = COMPANY_OPTIONS[value] || [];
+      const keepCompany =
+        value !== "Other" && nextCompanies.includes(prev.company);
+
+      return {
+        ...prev,
+        service: value,
+        company: keepCompany ? prev.company : "",
+      };
+    });
+  };
 
   const resetForm = () => {
     setFormData({
@@ -53,6 +155,8 @@ const AdvisorFormModal = ({
 
     setFile(null);
     setPreview(null);
+    setIsCompanyDropdownOpen(false);
+    setCompanySearchTerm("");
   };
 
   const validateForm = () => {
@@ -68,11 +172,6 @@ const AdvisorFormModal = ({
 
     return true;
   };
-
-  // Filter dropdown to hide already added services
-  const availableServices = initialServices.filter(
-    (s) => !formData.services.some((as) => as.service === s),
-  );
 
   const handleAddService = () => {
     if (!serviceData.service) return toast.error("Select a service");
@@ -101,6 +200,9 @@ const AdvisorFormModal = ({
       experience: "",
       designation: "",
     });
+
+    setIsCompanyDropdownOpen(false);
+    setCompanySearchTerm("");
 
     toast.success("Service added");
   };
@@ -247,41 +349,102 @@ const AdvisorFormModal = ({
                 </button>
               </div>
 
-              <select
-                value={serviceData.service}
-                onChange={(e) =>
-                  setServiceData({ ...serviceData, service: e.target.value })
-                }
-                className="w-full p-3 rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
-              >
-                <option value="">Select Service</option>
-                {availableServices.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={serviceData.service}
+                  onChange={(e) => handleServiceTypeChange(e.target.value)}
+                  className="w-full p-3 pr-10 appearance-none rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                >
+                  <option value="">Select Service</option>
+                  {availableServices.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
+                  <MdKeyboardArrowDown size={22} />
+                </span>
+              </div>
 
               <div className="space-y-1 ">
                 <label className="text-sm font-bold text-gray-700">
                   Insurance Company <span className="text-red-500">*</span>
                 </label>
-                <select
-                  value={serviceData.company}
-                  onChange={(e) =>
-                    setServiceData({ ...serviceData, company: e.target.value })
-                  }
-                  className="w-full p-3 rounded-xl border border-gray-200  bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20"
-                >
-                  <option value="" className="">
-                    Select Company
-                  </option>
-                  <option value="Bajaj Allianz">
-                    Bajaj Allianz Life Insurance
-                  </option>
-                  <option value="LIC">LIC of India</option>
-                  <option value="HDFC Life">HDFC Life Insurance</option>
-                </select>
+                {isOtherServiceType ? (
+                  <input
+                    value={serviceData.company}
+                    onChange={(e) => setServiceData({ ...serviceData, company: e.target.value })}
+                    className="w-full p-3 rounded-xl border border-gray-200 bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                    placeholder="Enter company name"
+                  />
+                ) : (
+                  <div className="relative" ref={companyDropdownRef}>
+                    <input
+                      value={isCompanyDropdownOpen ? companySearchTerm : serviceData.company}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setCompanySearchTerm(value);
+                        setServiceData({ ...serviceData, company: value });
+                        setIsCompanyDropdownOpen(true);
+                      }}
+                      onFocus={() => {
+                        if (!serviceData.service) return;
+                        setCompanySearchTerm(serviceData.company);
+                        setIsCompanyDropdownOpen(true);
+                      }}
+                      disabled={!serviceData.service}
+                      className={`w-full p-3 pr-10 rounded-xl border border-gray-200 bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20 ${!serviceData.service ? "cursor-not-allowed opacity-60" : ""}`}
+                      placeholder={
+                        serviceData.service
+                          ? "Search or select company"
+                          : "Select service type first"
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!serviceData.service) return;
+                        if (!isCompanyDropdownOpen) {
+                          setCompanySearchTerm("");
+                        }
+                        setIsCompanyDropdownOpen((prev) => !prev);
+                      }}
+                      disabled={!serviceData.service}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <MdKeyboardArrowDown
+                        size={22}
+                        className={`transition-transform ${isCompanyDropdownOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+
+                    {isCompanyDropdownOpen && serviceData.service && (
+                      <div className="absolute z-20 mt-2 max-h-56 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+                        {filteredCompanyOptions.length ? (
+                          filteredCompanyOptions.map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              onClick={() => {
+                                setServiceData({ ...serviceData, company: option });
+                                setCompanySearchTerm(option);
+                                setIsCompanyDropdownOpen(false);
+                              }}
+                              className="w-full px-5 py-3 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                              {option}
+                            </button>
+                          ))
+                        ) : (
+                          <p className="px-5 py-3 text-sm text-gray-400">
+                            No companies found
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1 ">

@@ -39,7 +39,16 @@ const registrationSchema = z.object({
     .length(6, "6-digit OTP required")
     .optional()
     .or(z.literal("")),
-  dob: z.string().min(1, "Date of birth is required"),
+  dob: z.string().min(1, "Date of birth is required").refine((val) => {
+    const dob = new Date(val);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age >= 18;
+  }, "You must be at least 18 years old"),
   gender: z.string().min(1, "Gender is required"),
   email: z.string().email("Enter a valid email address"),
   city: z.string().min(1, "City is required"),
@@ -849,6 +858,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     );
   };
 
+  const maxDate = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6  md:p-4 font-poppins">
       <motion.div
@@ -1045,10 +1060,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                   phoneOtpRefs.current[idx] = element;
                                 }}
                                  type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          autoComplete="one-time-code"
-                          maxLength={1}
+                                 inputMode="numeric"
+                                 pattern="[0-9]*"
+                                 autoComplete="one-time-code"
+                          
                                 className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#fcfbf9] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                                 value={digit}
                                 onChange={(e) =>
@@ -1235,6 +1250,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         <div className="relative">
                           <input
                             type="date"
+                            max={maxDate}
                             {...register("dob")}
                             className={`
         w-full bg-[#F7F4ED] border-2 rounded-xl px-4 py-3 
@@ -1396,6 +1412,9 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                       otpRefs.current[idx] = element;
                                     }}
                                     type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    autoComplete="one-time-code"
                                     className="w-10 h-12 md:w-12 md:h-14  rounded-[10px] border bg-[#fcfbf9] text-center font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all text-xs"
                                     value={digit}
                                     onChange={(e) =>
