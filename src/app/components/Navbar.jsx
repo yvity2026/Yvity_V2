@@ -190,6 +190,7 @@ const Navbar = () => {
               width={70}
               height={70}
               loading="eager"
+              className="w-[70px] h-auto object-contain"
             />
           </div>
           {/* Desktop - Changed from md:flex to lg:flex */}

@@ -1,33 +1,3 @@
-// /** @type {import('next').NextConfig} */
-// const nextConfig = {
-//   reactCompiler: true,
-
-//   webpack(config) {
-//     //  Exclude SVG from default file loader
-//     const fileLoaderRule = config.module.rules.find((rule) =>
-//       rule.test?.test?.(".svg")
-//     );
-
-//     if (fileLoaderRule) {
-//       fileLoaderRule.exclude = /\.svg$/i;
-//     }
-
-//     //  Add SVGR loader
-//     config.module.rules.push({
-//       test: /\.svg$/i,
-//       use: ["@svgr/webpack"],
-//     });
-
-//     return config;
-//   },
-// };
-
-// export default nextConfig;
-
-
-
-
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactCompiler: true,
@@ -48,6 +18,17 @@ const nextConfig = {
     });
 
     return config;
+  },
+
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "yvity-2026.s3.eu-north-1.amazonaws.com",
+        port: "",
+        pathname: "/**", // allow all paths
+      },
+    ],
   },
 };
 
