@@ -5,6 +5,11 @@ import { FaShield } from "react-icons/fa6";
 import { HiOutlineBuildingLibrary } from "react-icons/hi2";
 import { FaBuildingColumns } from "react-icons/fa6";
 
+const formatDateValue = (value) => {
+  if (!value) return "";
+  return String(value).split("T")[0].trim();
+};
+
 const ServiceSection = ({
   data = [],
   setIsDelete,
@@ -95,9 +100,28 @@ const ServiceSection = ({
                     {service.company}
                   </span>
 
-                  <p className="text-[#6B7280] font-nunito text-[clamp(8px,1vw,12px)] sm:text-xs font-normal leading-4">
-                    {service.experience_years} years experience
-                  </p>
+                  {service.from_year || service.to_year ? (
+                    <p className="text-[#6B7280] font-nunito text-[clamp(8px,1vw,12px)] sm:text-xs font-normal leading-4">
+                      {formatDateValue(service.from_year) || "N/A"} -{" "}
+                      {formatDateValue(service.to_year) || "Present"}
+                    </p>
+                  ) : null}
+
+                  {service.experience_years !== null &&
+                  service.experience_years !== undefined &&
+                  service.experience_years !== "" ? (
+                    <p className="text-[#6B7280] font-nunito text-[clamp(8px,1vw,12px)] sm:text-xs font-normal leading-4">
+                      {service.experience_years} years experience
+                    </p>
+                  ) : null}
+
+                  {service.no_of_clients !== null &&
+                  service.no_of_clients !== undefined &&
+                  service.no_of_clients !== "" ? (
+                    <p className="text-[#6B7280] font-nunito text-[clamp(8px,1vw,12px)] sm:text-xs font-normal leading-4">
+                      {service.no_of_clients} clients
+                    </p>
+                  ) : null}
 
                   <ul className="flex flex-col gap-2 text-[#374151] font-nunito text-[clamp(8px,1vw,12px)] sm:text-xs font-normal leading-4 list-disc pl-4 sm:pl-5">
                     {service.key_services?.map((item, i) => (

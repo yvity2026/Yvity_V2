@@ -41,6 +41,10 @@ export default function QuickActions() {
   );
   const [serverBaseUrl, setServerBaseUrl] = useState("");
   const hasIntroVideo = Boolean(advisor?.intro_url);
+  const subscriptionPlan = advisor?.subscription_plan?.toLowerCase() || "";
+  const isFreeMember = subscriptionPlan === "free";
+  const hasIntroVideoAccess =
+    subscriptionPlan === "silver" || subscriptionPlan === "gold";
 
   useEffect(() => {
     let isMounted = true;
@@ -153,7 +157,8 @@ export default function QuickActions() {
               <AddIntroVideoButton
                 key={action.label}
                 className={actionCardClassName}
-                plan={advisor?.subscription_plan?.toLowerCase() === "gold"}
+                disabled={isFreeMember}
+                plan={hasIntroVideoAccess}
                 uploadingLabel="Uploading..."
               >
                 <ActionContent action={action} />

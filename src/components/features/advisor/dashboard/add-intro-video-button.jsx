@@ -28,6 +28,7 @@ function isAcceptedVideo(file) {
 export default function AddIntroVideoButton({
   children,
   className = "",
+  disabled = false,
   plan = false,
   uploadingLabel = "Uploading...",
 }) {
@@ -35,9 +36,10 @@ export default function AddIntroVideoButton({
   const { advisor, setAdvisor } = useAuth();
   const inputRef = useRef(null);
   const [isUploading, setIsUploading] = useState(false);
+  const isDisabled = disabled || isUploading;
 
   const handleClick = () => {
-    if (isUploading) return;
+    if (isDisabled) return;
     inputRef.current?.click();
   };
 
@@ -107,13 +109,14 @@ export default function AddIntroVideoButton({
         type="file"
         accept="video/mp4,video/webm,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.webm,.mov,.m4v,.avi"
         className="hidden"
+        disabled={isDisabled}
         onChange={handleFileChange}
       />
       <button
         type="button"
         className={` relative overflow-hidden group ${className}`}
         onClick={handleClick}
-        disabled={isUploading}
+        disabled={isDisabled}
         aria-busy={isUploading}
       >
         {isUploading ? uploadingLabel : children}
