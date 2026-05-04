@@ -1,10 +1,10 @@
 "use client";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
-import React, { useRef, useState } from "react";
-import { FiArrowRight, FiMic, FiVideo, FiStopCircle, FiCheckCircle, FiRefreshCw } from "react-icons/fi";
+import React, { useState } from "react";
+import { FiArrowRight, FiMic, FiVideo, FiRefreshCw } from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
 
-const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
+const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
   const [mobile, setMobile] = useState("");
   const [testimonial, setTestimonial] = useState("");
   const [rating, setRating] = useState(0);
@@ -12,126 +12,93 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
   const [activeTab, setActiveTab] = useState("text");
   const [audioBlob, setAudioBlob] = useState(null);
   const [videoBlob, setVideoBlob] = useState(null);
-  const [mediaRecorder, setMediaRecorder] = useState(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingComplete, setRecordingComplete] = useState(false);
-  const videoRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  const startAudioRecording = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const recorder = new MediaRecorder(stream);
-    setMediaRecorder(recorder);
-    const chunks = [];
-
-    recorder.ondataavailable = (e) => chunks.push(e.data);
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "audio/webm" });
-      setAudioBlob(blob);
-      setRecordingComplete(true);
-      setShowPreview(true);
-      stream.getTracks().forEach(track => track.stop());
-    };
-
-    recorder.start();
-    setIsRecording(true);
-    setRecordingComplete(false);
-    setShowPreview(false);
-  };
-
-  const startVideoRecording = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    });
-
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
-    }
-
-    const recorder = new MediaRecorder(stream);
-    setMediaRecorder(recorder);
-    const chunks = [];
-
-    recorder.ondataavailable = (e) => chunks.push(e.data);
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "video/webm" });
-      setVideoBlob(blob);
-      setRecordingComplete(true);
-      setShowPreview(true);
-      stream.getTracks().forEach(track => track.stop());
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
-      }
-    };
-
-    recorder.start();
-    setIsRecording(true);
-    setRecordingComplete(false);
-    setShowPreview(false);
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-      mediaRecorder.stop();
-      setIsRecording(false);
-    }
-  };
-
-  const retryRecording = () => {
+  const retryFile = () => {
     setAudioBlob(null);
     setVideoBlob(null);
-    setRecordingComplete(false);
     setShowPreview(false);
-    if (activeTab === "video" && videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
   };
 
-  const uploadToS3 = async (blob, type) => {
-    const formData = new FormData();
-    const fileName = `${type}_${Date.now()}_${Math.random().toString(36).substring(7)}.${type === 'audio' ? 'webm' : 'webm'}`;
-    formData.append('file', blob, fileName);
-    formData.append('type', type);
-
-    const response = await fetch('/api/upload', {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error('Upload failed');
-    }
-
-    const data = await response.json();
-    return data.url;
+  const onAudioFileChange = (event) => {
+    const file = event.target.files?.[0] ?? null;
+    setAudioBlob(file);
+    setShowPreview(!!file);
   };
 
-  const generateOTP = async (mobileNumber) => {
-    const response = await fetch('/api/generate-otp', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ mobileNumber }),
-    });
-
-    if (!response.ok) {
-      throw new Error('OTP generation failed');
-    }
-
-    return await response.json();
+  const onVideoFileChange = (event) => {
+    const file = event.target.files?.[0] ?? null;
+    setVideoBlob(file);
+    setShowPreview(!!file);
   };
 
- const handleSubmit = async () => {
+  const uploadToS3 = async (file, type) => {
+  if (!file) return null;
+
+  // ✅ Validate type
+  if (type === "audio" && !file.type.startsWith("audio/")) {
+    throw new Error("Invalid audio file");
+  }
+
+  if (type === "video" && !file.type.startsWith("video/")) {
+    throw new Error("Invalid video file");
+  }
+
+  // ✅ Validate size (example: 20MB max)
+  const MAX_SIZE = 20 * 1024 * 1024;
+  if (file.size > MAX_SIZE) {
+    throw new Error("File too large (max 20MB)");
+  }
+
+  const extension = file.name.split(".").pop(); // keep original format
+  const fileName = `${type}_${Date.now()}_${Math.random()
+    .toString(36)
+    .substring(7)}.${extension}`;
+
+  const formData = new FormData();
+  formData.append("file", file, fileName);
+  formData.append("type", type);
+
+  const response = await fetch("/api/upload/media", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error("Upload failed");
+  }
+
+  const data = await response.json();
+  return data.url;
+};
+
+  // const generateOTP = async (mobileNumber) => {
+  //   const response = await fetch('/api/generate-otp', {
+  //     method: 'POST',
+  //     headers: {
+  //       'Content-Type': 'application/json',
+  //     },
+  //     body: JSON.stringify({ mobileNumber }),
+  //   });
+
+  //   if (!response.ok) {
+  //     throw new Error('OTP generation failed');
+  //   }
+
+  //   return await response.json();
+  // };
+
+const handleSubmit = async () => {
   setLoading(true);
+
+  
 
   try {
     let mediaUrl = null;
     let contentData = null;
 
-    // Upload first
+    // ✅ Upload media if needed
     if (activeTab === "audio" && audioBlob) {
       mediaUrl = await uploadToS3(audioBlob, "audio");
     } else if (activeTab === "video" && videoBlob) {
@@ -140,7 +107,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
       contentData = testimonial;
     }
 
-    // Create testimonial (NO OTP HERE)
     const response = await fetch("/api/customer/testimonials", {
       method: "POST",
       headers: {
@@ -153,30 +119,32 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
         testimonial_type: activeTab,
         content: contentData,
         media_url: mediaUrl,
-        rating,
+        testimonial_rating:rating,
       }),
     });
 
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error);
+      throw new Error(result.error || "Failed to submit");
     }
 
-    // Now trigger OTP send
-    await fetch("/api/send-otp", {
-      method: "POST",
-      body: JSON.stringify({ mobile_number: mobile }),
-    });
+    alert("Testimonial submitted successfully!");
 
-    alert("OTP sent. Please verify.");
-    
-    // 👉 open OTP modal here instead of closing
-    // setShowOtpModal(true)
+    // ✅ Reset form
+    setName("");
+    setMobile("");
+    settestimonial_rating:(0);
+    setTestimonial("");
+    setAudioBlob(null);
+    setVideoBlob(null);
+    setShowPreview(false);
+
+    onClose();
 
   } catch (err) {
     console.error(err);
-    alert("Something went wrong");
+    alert(err.message || "Something went wrong");
   } finally {
     setLoading(false);
   }
@@ -184,7 +152,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
 
   return (
     <ModalWrapper onClose={() => onClose()}>
-      <div className="bg-white rounded-[2rem] shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto">
+      <div className="bg-white rounded-2xl shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
@@ -209,7 +177,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
             <button
               onClick={() => {
                 setActiveTab("text");
-                setRecordingComplete(false);
                 setShowPreview(false);
               }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold ${
@@ -224,7 +191,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
             <button
               onClick={() => {
                 setActiveTab("audio");
-                setRecordingComplete(false);
                 setShowPreview(false);
               }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold ${
@@ -239,7 +205,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
             <button
               onClick={() => {
                 setActiveTab("video");
-                setRecordingComplete(false);
                 setShowPreview(false);
               }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold ${
@@ -270,7 +235,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
 
             <div>
               <label className="block font-bold text-slate-800 mb-1.5 text-sm">
-                Mobile (OTP) <span className="text-red-500">*</span>
+                Mobile <span className="text-red-500">*</span>
               </label>
               <input
                 type="tel"
@@ -315,110 +280,58 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
             )}
 
             {/* AUDIO MODE */}
-            {activeTab === "audio" && (
+            {activeTab === "audio" && (plan ==="silver" || plan === "gold") && (
               <div className="flex flex-col gap-3">
-                {!showPreview ? (
-                  <div className="flex gap-3">
-                    <button
-                      onClick={startAudioRecording}
-                      disabled={isRecording}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-semibold ${
-                        isRecording 
-                          ? 'bg-red-100 text-red-600 cursor-not-allowed'
-                          : 'bg-blue-500 hover:bg-blue-600 text-white'
-                      }`}
-                    >
-                      <FiMic size={20} />
-                      {isRecording ? 'Recording...' : 'Start Recording'}
-                    </button>
+                <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                  Upload audio file <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={onAudioFileChange}
+                  className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                />
 
-                    {isRecording && (
-                      <button
-                        onClick={stopRecording}
-                        className="flex items-center justify-center gap-2 px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiStopCircle size={20} />
-                        Stop
-                      </button>
-                    )}
-                  </div>
-                ) : (
+                {showPreview && audioBlob && (
                   <div className="space-y-3">
                     <audio controls src={URL.createObjectURL(audioBlob)} className="w-full" />
-                    <div className="flex gap-3">
-                      <button
-                        onClick={retryRecording}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiRefreshCw size={20} />
-                        Record Again
-                      </button>
-                      <button
-                        onClick={() => setShowPreview(false)}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiCheckCircle size={20} />
-                        Use This
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={retryFile}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                    >
+                      <FiRefreshCw size={20} />
+                      Choose another audio file
+                    </button>
                   </div>
                 )}
               </div>
             )}
 
             {/* VIDEO MODE */}
-            {activeTab === "video" && (
+            {activeTab === "video" && plan === "gold" && (
               <div className="flex flex-col gap-3">
-                {!showPreview && !recordingComplete && (
-                  <video ref={videoRef} autoPlay muted className="rounded-lg w-full bg-black" />
-                )}
-                
-                {!showPreview && !recordingComplete && (
-                  <div className="flex gap-3">
-                    <button
-                      onClick={startVideoRecording}
-                      disabled={isRecording}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-semibold ${
-                        isRecording 
-                          ? 'bg-red-100 text-red-600 cursor-not-allowed'
-                          : 'bg-blue-500 hover:bg-blue-600 text-white'
-                      }`}
-                    >
-                      <FiVideo size={20} />
-                      {isRecording ? 'Recording...' : 'Start Recording'}
-                    </button>
-
-                    {isRecording && (
-                      <button
-                        onClick={stopRecording}
-                        className="flex items-center justify-center gap-2 px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiStopCircle size={20} />
-                        Stop
-                      </button>
-                    )}
-                  </div>
-                )}
+                <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                  Upload video file <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={onVideoFileChange}
+                  className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                />
 
                 {showPreview && videoBlob && (
                   <div className="space-y-3">
                     <video controls src={URL.createObjectURL(videoBlob)} className="w-full rounded-lg" />
-                    <div className="flex gap-3">
-                      <button
-                        onClick={retryRecording}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiRefreshCw size={20} />
-                        Record Again
-                      </button>
-                      <button
-                        onClick={() => setShowPreview(false)}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg font-semibold"
-                      >
-                        <FiCheckCircle size={20} />
-                        Use This
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={retryFile}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                    >
+                      <FiRefreshCw size={20} />
+                      Choose another video file
+                    </button>
                   </div>
                 )}
               </div>
@@ -431,7 +344,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId }) => {
             onClick={handleSubmit}
             disabled={loading || (activeTab === 'text' && !testimonial) || (activeTab === 'audio' && !audioBlob) || (activeTab === 'video' && !videoBlob) || !name || !mobile || rating === 0}
           >
-            {loading ? "Processing..." : "Submit & Verify OTP"}
+            {loading ? "Processing..." : "Submit Testimonial"}
             {loading ? (
               <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
             ) : (

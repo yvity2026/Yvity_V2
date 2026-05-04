@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveAdvisorProfileSlug } from "@/lib/advisor/profileSlug";
 import { createAdminClient } from "@/lib/supabase/server";
+import { calculateTotalClients } from "@/lib/advisor/publicMetrics";
 
 export async function GET(req, context) {
   try {
@@ -76,28 +77,21 @@ export async function GET(req, context) {
 
     const [
       testimonialCountResult,
-      testimonialClientsResult,
       recommendationCountResult,
-      recommendationClientsResult,
+      servicesResult,
       viewCountResult,
     ] = await Promise.all([
       supabase
         .from("advisor_testimonials")
         .select("id", { count: "exact", head: true })
-        .eq("advisor_id", data.id)
-        .eq("status", "approved"),
-      supabase
-        .from("advisor_testimonials")
-        .select("user_id,mobile_number")
-        .eq("advisor_id", data.id)
-        .eq("status", "approved"),
+        .eq("advisor_id", data.id),
       supabase
         .from("advisor_recommendations")
         .select("id", { count: "exact", head: true })
         .eq("advisor_id", data.id),
       supabase
-        .from("advisor_recommendations")
-        .select("user_id,mobile_number")
+        .from("advisor_services")
+        .select("no_of_clients")
         .eq("advisor_id", data.id),
       profile?.id
         ? supabase
@@ -107,24 +101,6 @@ export async function GET(req, context) {
             .eq("stats_type", "view")
         : Promise.resolve({ count: 0, error: null }),
     ]);
-
-    const clientKeys = new Set();
-
-    for (const item of testimonialClientsResult.data || []) {
-      if (item?.user_id) {
-        clientKeys.add(`user:${item.user_id}`);
-      } else if (item?.mobile_number) {
-        clientKeys.add(`mobile:${item.mobile_number}`);
-      }
-    }
-
-    for (const item of recommendationClientsResult.data || []) {
-      if (item?.user_id) {
-        clientKeys.add(`user:${item.user_id}`);
-      } else if (item?.mobile_number) {
-        clientKeys.add(`mobile:${item.mobile_number}`);
-      }
-    }
 
     return NextResponse.json({
       success: true,
@@ -138,7 +114,7 @@ export async function GET(req, context) {
           testimonials: testimonialCountResult.count ?? 0,
           recommendations: recommendationCountResult.count ?? 0,
           profile_views: viewCountResult.count ?? 0,
-          clients: clientKeys.size,
+          clients: calculateTotalClients(servicesResult.data ?? []),
           member_since_year: data?.created_at?.slice(0, 4) || "",
         },
         advisor_profiles: profile

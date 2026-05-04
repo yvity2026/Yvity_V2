@@ -109,40 +109,40 @@ const Hero = ({ advisor }) => {
       id="home"
       className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full  md:pt-24 lg:pt-25.5 xl:pt-8 "
     >
-      <div className="h-full w-full max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-28 md:mt-0 lg:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch ">
+      <div className="h-full w-full md:max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-24 md:mt-0 lg:mt-0 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-4 items-stretch ">
         {/* Left side Panel */}
         <motion.div
-          className="flex flex-col h-full gap-6 items-start  justify-between lg:items-start lg:col-span-7  mr-20"
+          className="flex flex-col h-full gap-6 items-start  justify-between lg:items-start lg:col-span-7  md:mr-20"
           initial={{ x: -100, opacity: 0 }}
           whileInView={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
           viewport={{ once: true, margin: "-100px" }}
         >
-          <span className="flex items-center gap-2 py-1 xl:py-1 px-2 rounded-[30px] border border-[#D7D7D7] bg-white max-w-full">
+          <span className="flex items-center gap-2 py-1 xl:py-1 px-2 rounded-[30px] border border-[#D7D7D7] bg-white md:max-w-full">
             <motion.span
               className="h-2 w-2 rounded-full bg-orange-300"
               animate={{ scale: [0.5, 1, 0.5] }}
               transition={{ duration: 1.2, repeat: Infinity }}
             />
-            <p className="font-poppins text-[12px] lg:text-[14px] break-words whitespace-normal text-left text-[var(--primary-900,#0A4A4A)] font-semibold p-1  ">
+            <p className="font-poppins text-[9px] md:text-[12px] lg:text-[14px] whitespace-nowrap text-left text-[var(--primary-900,#0A4A4A)] font-semibold p-0 md:p-1">
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
-          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-5xl  md:text-[64px] font-cormorant font-bold leading-10 md:leading-16 lg:leading-16">
-            <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-5xl text-left md:text-left md:text-6xl xl:text-7xl font-cormorant font-bold md:leading-16">
+          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-[30px] sm:text-[55px]  md:text-[64px] font-cormorant font-bold leading-8 md:leading-16 lg:leading-14">
+            <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-left whitespace-nowrap md:whitespace-normal">
               Build a Credible Profile.
             </p>
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className="w-full xl:max-w-xl leading-4 md:leading-9 font-poppins text-(--Body-content,#374151) text-left lg:text-left text-[15px] px-1 md:px-1 md:text-lg">
+          <p className="w-full leading-6 md:leading-9 lg:leading-5 xl:leading-9 font-poppins text-[#374151] text-left  text-[12px] md:text-[18px] px-1 md:px-1 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
           </p>
           <button
             onClick={() => setIsRegistrationOpen(true)}
-            className="w-62 md:w-74.75 h-13 md:h-13 font-poppins py-3.5 px-3 md:px-5 flex items-center gap- bg-(--primary-900,#0A4A4A) rounded-3xl text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-md  md:text-lg hover:rounded-[30px] hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
+            className="font-poppins py-3 px-6 md:px-[36px] md:py-[14px] flex items-center rounded-full gap-[10px] bg-(--primary-900,#0A4A4A) text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-[10px]  md:text-lg  hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
           >
             <p className="mx-auto font-semibold">Create Your Free Profile</p>
             <span>
@@ -159,19 +159,19 @@ const Hero = ({ advisor }) => {
         {/* Right side pannel */}
         <motion.div
   // Added justify-center and items-center here
-  className="xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
+  className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
   initial={{ x: 100, opacity: 0 }}
   whileInView={{ x: 0, opacity: 1 }}
   transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
   viewport={{ once: true, margin: "-100px" }}
 >
-  <div className="md:w-[450px] lg:w-[400px] xl:w-auto mx-auto">
+  <div className="w-[300px] md:h-[520px] md:w-[550px] h-full sm:w-[350px]  xl:w-auto mx-auto flex justify-center">
 <AdvisorCard {...advisor} isButtonHover={true} />
   </div>
 </motion.div>
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 mb-16 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}
@@ -179,7 +179,7 @@ const Hero = ({ advisor }) => {
           >
             <RollingNumber value={item.count} />
 
-            <p className="text-[7px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
+            <p className="text-[10px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
               {item.title}
             </p>
             {index !== CountData.length - 1 && (

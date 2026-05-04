@@ -106,15 +106,16 @@ export default function HowItWorks() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: "-50px" }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="mb-12"
+          className=" mb-10 md:mb-12"
         >
           <p className="text-[#F59E0B] text-sm font-poppins font-semibold tracking-[0.1em] uppercase mb-3">
             How it works
           </p>
-          <h2 className="text-[28px] sm:text-[36px] md:text-[42px] lg:text-[48px] text-[#162725] mb-1 font-bold font-cormorant">
-            Built on Identity, Visibility & Trust
+          <h2 className="text-4xl leading-[1.1] md:text-[42px] mb-3 lg:text-[48px] text-[#162725] mb-1 font-bold font-cormorant">
+            Built on Identity, <br className="block sm:hidden" />
+            Visibility & Trust
           </h2>
-          <p className="text-[#374151] XS font-nunito">
+          <p className="text-[#374151] text-[12px] md:text-[14px] leading-6 font-poppins">
             YVITY helps advisors build professional credibility and helps
             customers find trusted advisors with complete confidence.
           </p>

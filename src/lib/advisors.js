@@ -1,6 +1,12 @@
 import "server-only";
 
 import { createAdminClient, createClient } from "@/lib/server";
+import { ValidateUser } from "./auth/ValidateUser";
+import { NextResponse } from "next/server";
+import {
+  calculateTotalClients,
+  calculateTotalExperienceYears,
+} from "@/lib/advisor/publicMetrics";
 
 const DEFAULT_CARD_METRICS = {
   exp: "0",
@@ -11,7 +17,6 @@ const DEFAULT_CARD_METRICS = {
 
 const PUBLIC_PROFILE_PATH_PREFIX = "/";
 const SEARCHABLE_SERVICE_TAGS = ["Life Insurance", "Health Insurance"];
-
 function normalizeValue(value) {
   return (value ?? "").trim().toLowerCase();
 }
@@ -31,6 +36,20 @@ function buildProfileUrl(profileSlug) {
   }
 
   return `${PUBLIC_PROFILE_PATH_PREFIX}${profileSlug}`;
+}
+
+function countRowsByAdvisorId(rows = []) {
+  const counts = new Map();
+
+  for (const row of rows) {
+    if (!row.advisor_id) {
+      continue;
+    }
+
+    counts.set(row.advisor_id, (counts.get(row.advisor_id) ?? 0) + 1);
+  }
+
+  return counts;
 }
 
 function deriveTags(services = [], achievements = []) {
@@ -65,7 +84,15 @@ function deriveTags(services = [], achievements = []) {
   return tags;
 }
 
-function mapAdvisorToCard(profile, usersById, scoresByAdvisorId, servicesByAdvisorId, achievementsByAdvisorId) {
+function mapAdvisorToCard(
+  profile,
+  usersById,
+  scoresByAdvisorId,
+  servicesByAdvisorId,
+  achievementsByAdvisorId,
+  recommendationsCountByAdvisorId,
+  testimonialsCountByAdvisorId
+) {
   const user = usersById.get(profile.advisor_id);
 
   if (!user) {
@@ -75,6 +102,10 @@ function mapAdvisorToCard(profile, usersById, scoresByAdvisorId, servicesByAdvis
   const score = Number(scoresByAdvisorId.get(profile.advisor_id)?.total_score ?? 0);
   const services = servicesByAdvisorId.get(profile.advisor_id) ?? [];
   const achievements = achievementsByAdvisorId.get(profile.advisor_id) ?? [];
+  const exp = calculateTotalExperienceYears(services);
+  const clients = calculateTotalClients(services);
+  const recs = recommendationsCountByAdvisorId.get(profile.advisor_id) ?? 0;
+  const reviews = testimonialsCountByAdvisorId.get(profile.advisor_id) ?? 0;
 
   return {
     id: profile.advisor_id,
@@ -92,6 +123,10 @@ function mapAdvisorToCard(profile, usersById, scoresByAdvisorId, servicesByAdvis
       .map((service) => service.service_type)
       .filter((serviceType) => SEARCHABLE_SERVICE_TAGS.includes(serviceType)),
     ...DEFAULT_CARD_METRICS,
+    exp: exp,
+    reviews: String(reviews),
+    recs: String(recs),
+    clients: String(clients),
   };
 }
 
@@ -120,6 +155,8 @@ export async function getPublicAdvisors() {
   const supabase =
     process.env.SUPABASE_SERVICE_ROLE_KEY ? createAdminClient() : await createClient();
 
+    const user = await ValidateUser();
+
   const { data: profiles, error: profilesError } = await supabase
     .from("advisor_profiles")
     .select("advisor_id, profile_slug, designation, subscription_plan")
@@ -136,8 +173,7 @@ export async function getPublicAdvisors() {
 
   const advisorIds = profiles.map((profile) => profile.advisor_id);
 
-  const [usersResult, scoresResult, servicesResult, achievementsResult] =
-    await Promise.all([
+  const [usersResult, scoresResult, servicesResult, achievementsResult, recommendationsResult, testimonialsResult] = await Promise.all([
       supabase
         .from("users")
         .select("id, name, profession, city, selfie_url")
@@ -148,11 +184,19 @@ export async function getPublicAdvisors() {
         .in("advisor_id", advisorIds),
       supabase
         .from("advisor_services")
-        .select("advisor_id, service_type")
+        .select("advisor_id, service_type, no_of_clients, from_year, to_year")
         .in("advisor_id", advisorIds),
       supabase
         .from("advisor_achievements")
         .select("advisor_id, achievement_year")
+        .in("advisor_id", advisorIds),
+      supabase
+        .from("advisor_recommendations")
+        .select("advisor_id")
+        .in("advisor_id", advisorIds),
+      supabase
+        .from("advisor_testimonials")
+        .select("advisor_id")
         .in("advisor_id", advisorIds),
     ]);
 
@@ -174,6 +218,18 @@ export async function getPublicAdvisors() {
     );
   }
 
+  if (recommendationsResult.error) {
+    throw new Error(
+      `Failed to load advisor recommendations: ${recommendationsResult.error.message}`
+    );
+  }
+
+  if (testimonialsResult.error) {
+    throw new Error(
+      `Failed to load advisor testimonials: ${testimonialsResult.error.message}`
+    );
+  }
+
   const usersById = new Map(
     (usersResult.data ?? []).map((user) => [user.id, user])
   );
@@ -182,6 +238,12 @@ export async function getPublicAdvisors() {
   );
   const servicesByAdvisorId = new Map();
   const achievementsByAdvisorId = new Map();
+  const recommendationsCountByAdvisorId = countRowsByAdvisorId(
+    recommendationsResult.data
+  );
+  const testimonialsCountByAdvisorId = countRowsByAdvisorId(
+    testimonialsResult.data
+  );
 
   for (const service of servicesResult.data ?? []) {
     const list = servicesByAdvisorId.get(service.advisor_id) ?? [];
@@ -195,18 +257,26 @@ export async function getPublicAdvisors() {
     achievementsByAdvisorId.set(achievement.advisor_id, list);
   }
 
-  return profiles
+  const advisors =  profiles
     .map((profile) =>
       mapAdvisorToCard(
         profile,
         usersById,
         scoresByAdvisorId,
         servicesByAdvisorId,
-        achievementsByAdvisorId
+        achievementsByAdvisorId,
+        recommendationsCountByAdvisorId,
+        testimonialsCountByAdvisorId
       )
     )
     .filter(Boolean)
     .sort((a, b) => b.score - a.score);
+
+    const filteredAdvisors = user?.id
+       ? advisors.filter((advisor) => advisor.id !== user.id)
+       : advisors;
+    
+     return filteredAdvisors.sort((a, b) => b.score - a.score);
 }
 
 export async function searchPublicAdvisors(filters = {}) {

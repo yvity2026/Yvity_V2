@@ -1,127 +1,87 @@
 /**
  * Saved Profiles Service
  * Handles all business logic for saved advisor profiles
+ * Uses clean architecture similar to getPublicAdvisors
  */
 
-const PAGINATION_LIMIT = 10;
+import { createAdminClient } from "@/lib/supabase/server";
 
-/**
- * Save an advisor profile for a user
- * @param {Object} supabase - Supabase client instance
- * @param {string} userId - User ID
- * @param {string} advisorProfileId - Advisor Profile ID
- * @returns {Object} - { data, error }
- */
-export async function saveAdvisorProfile(supabase, userId, advisorProfileId) {
-  try {
-    // Validate inputs
-    if (!userId || !advisorProfileId) {
-      throw new Error("User ID and Advisor Profile ID are required");
-    }
+const DEFAULT_CARD_METRICS = {
+  exp: "0",
+  reviews: "0",
+  recs: "0",
+  clients: "0",
+};
 
-    // Check if profile is already saved
-    const { data: existing, error: checkError } = await supabase
-      .from("saved_profiles")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("advisor_profile_id", advisorProfileId)
-      .maybeSingle();
+const PUBLIC_PROFILE_PATH_PREFIX = "/public-profile/";
+const SEARCHABLE_SERVICE_TAGS = ["Life Insurance", "Health Insurance"];
 
-    if (checkError) throw checkError;
-
-    if (existing) {
-      return {
-        data: existing,
-        error: null,
-        message: "Profile already saved",
-        isNew: false,
-      };
-    }
-
-    // Insert new saved profile
-    const { data, error } = await supabase
-      .from("saved_profiles")
-      .insert({
-        user_id: userId,
-        advisor_profile_id: advisorProfileId,
-      })
-      .select("*")
-      .single();
-
-    if (error) throw error;
-
-    return {
-      data,
-      error: null,
-      message: "Profile saved successfully",
-      isNew: true,
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error.message || "Failed to save profile",
-    };
-  }
+function buildProfileUrl(profileSlug) {
+  if (!profileSlug) return null;
+  return `${PUBLIC_PROFILE_PATH_PREFIX}${profileSlug}`;
 }
 
-/**
- * Remove a saved advisor profile
- * @param {Object} supabase - Supabase client instance
- * @param {string} userId - User ID
- * @param {string} advisorProfileId - Advisor Profile ID
- * @returns {Object} - { data, error }
- */
-export async function removeSavedProfile(supabase, userId, advisorProfileId) {
-  try {
-    if (!userId || !advisorProfileId) {
-      throw new Error("User ID and Advisor Profile ID are required");
-    }
+function deriveTags(services = [], achievements = []) {
+  const tags = [];
+  const serviceTypes = new Set(
+    services.map((service) => service.service_type).filter(Boolean)
+  );
+  const achievementValues = achievements
+    .map((achievement) => achievement.achievement_year)
+    .filter(Boolean);
 
-    const { data, error } = await supabase
-      .from("saved_profiles")
-      .delete()
-      .eq("user_id", userId)
-      .eq("advisor_profile_id", advisorProfileId)
-      .select("*")
-      .single();
+  if (serviceTypes.has("Life Insurance")) tags.push("Life Insurance");
+  if (serviceTypes.has("Health Insurance")) tags.push("Health Insurance");
+  if (achievementValues.some((value) => value?.startsWith("MDRT"))) tags.push("MDRT");
+  if (achievementValues.some((value) => value?.startsWith("COT"))) tags.push("COT");
+  if (achievementValues.some((value) => value?.startsWith("TOT"))) tags.push("TOT");
 
-    if (error) throw error;
+  return tags;
+}
 
-    return {
-      data,
-      error: null,
-      message: "Profile removed successfully",
-    };
-  } catch (error) {
-    return {
-      data: null,
-      error: error.message || "Failed to remove profile",
-    };
-  }
+function mapAdvisorToCard(
+  profile,
+  usersById,
+  scoresByAdvisorId,
+  servicesByAdvisorId,
+  achievementsByAdvisorId
+) {
+  const user = usersById.get(profile.advisor_id);
+
+  if (!user) return null;
+
+  const score = Number(scoresByAdvisorId.get(profile.advisor_id)?.total_score ?? 0);
+  const services = servicesByAdvisorId.get(profile.advisor_id) ?? [];
+  const achievements = achievementsByAdvisorId.get(profile.advisor_id) ?? [];
+
+  return {
+    id: profile.advisor_id,
+    name: user.name,
+    title: user.profession || profile.designation || "Insurance Advisor",
+    location: user.city || "Location not available",
+    avatarUrl: user.selfie_url || null,
+    showVerifiedBadge: profile.subscription_plan === "gold",
+    score: Math.max(0, Math.min(100, score)),
+    scoreLabel: `${score}/100`,
+    profileUrl: buildProfileUrl(profile.profile_slug),
+    tags: deriveTags(services, achievements),
+    serviceTypes: services
+      .map((service) => service.service_type)
+      .filter((serviceType) => SEARCHABLE_SERVICE_TAGS.includes(serviceType)),
+    ...DEFAULT_CARD_METRICS,
+  };
 }
 
 /**
  * Get saved profiles for a user with pagination
- * @param {Object} supabase - Supabase client instance
- * @param {string} userId - User ID
- * @param {number} page - Page number (1-indexed)
- * @param {number} limit - Number of items per page
- * @returns {Object} - { data, pagination, error }
+ * Returns data in AdvisorCard format ready for display
  */
-export async function getSavedProfiles(
-  supabase,
-  userId,
-  page = 1,
-  limit = PAGINATION_LIMIT
-) {
+export async function getSavedProfiles(supabase, userId, page = 1, limit = 10) {
   try {
-    if (!userId) {
-      throw new Error("User ID is required");
-    }
+    if (!userId) throw new Error("User ID is required");
 
-    // Validate pagination parameters
     const validPage = Math.max(1, parseInt(page) || 1);
-    const validLimit = Math.min(50, Math.max(1, parseInt(limit) || PAGINATION_LIMIT));
+    const validLimit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const offset = (validPage - 1) * validLimit;
 
     // Get total count
@@ -132,38 +92,20 @@ export async function getSavedProfiles(
 
     if (countError) throw countError;
 
-    // Get paginated data with advisor details
-    const { data, error } = await supabase
+    // Get saved profile IDs with advisor details
+    const { data: savedProfiles, error: savedError } = await supabase
       .from("saved_profiles")
       .select(
         `
         id,
-        created_at,
         advisor_profile_id,
+        created_at,
         advisor_profiles!inner (
           id,
-          user_id,
-          short_bio,
-          is_verified,
-          subscription_plan,
+          advisor_id,
           profile_slug,
-          ispublic_services,
-          ispublic_achievements,
-          ispublic_gallery,
-          ispublic_testimonials,
-          ispublic_professional,
-          users!inner (
-            id,
-            name,
-            email,
-            mobile,
-            mobile_number,
-            city,
-            profession,
-            selfie_url,
-            bio,
-            created_at
-          )
+          designation,
+          subscription_plan
         )
       `
       )
@@ -171,44 +113,89 @@ export async function getSavedProfiles(
       .order("created_at", { ascending: false })
       .range(offset, offset + validLimit - 1);
 
-    if (error) throw error;
+    if (savedError) throw savedError;
 
-    // Flatten the nested structure for easier frontend consumption
-    const flattened = (data || []).map((item) => ({
-      savedProfileId: item.id,
-      savedAt: item.created_at,
-      advisorProfile: {
-        id: item.advisor_profiles.id,
-        userId: item.advisor_profiles.user_id,
-        shortBio: item.advisor_profiles.short_bio,
-        isVerified: item.advisor_profiles.is_verified,
-        subscriptionPlan: item.advisor_profiles.subscription_plan,
-        profileSlug: item.advisor_profiles.profile_slug,
-        publicSettings: {
-          services: item.advisor_profiles.ispublic_services,
-          achievements: item.advisor_profiles.ispublic_achievements,
-          gallery: item.advisor_profiles.ispublic_gallery,
-          testimonials: item.advisor_profiles.ispublic_testimonials,
-          professional: item.advisor_profiles.ispublic_professional,
+    if (!savedProfiles?.length) {
+      return {
+        data: [],
+        pagination: {
+          currentPage: validPage,
+          pageSize: validLimit,
+          totalCount: 0,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPreviousPage: false,
         },
-        user: {
-          id: item.advisor_profiles.users.id,
-          name: item.advisor_profiles.users.name,
-          email: item.advisor_profiles.users.email,
-          phone: item.advisor_profiles.users.mobile || item.advisor_profiles.users.mobile_number,
-          city: item.advisor_profiles.users.city,
-          profession: item.advisor_profiles.users.profession,
-          avatar: item.advisor_profiles.users.selfie_url,
-          bio: item.advisor_profiles.users.bio,
-          memberSince: item.advisor_profiles.users.created_at,
-        },
-      },
-    }));
+        error: null,
+      };
+    }
+
+    const advisorIds = savedProfiles.map((sp) => sp.advisor_profiles.advisor_id);
+
+    // Fetch all related data in parallel
+    const [usersResult, scoresResult, servicesResult, achievementsResult] =
+      await Promise.all([
+        supabase
+          .from("users")
+          .select("id, name, profession, city, selfie_url")
+          .in("id", advisorIds),
+        supabase
+          .from("advisor_scores")
+          .select("advisor_id, total_score")
+          .in("advisor_id", advisorIds),
+        supabase
+          .from("advisor_services")
+          .select("advisor_id, service_type")
+          .in("advisor_id", advisorIds),
+        supabase
+          .from("advisor_achievements")
+          .select("advisor_id, achievement_year")
+          .in("advisor_id", advisorIds),
+      ]);
+
+    if (usersResult.error) throw new Error(`Failed to load users: ${usersResult.error.message}`);
+    if (scoresResult.error) throw new Error(`Failed to load scores: ${scoresResult.error.message}`);
+    if (servicesResult.error) throw new Error(`Failed to load services: ${servicesResult.error.message}`);
+    if (achievementsResult.error) throw new Error(`Failed to load achievements: ${achievementsResult.error.message}`);
+
+    // Build efficient lookup maps
+    const usersById = new Map((usersResult.data ?? []).map((user) => [user.id, user]));
+    const scoresByAdvisorId = new Map(
+      (scoresResult.data ?? []).map((score) => [score.advisor_id, score])
+    );
+    const servicesByAdvisorId = new Map();
+    const achievementsByAdvisorId = new Map();
+
+    for (const service of servicesResult.data ?? []) {
+      const list = servicesByAdvisorId.get(service.advisor_id) ?? [];
+      list.push(service);
+      servicesByAdvisorId.set(service.advisor_id, list);
+    }
+
+    for (const achievement of achievementsResult.data ?? []) {
+      const list = achievementsByAdvisorId.get(achievement.advisor_id) ?? [];
+      list.push(achievement);
+      achievementsByAdvisorId.set(achievement.advisor_id, list);
+    }
+
+    // Map saved profiles to AdvisorCard format
+    const advisorCards = savedProfiles
+      .map((savedProfile) =>
+        mapAdvisorToCard(
+          savedProfile.advisor_profiles,
+          usersById,
+          scoresByAdvisorId,
+          servicesByAdvisorId,
+          achievementsByAdvisorId
+        )
+      )
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
 
     const totalPages = Math.ceil((count || 0) / validLimit);
 
     return {
-      data: flattened,
+      data: advisorCards,
       pagination: {
         currentPage: validPage,
         pageSize: validLimit,
@@ -302,6 +289,92 @@ export async function checkMultipleProfilesSaved(
     return {
       savedProfiles: {},
       error: error.message || "Failed to check save status",
+    };
+  }
+}
+
+/**
+ * Save an advisor profile for a user
+ */
+export async function saveAdvisorProfile(supabase, userId, advisorProfileId) {
+  try {
+    if (!userId || !advisorProfileId) {
+      throw new Error("User ID and Advisor Profile ID are required");
+    }
+
+    // Check if profile is already saved
+    const { data: existing, error: checkError } = await supabase
+      .from("saved_profiles")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("advisor_profile_id", advisorProfileId)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+
+    if (existing) {
+      return {
+        data: existing,
+        error: null,
+        message: "Profile already saved",
+        isNew: false,
+      };
+    }
+
+    // Insert new saved profile
+    const { data, error } = await supabase
+      .from("saved_profiles")
+      .insert({
+        user_id: userId,
+        advisor_profile_id: advisorProfileId,
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    return {
+      data,
+      error: null,
+      message: "Profile saved successfully",
+      isNew: true,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error.message || "Failed to save profile",
+    };
+  }
+}
+
+/**
+ * Remove a saved advisor profile
+ */
+export async function removeSavedProfile(supabase, userId, advisorProfileId) {
+  try {
+    if (!userId || !advisorProfileId) {
+      throw new Error("User ID and Advisor Profile ID are required");
+    }
+
+    const { data, error } = await supabase
+      .from("saved_profiles")
+      .delete()
+      .eq("user_id", userId)
+      .eq("advisor_profile_id", advisorProfileId)
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    return {
+      data,
+      error: null,
+      message: "Profile removed successfully",
+    };
+  } catch (error) {
+    return {
+      data: null,
+      error: error.message || "Failed to remove profile",
     };
   }
 }

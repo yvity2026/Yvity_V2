@@ -283,7 +283,7 @@ export const AdvisorCard = ({
               className="w-5 h-5 text-[#facc15] mb-1"
             />
             <span className="text-[#0A4A4A] text-center text-[10px] sm:text-[12] md:text-[13px] lg:text-[12px] xl:text-[15px] font-semibold leading-none font-poppins">
-              {exp}
+              {exp}yrs
             </span>
             <span className="text-[#6B7280] text-center font-poppins text-[12px] sm:text-[13px] md:text-[14px] lg:text-[13px] xl:text-[15px] font-normal leading-none">
               Exp

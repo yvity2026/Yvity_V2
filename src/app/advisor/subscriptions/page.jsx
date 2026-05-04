@@ -112,41 +112,41 @@ const page = () => {
   };
 
   const handlePlanPayment = async (plan) => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const res = await fetch("/api/payment/createOrder", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        planId: plan.title.toLowerCase(),
-      }),
-    });
+      const res = await fetch("/api/payment/createOrder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId: plan.title.toLowerCase(),
+        }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    const options = {
-      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      amount: data.amount,
-      currency: "INR",
-      order_id: data.orderId,
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: data.amount,
+        currency: "INR",
+        order_id: data.orderId,
 
-      handler: async function () {
-        toast.success("Payment processing...");
+        handler: async function () {
+          toast.success("Payment processing...");
 
-        // DO NOT update DB here
-        // webhook will handle it
-      },
-    };
+          // DO NOT update DB here
+          // webhook will handle it
+        },
+      };
 
-    const razor = new window.Razorpay(options);
-    razor.open();
-  } catch (err) {
-    toast.error("Payment failed");
-  } finally {
-    setLoading(false);
-  }
-};
+      const razor = new window.Razorpay(options);
+      razor.open();
+    } catch (err) {
+      toast.error("Payment failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAutoRenew = async () => {
     if (!validateAutoRenew()) return;
@@ -167,7 +167,7 @@ const page = () => {
       setLoading(false);
     }
   };
-  const [isOn, setIsOn] = useState(false);
+  const [isOn, setIsOn] = useState(true);
   const formatRemaining = (expiresAt) => {
     if (!expiresAt) return "No active plan";
 
@@ -206,15 +206,20 @@ const page = () => {
     return `Expires: ${formattedDate} · ${days} days remaining`;
   };
 
-const getDaysRemaining = (expiresAt) => {
-  if (!expiresAt) return 0;
+  const getDaysRemaining = (expiresAt) => {
+    if (!expiresAt) return 0;
 
-  const diff = new Date(expiresAt) - new Date();
+    const diff = new Date(expiresAt) - new Date();
 
-  if (diff <= 0) return 0;
+    if (diff <= 0) return 0;
 
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-};
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  };
+
+  const daysRemaining = getDaysRemaining(advisor?.subscription_expires_at);
+
+  const isUnlimited =
+    daysRemaining === 0 && advisor?.subscription_plan === "free"; // adjust as needed
   return (
     <div className="p-4 md:p-6 lg:p-10 xl:px-15 pt-[24px] pb-[81px] flex flex-col gap-[26px]">
       <div className="w-full  h-auto  bg-white px-4 md:pl-[40px] md:pr-[44px] py-6 md:py-[33px] flex flex-col md:grid md:grid-cols-2 gap-6 md:gap-0 rounded-2xl bg-gradient-to-r from-[#094C4B] to-[#0A6A69] shadow-[0_0_2px_0_rgba(0,0,0,0.2)]">
@@ -248,7 +253,7 @@ const getDaysRemaining = (expiresAt) => {
               Renew Now
             </button>
 
-            <button
+            {/* <button
               className="
               text-[clamp(10px,1vw,14px)]
       w-full sm:w-auto   // ✅ FIXED (space added)
@@ -281,7 +286,7 @@ const getDaysRemaining = (expiresAt) => {
         <div className="hidden md:flex justify-end ">
           <span>
             <h3 className="text-[36px] font-bold text-right text-[#F8F6F1]">
-              {getDaysRemaining(advisor?.subscription_expires_at) ===0 && advisor?.subscription_plan === "plan" ? (<InfinityIcon/>) : getDaysRemaining(advisor?.subscription_expires_at)}
+              {isUnlimited ? <InfinityIcon /> : daysRemaining}
             </h3>
             <p className="text-[14px] text-right text-[#F8F6F1] ">
               Days Remaining
@@ -319,7 +324,7 @@ const getDaysRemaining = (expiresAt) => {
         </div>
       </div>
 
-      {isOn ? <Plans setIsUpgrade={setIsUpgrade}/> : <Pricing_History />}
+      {isOn ? <Plans setIsUpgrade={setIsUpgrade} /> : <Pricing_History />}
 
       {/* Modals */}
       {false && (

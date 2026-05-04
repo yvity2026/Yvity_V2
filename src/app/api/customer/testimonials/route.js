@@ -14,9 +14,10 @@ export async function POST(req) {
       content,
       media_url,
       testimonial_type = "text",
-      rating = 5,
-      is_verified = false,
+      testimonial_rating,
     } = body;
+
+    console.log(body)
 
     // 🔐 Validation
     if (!advisor_id || !name || !mobile_number) {
@@ -49,20 +50,19 @@ export async function POST(req) {
       currentUser = await ValidateUser();
       if (currentUser) {
         user_id = currentUser.id;
-        // If user is logged in, mobile is automatically verified
-        is_mobile_verified = true;
+        // // If user is logged in, mobile is automatically verified
+        // is_mobile_verified = true;
       }
     } catch (err) {
       // User not logged in - require OTP verification
-      if (!is_verified) {
+      // if (!is_verified) {
         return NextResponse.json(
           {
-            error: "Unauthenticated users must verify OTP",
-            require_otp: true,
+            error: "user must be logged in ",
           },
           { status: 403 }
         );
-      }
+      // }
       // OTP already verified, proceed
       is_mobile_verified = true;
     }
@@ -78,10 +78,9 @@ export async function POST(req) {
         testimonial_type,
         content: testimonial_type === "text" ? content : null,
         media_url: testimonial_type !== "text" ? media_url : null,
-        rating: Number(rating) || 5,
+        testimonial_rating: Number(testimonial_rating),
         status: is_mobile_verified ? "pending" : "unverified",
-        is_verified: is_mobile_verified,
-        is_mobile_verified,
+        is_verified: true,
       })
       .select()
       .single();
