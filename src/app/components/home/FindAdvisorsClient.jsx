@@ -332,6 +332,12 @@ export default function FindAdvisorsClient({ advisors }) {
           </p>
         ) : null}
 
+        {hasSearchInputs && isSearching ? (
+          <p className="mb-4 text-sm font-poppins text-[#6B7280]">
+            Searching...
+          </p>
+        ) : null}
+
         <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-3 mb-10 font-poppins">
           <button
             onClick={() => setActiveFilter("all")}

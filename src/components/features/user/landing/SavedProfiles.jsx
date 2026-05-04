@@ -1,9 +1,22 @@
 "use client"
-import React from 'react';
+import React, { useEffect } from 'react';
 import { IoPricetag } from 'react-icons/io5';
+import { useFetchSavedProfiles } from '@/hooks/useSavedProfiles';
+import { AdvisorCard } from '@/app/components/home-features/advisor-card';
 
-const SavedProfiles = ({ savedAdvisors = [] }) => {
-  const isEmpty = savedAdvisors.length === 0;
+const SavedProfiles = () => {
+  const {
+    profiles,
+    isLoading,
+    error,
+    fetchProfiles,
+  } = useFetchSavedProfiles();
+
+  useEffect(() => {
+    fetchProfiles(1, 12);
+  }, [fetchProfiles]);
+
+  const isEmpty = !isLoading && !error && profiles.length === 0;
 
   return (
     <section className="w-full bg-[#F9F8F3] py-16 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 min-h-[400px]">
@@ -15,8 +28,17 @@ const SavedProfiles = ({ savedAdvisors = [] }) => {
         </h2>
 
         {/* Content Container */}
-        <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 min-h-[300px] flex items-center justify-center p-8">
-          {isEmpty ? (
+        <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 min-h-[300px] p-8">
+          {isLoading ? (
+            <div className="flex items-center justify-center min-h-[240px] text-[#6b7280]">
+              Loading saved profiles...
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center min-h-[240px] text-[#dc2626]">
+              <p className="font-medium">Unable to load saved profiles.</p>
+              <p className="text-sm mt-2">{error}</p>
+            </div>
+          ) : isEmpty ? (
             /* Empty State */
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
@@ -36,13 +58,10 @@ const SavedProfiles = ({ savedAdvisors = [] }) => {
               </p>
             </div>
           ) : (
-            /* Grid for Saved Cards (when data exists) */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-              {/* map your imported Card component here */}
-              {savedAdvisors.map(advisor => (
-                <div key={advisor.id} className="p-4 border rounded-xl">
-                  Saved Advisor Content
-                </div>
+            /* Grid for Saved Cards */
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 w-full">
+              {profiles.map((advisor) => (
+                <AdvisorCard key={advisor.id} {...advisor} />
               ))}
             </div>
           )}

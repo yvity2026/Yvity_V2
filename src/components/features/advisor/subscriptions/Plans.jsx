@@ -9,16 +9,18 @@ import { pricingData } from "./pricingData";
 
 const Plans = ({ setIsUpgrade }) => {
   const { advisor } = useAuth();
-  const [loading, setLoading] = useState(false);
+  // const [loading, setLoading] = useState(false);
+  const [loadingPlan, setLoadingPlan] = useState(null);
   useEffect(() => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
     document.body.appendChild(script);
   }, []);
+  
   const handlePlanPayment = async (plan) => {
     try {
-      setLoading(true);
+      setLoadingPlan(plan.title);
 
       const res = await fetch("/api/payment/update-plan", {
         method: "POST",
@@ -42,7 +44,7 @@ const Plans = ({ setIsUpgrade }) => {
         order_id: data.orderId,
 
         handler: async function (response) {
-          // ⚠️ IMPORTANT: verify payment
+          //  IMPORTANT: verify payment
           const verify = await fetch("/api/payment/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -74,7 +76,7 @@ const Plans = ({ setIsUpgrade }) => {
       console.error(err);
       toast.error("Payment failed");
     } finally {
-      setLoading(false);
+      setLoadingPlan(null);
     }
   };
 
@@ -119,7 +121,7 @@ const Plans = ({ setIsUpgrade }) => {
                 ))}
               </ul>
               <button
-                disabled={loading}
+               disabled={loadingPlan === item.title}
                 className={`w-full mt-4 md:mt-0 flex items-center justify-center gap-2 rounded-full transition-all duration-500 ease-in-out text-[clamp(12px,1.5vw,16px)] ${item.buttonStyle}`}
                 onClick={() => {
                   // Free plan → no payment
@@ -135,7 +137,7 @@ const Plans = ({ setIsUpgrade }) => {
                   handlePlanPayment(item);
                 }}
               >
-                {loading ? "Processing..." : item.buttonText}
+                {loadingPlan === item.title ? "Processing..." : item.buttonText}
               </button>
             </div>
             {item.cover && (

@@ -158,17 +158,17 @@ const Hero = ({ advisor }) => {
         {/* </div> */}
         {/* Right side pannel */}
         <motion.div
-          // Added justify-center and items-center here
-          className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
-          initial={{ x: 100, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="w-[300px] md:h-[520px] md:w-[550px] h-full sm:w-[350px]  xl:w-auto mx-auto flex justify-center">
-            <AdvisorCard {...advisor} isButtonHover={true} />
-          </div>
-        </motion.div>
+  // Added justify-center and items-center here
+  className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
+  initial={{ x: 100, opacity: 0 }}
+  whileInView={{ x: 0, opacity: 1 }}
+  transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+  viewport={{ once: true, margin: "-100px" }}
+>
+  <div className="w-[300px] md:h-[520px] md:w-[550px] h-full sm:w-[350px]  xl:w-auto mx-auto flex justify-center">
+<AdvisorCard {...advisor} isButtonHover={true} />
+  </div>
+</motion.div>
       </div>
       {/* Count Bar */}
       <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
