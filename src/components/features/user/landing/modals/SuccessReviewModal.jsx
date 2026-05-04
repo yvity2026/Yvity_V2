@@ -65,12 +65,12 @@ const SuccessReviewModal = ({ isOpen, onClose, score = 12 }) => {
           <div className="text-4xl sm:text-5xl mb-3 sm:mb-4">🎉</div>
 
           <h3 className="text-[#0A4A4A] text-center text-2xl sm:text-[36px] font-bold font-cormorant leading-normal mb-2 sm:mb-3">
-            Profile Is Under review!
+            Advisor Profile Activated!
           </h3>
 
           <p className="text-[#6B7280] text-center text-xs sm:text-[14px] font-medium font-poppins leading-normal mb-4 sm:mb-6">
-            Your IRDAI details have been submitted. Our team will verify them
-            and activate your profile. Meanwhile try to add remaining details.
+            Your payment is verified and your advisor dashboard is ready.
+            Continue adding details to improve your profile.
           </p>
 
           {/* Score Card - Responsive */}
@@ -94,7 +94,7 @@ const SuccessReviewModal = ({ isOpen, onClose, score = 12 }) => {
           {/* Action Button - Responsive */}
           <button
             onClick={() => {
-              router.push("/");
+              router.push("/advisor/dashboard");
             }}
             className="w-full bg-[#0D4D4D] hover:bg-[#0A3D3D] text-white font-bold py-3 sm:py-4 rounded-lg sm:rounded-xl transition-all active:scale-[0.98] cursor-pointer text-sm sm:text-base"
           >

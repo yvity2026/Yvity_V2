@@ -4,7 +4,18 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-const PricingModal = ({ isOpen, onClose, userEmail, userName, onSuccess }) => {
+const PricingModal = ({
+  isOpen,
+  onClose,
+  userEmail,
+  userName,
+  userMobile,
+  onSuccess,
+  onPaymentStart,
+  onPaymentSuccess,
+  onPaymentError,
+  onPlanSelected,
+}) => {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [expandedPlan, setExpandedPlan] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -120,18 +131,28 @@ const handleFreePlan = async () => {
       method: "POST",
     });
 
-    if (!res.ok) throw new Error();
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(data?.error || "Failed to activate free plan");
+    }
 
     toast.success("Free plan activated successfully");
 
-    onSuccess?.({
+    const successPayload = {
       plan: "free",
       success: true,
-    });
+    };
 
-    onClose();
+    onSuccess?.(successPayload);
+    onPaymentSuccess?.(successPayload);
+
+    if (!onPaymentSuccess) {
+      onClose();
+    }
   } catch (err) {
-    toast.error("Failed to activate free plan");
+    onPaymentError?.(err);
+    toast.error(err?.message || "Failed to activate free plan");
   } finally {
     setIsProcessing(false);
   }
@@ -164,6 +185,7 @@ const handleFreePlan = async () => {
         description: `${plan.name} Plan Subscription`,
         image: "/logo.png", // Optional: Add your logo URL
         order_id: orderData.orderId,
+        remember_customer: false,
         handler: async function (response) {
           try {
             const res = await fetch("/api/payment/verify", {
@@ -178,25 +200,34 @@ const handleFreePlan = async () => {
               }),
             });
 
-            if (!res.ok) {
-              toast.error("Payment verification failed");
+            const result = await res.json().catch(() => ({}));
+
+            if (!res.ok || !result?.success) {
+              toast.error(result?.error || "Payment verification failed");
               setIsProcessing(false);
               return;
             }
 
-            // DO NOT mark success here
-            toast.loading("Payment received. Activating your plan...");
+            toast.success("Payment verified. Your advisor plan is active.");
 
             if (onSuccess) {
               onSuccess({
                 plan: plan.id,
-                success: "processing",
+                success: true,
               });
             }
-            onClose();
+            onPaymentSuccess?.({
+              plan: plan.id,
+              success: true,
+              activation: result.activation,
+            });
+            if (!onPaymentSuccess) {
+              onClose();
+            }
             setIsProcessing(false);
           } catch (err) {
             console.error(err);
+            onPaymentError?.(err);
             toast.error("Verification error");
             setIsProcessing(false);
           }
@@ -204,7 +235,8 @@ const handleFreePlan = async () => {
 
         prefill: {
           name: userName || "Customer",
-          email: userEmail || "customer@example.com",
+          email: userEmail || "",
+          contact: String(userMobile || "").replace(/\D/g, ""),
         },
         notes: {
           plan: plan.id,
@@ -224,6 +256,7 @@ const handleFreePlan = async () => {
       razorpay.open();
     } catch (error) {
       console.error("Payment initialization error:", error);
+      onPaymentError?.(error);
       toast.error("Failed to initialize payment. Please try again.");
       setIsProcessing(false);
     }
@@ -243,6 +276,7 @@ const handleFreePlan = async () => {
 
   const handlePlanClick = (planKey) => {
     setSelectedPlan(planKey);
+    onPlanSelected?.(plans[planKey]?.name || planKey);
     if (expandedPlan === planKey) {
       setExpandedPlan(null);
     } else {
