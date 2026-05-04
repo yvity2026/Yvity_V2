@@ -18,7 +18,7 @@ import PaymentProcessingModal from "./modals/PaymentProcessingModal";
 
 const Header = () => {
   const router = useRouter();
-  const { user, advisor, loading, setLoading, setUser } = useAuth();
+  const { user, advisor, loading, setLoading, setUser, setAdvisor } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
@@ -53,6 +53,23 @@ const Header = () => {
       clearBrowserCookies();
       if (setUser) setUser(null);
       window.location.href = "/";
+    }
+  };
+
+  const refreshAuthState = async () => {
+    const [userRes, advisorRes] = await Promise.all([
+      fetch("/api/auth/me"),
+      fetch("/api/advisor/auth/me"),
+    ]);
+
+    if (userRes.ok) {
+      const userResult = await userRes.json();
+      setUser?.(userResult?.data || null);
+    }
+
+    if (advisorRes.ok) {
+      const advisorResult = await advisorRes.json();
+      setAdvisor?.(advisorResult?.data || null);
     }
   };
 
@@ -453,6 +470,9 @@ const Header = () => {
             <>
               <PricingModal
                 isOpen={true}
+                userName={user?.name}
+                userEmail={user?.email}
+                userMobile={user?.mobile || user?.mobile_number}
                 onClose={() => {
                   if (!paymentStatus) {
                     setActiveModal(null);
@@ -462,8 +482,11 @@ const Header = () => {
                 form={profileFormData}
                 onPlanSelected={(planName) => setSelectedPlan(planName)}
                 onPaymentStart={() => setPaymentStatus("processing")}
-                onPaymentSuccess={() => {
+                onPaymentSuccess={async () => {
                   setPaymentStatus("activating");
+                  await refreshAuthState().catch((error) => {
+                    console.error("Failed to refresh auth state:", error);
+                  });
                   setActiveModal(MODALS.SUCCESS);
                   setTimeout(() => {
                     setPaymentStatus(null);

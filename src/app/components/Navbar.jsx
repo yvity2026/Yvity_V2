@@ -159,7 +159,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import LoginModal from "../auth/LoginModal";
 import RegistrationModal from "../auth/RegistrationModal";
 
@@ -175,10 +175,25 @@ export const scrollToSection = (id) => {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 };
 
-const Navbar = () => {
+const Navbar = ({ initialLoginOpen = false }) => {
   const [isopen, setIsOpen] = useState(false);
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(initialLoginOpen);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("login") === "true") {
+      params.delete("login");
+      params.delete("reason");
+      params.delete("next");
+
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, []);
+
   return (
     <nav className="fixed inset-x-0 top-0 z-50">
       <div className="mx-auto flex w-full max-w-[1536px] justify-center px-3 sm:px-4 lg:px-6">

@@ -578,14 +578,14 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     }
   };
 
-  const stopCamera = () => {
+  function stopCamera() {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-  };
+  }
 
-  const captureImageAndUpload = async () => {
+  async function captureImageAndUpload() {
     if (!videoRef.current || !canvasRef.current) return;
 
     // Ensure video has loaded properties
@@ -627,7 +627,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       toast.error("Network error during upload");
       setSelfieState("instructions");
     }
-  };
+  }
 
   // Custom handlers to sync local UI logic with React Hook Form
   const handlePhoneChange = (e) => {
