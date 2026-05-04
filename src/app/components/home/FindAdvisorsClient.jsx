@@ -164,7 +164,7 @@ export default function FindAdvisorsClient({ advisors }) {
   return (
     <section
       id="find-advisors"
-      className="w-full overflow-x-hidden bg-[#F8F6F1] px-2 py-16 md:px-2.5 md:py-14"
+      className="w-full bg-[#F8F6F1] py-10 md:py-14 p-3 overflow-x-hidden"
     >
       <div className="max-w-384 mx-auto px-0 lg:px-3 xl:px-8">
         <motion.div
@@ -181,13 +181,13 @@ export default function FindAdvisorsClient({ advisors }) {
             Discover Verified Advisors
             <br className="hidden lg:block" /> Near You
           </h2>
-          <p className="text-[#374151] text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] font-nunito">
+          <p className="text-[#374151] text-[12px] leading-6 sm:text-[13px] md:text-[14px] lg:text-[16px] font-poppins">
             Search from 500+ YVITY verified insurance advisors across India.
           </p>
         </motion.div>
 
         <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x font-poppins">
-          <div className="w-full md:flex-[0.5] py-3 md:py-4 pl-4 md:pl-5 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
+          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
             <img
               src="/svgs/home/advisor_card/boxicons_location.svg"
               alt="location"
@@ -332,13 +332,7 @@ export default function FindAdvisorsClient({ advisors }) {
           </p>
         ) : null}
 
-        {hasSearchInputs && isSearching ? (
-          <p className="mb-4 text-sm font-poppins text-[#6B7280]">
-            Searching...
-          </p>
-        ) : null}
-
-        <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-3 mb-10 font-nunito">
+        <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-3 mb-10 font-poppins">
           <button
             onClick={() => setActiveFilter("all")}
             className={`cursor-pointer whitespace-nowrap px-5 py-2.5 rounded-full text-[12px] font-semibold shadow-sm tracking-wide border ${
@@ -473,7 +467,7 @@ export default function FindAdvisorsClient({ advisors }) {
           <button
             type="button"
             onClick={resetSearch}
-            className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] flex w-[80%] sm:w-[300px] md:w-[350px] lg:w-[409px] h-[52px] px-[22px] py-[14px] justify-center items-center gap-[10px]"
+            className="cursor-pointer text-[10px] md:text-[16px] bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] flex w-[80%] px-6 py-3 font-bold md:px-[22px] md:py-[14px] justify-center items-center gap-[10px]"
           >
             View All Advisors
             <svg
