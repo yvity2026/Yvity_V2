@@ -11,7 +11,6 @@ export async function POST(req) {
       advisor_id,
       mobile_number,
       recommendations,
-      verification_token,
     } = body;
 
     // 🔐 Basic validation
@@ -47,45 +46,45 @@ export async function POST(req) {
         is_mobile_verified = true;
       }
     } catch (err) {
-      // Not logged in → must verify OTP
-      if (!verification_token) {
-        return NextResponse.json(
-          { error: "OTP verification required", require_otp: true },
-          { status: 403 }
-        );
-      }
+      // // Not logged in → must verify OTP
+      // if (!verification_token) {
+      //   return NextResponse.json(
+      //     { error: "OTP verification required", require_otp: true },
+      //     { status: 403 }
+      //   );
+      // }
 
-      // ✅ Decode token
-      let decoded;
-      try {
-        decoded = JSON.parse(
-          Buffer.from(verification_token, "base64").toString()
-        );
-      } catch {
-        return NextResponse.json(
-          { error: "Invalid verification token" },
-          { status: 401 }
-        );
-      }
+      // // ✅ Decode token
+      // let decoded;
+      // try {
+      //   decoded = JSON.parse(
+      //     Buffer.from(verification_token, "base64").toString()
+      //   );
+      // } catch {
+      //   return NextResponse.json(
+      //     { error: "Invalid verification token" },
+      //     { status: 401 }
+      //   );
+      // }
 
-      // ✅ Validate token
-      if (decoded.mobile_number !== mobile_number) {
-        return NextResponse.json(
-          { error: "Token mobile mismatch" },
-          { status: 401 }
-        );
-      }
+      // // ✅ Validate token
+      // if (decoded.mobile_number !== mobile_number) {
+      //   return NextResponse.json(
+      //     { error: "Token mobile mismatch" },
+      //     { status: 401 }
+      //   );
+      // }
 
-      // ⏱ Expiry check (10 mins)
-      const TEN_MIN = 10 * 60 * 1000;
-      if (Date.now() - decoded.verified_at > TEN_MIN) {
-        return NextResponse.json(
-          { error: "OTP expired" },
-          { status: 401 }
-        );
-      }
+      // // ⏱ Expiry check (10 mins)
+      // const TEN_MIN = 10 * 60 * 1000;
+      // if (Date.now() - decoded.verified_at > TEN_MIN) {
+      //   return NextResponse.json(
+      //     { error: "OTP expired" },
+      //     { status: 401 }
+      //   );
+      // }
 
-      is_mobile_verified = true;
+      // is_mobile_verified = true;
     }
 
     // ✅ Insert
@@ -97,8 +96,8 @@ export async function POST(req) {
         mobile_number,
         recommendations,
         status: "pending",
-        is_verified: is_mobile_verified,
-        is_mobile_verified,
+        // is_verified: is_mobile_verified,
+        is_mobile_verified: true,
       })
       .select()
       .single();

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createAdminClient, createClient } from "@/lib/server";
+import { ValidateUser } from "./auth/ValidateUser";
+import { NextResponse } from "next/server";
 
 const DEFAULT_CARD_METRICS = {
   exp: "0",
@@ -120,6 +122,8 @@ export async function getPublicAdvisors() {
   const supabase =
     process.env.SUPABASE_SERVICE_ROLE_KEY ? createAdminClient() : await createClient();
 
+    const user = await ValidateUser();
+
   const { data: profiles, error: profilesError } = await supabase
     .from("advisor_profiles")
     .select("advisor_id, profile_slug, designation, subscription_plan")
@@ -195,7 +199,7 @@ export async function getPublicAdvisors() {
     achievementsByAdvisorId.set(achievement.advisor_id, list);
   }
 
-  return profiles
+  const advisors =  profiles
     .map((profile) =>
       mapAdvisorToCard(
         profile,
@@ -207,9 +211,16 @@ export async function getPublicAdvisors() {
     )
     .filter(Boolean)
     .sort((a, b) => b.score - a.score);
+
+    const filteredAdvisors = user?.id
+       ? advisors.filter((advisor) => advisor.id !== user.id)
+       : advisors;
+    
+     return filteredAdvisors.sort((a, b) => b.score - a.score);
 }
 
-export async function searchPublicAdvisors(filters = {}) {
-  const advisors = await getPublicAdvisors();
-  return filterAdvisors(advisors, filters);
-}
+
+// export async function searchPublicAdvisors(filters = {}) {
+//   const advisors = await getPublicAdvisors();
+//   return filterAdvisors(advisors, filters);
+// }

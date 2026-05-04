@@ -25,7 +25,7 @@ const Getstarted = () => {
       title: "Looking for an Advisor?",
       imagePath: "/svgs/home/glyphs-poly_search.svg",
       description:
-        "Discover verified advisors, read authentic reviews, and make informed decisions with confidence on YVITY.",
+        "“Don't just take someone's word for it. Find advisors who've already proven their credibility”",
       checkpoints: [
         "Discover verified advisors",
         "Read authentic reviews",
@@ -38,17 +38,17 @@ const Getstarted = () => {
   ];
   return (
     <section className="py-12 md:py-16 lg:py-20 w-full bg-[linear-gradient(104deg,#073232_12.09%,#0E7B7B_97.27%)] flex justify-center items-center overflow-x-hidden">
-      <div className="w-full max-w-384 px-4 sm:px-1 md:px-6 lg:px-16 flex flex-col justify-center items-center md:items-start gap-[43px]">
-        <span className="flex flex-col items-center md:items-start gap-4">
+      <div className="w-full max-w-384 px-4 sm:px-1 md:px-6 lg:px-10 flex flex-col justify-center items-center md:items-start gap-[43px]">
+        <span className="flex flex-col items-start gap-4">
           <p className="text-[#F59E0B] font-poppins text-sm font-semibold uppercase tracking-[1.4px]">
             Get Started
           </p>
-          <p className="text-[#F8F6F1] font-cormorant text-[22px] sm:text-[28px] md:text-[36px] lg:text-[48px] font-bold md:leading-12.5 text-center md:text-left">
+          <p className="text-[#F8F6F1] font-cormorant text-3xl sm:text-[28px] md:text-[36px] lg:text-[48px] font-bold md:leading-12.5 text-left">
             Your Credibility Journey Starts Here
           </p>
-          <p className="text-[#C0C0C0] font-nunito text-sm sm:text-base font-normal md:leading-[26px] text-center md:text-left">
-            Whether you're an advisor building your presence or a client looking
-            for someone you can trust — YVITY is your starting point.
+          <p className="text-[#C0C0C0] font-poppins text-[12px] leading-6 sm:text-base md:leading-[26px] text-left">
+            "Whether you're an advisor building your presence or a client looking
+            for someone you can trust — YVITY is your starting point."
           </p>
         </span>
         <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-12 w-full">
@@ -71,19 +71,19 @@ const Getstarted = () => {
               <p className="text-[#F8F6F1] font-poppins text-base sm:text-lg md:text-xl font-bold">
                 {item.title}
               </p>
-              <p className="text-[#C6C6C6] font-poppins text-xs italic font-normal">
+              <p className="text-[#C6C6C6] font-poppins text-sm md:text-xs italic font-normal">
                 {item.description}
               </p>
-              <ul className="text-[#C6C6C6] font-poppins text-xs font-normal space-y-2 sm:space-y-3">
+              <ul className="text-[#C6C6C6] font-poppins text-[12px] md:text-xs font-normal space-y-3">
                 {item.checkpoints.map((checkpoint, idx) => (
                   <li key={idx} className="flex items-start gap-3">
-                    <FaCheck />
+                    <FaCheck className="text-[#F59E0B]"/>
                     {checkpoint}
                   </li>
                 ))}
               </ul>
               <button
-                className={`${item.buttonStyle} h-10 sm:h-11 w-full sm:w-auto px-4 sm:px-6 text-white hover:rounded-3xl hover:bg-[linear-gradient(90deg,rgba(217,119,6,0.9)_0%,rgba(255,169,70,0.9)_100%)] hover:shadow-3xl cursor-pointer`}
+                className={`${item.buttonStyle} text-[10px] w-full sm:w-auto p-3 sm:px-6 md:py-[14px] text-white hover:rounded-3xl hover:bg-[linear-gradient(90deg,rgba(217,119,6,0.9)_0%,rgba(255,169,70,0.9)_100%)] hover:shadow-3xl cursor-pointer mt-2`}
               >
                 {item.buttonText} <FaArrowRight />
               </button>

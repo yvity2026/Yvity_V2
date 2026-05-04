@@ -110,17 +110,17 @@ const Pricing = () => {
   return (
     <section
       id="pricing"
-      className="py-12 sm:py-16 md:py-20 flex flex-col items-center md:gap-10  lg:py-[71px] bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden"
+      className="py-12 sm:py-16 md:py-6 flex flex-col items-center md:gap-10  lg:py-[71px] bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden"
     >
-      <div className="flex flex-col w-full max-w-384 px-1 lg:px-16 md:px-6  sm:px-1">
-        <span className="flex flex-col justify-center items-center md:gap-4 md:items-start">
-          <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm uppercase font-semibold">
+      <div className="flex flex-col w-full max-w-384 px-1 lg:px-6 xl:px-16  md:px-1  sm:px-1">
+        <span className="flex flex-col justify-center md:gap-4 items-start pl-3">
+          <p className="font-poppins tracking-[1.4px] text-[#F59E0B] text-sm md:text-base uppercase font-semibold">
             Pricing
           </p>
-          <p className=" text-[22px] sm:text-[28px] md:text-[36px] lg:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
+          <p className=" text-3xl  md:text-[36px] lg:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
             Simple, Tranparent Pricing
           </p>
-          <p className="text-xs font-normal md:self-stretch md:leading-6.5 text-black font-nunito text-center md:text-left">
+          <p className="text-[12px] md:text-[14px] leading-6 font-normal md:self-stretch md:leading-6.5 text-black font-poppins text-left">
             Start free and upgrade when you’re ready. No hidden charges.
           </p>
         </span>
@@ -153,7 +153,7 @@ const Pricing = () => {
                 </span>
               </p>
               {item.message ? (
-                <p className=" text-[15px] md:text-[11px] lg:text-[13px] xl:text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-nunito">
+                <p className=" text-[15px] md:text-[11px] lg:text-[13px] xl:text-[16px] font-normal leading-[26px] text-[var(--Body-content,#374151)] font-poppins">
                   {item.message}
                 </p>
               ) : (
@@ -166,7 +166,7 @@ const Pricing = () => {
                   {item.features.map((feature, idx) => (
                     <li
                       key={idx}
-                      className="lg:text-base md:text-sm text-md xl:font-normal md:leading-[26px] text-slate-700 font-nunito flex items-center gap-4"
+                      className="lg:text-base md:text-sm text-md xl:font-normal md:leading-[26px] text-slate-700 font-poppins flex items-center gap-4"
                     >
                       <FaCheck className="text-[#065F46]" />
                       {feature}
@@ -177,7 +177,7 @@ const Pricing = () => {
                   {item.nonFeatures?.map((nonFeature, idx) => (
                     <li
                       key={idx}
-                      className="lg:text-base md:text-sm text-md font-normal md:leading-[26px] text-slate-700 font-nunito flex md:items-center gap-4"
+                      className="lg:text-base md:text-sm text-md font-normal md:leading-[26px] text-slate-700 font-poppins flex md:items-center gap-4"
                     >
                       <RxCross2 />
                       {nonFeature}
@@ -193,7 +193,7 @@ const Pricing = () => {
               </div>
               {item.cover && (
                 <span
-                  className={`${item.coverStyle} flex items-center text-xs gap-1 font-poppins font-semibold md:gap-2 p-3`}
+                  className={`${item.coverStyle} flex items-center text-[10px] whitespace-nowrap px-3 py-1 gap-1 font-poppins font-semibold md:gap-2 mb-1`}
                 >
                   <Check size={16} />
                   {item.cover}

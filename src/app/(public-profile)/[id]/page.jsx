@@ -648,7 +648,7 @@ const PublicProfilePage = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          advisor_id: advisorId,
+          advisor_id: advisor?.advisor_id,
           mobile_number: mobile,
           recommendations: selectedReasons,
         }),
@@ -757,7 +757,7 @@ const PublicProfilePage = () => {
           throw new Error(result?.error || "Failed to load advisor profile");
         }
 
-        setProfile(result.data);
+        setProfile(result?.data);
         setPageStatus("ready");
       } catch (error) {
         console.error("Advisor fetch failed:", error);
@@ -888,12 +888,10 @@ const PublicProfilePage = () => {
     },
   ];
 
-  function ProfilePage({ profile }) {
-    const handleSaveComplete = (savedProfile) => {
-      console.log("Profile saved:", savedProfile);
-      // Update UI or show custom message
-    };
-  }
+  const handleSaveComplete = (savedProfile) => {
+    console.log("Profile saved:", savedProfile);
+    // Update UI or show custom message
+  };
 
   const handleRemoveComplete = (removedProfile) => {
     console.log("Profile removed:", removedProfile);
@@ -980,12 +978,12 @@ const PublicProfilePage = () => {
 
   return (
     <div className="bg-[#F8F6F1]">
-      {profile && (
+      {profile && advisor?.id && (
         <FloatingSaveButton
-          profileId={profile.id}
-          profileName={profile.name}
-          profileImage={profile.profile_url}
-          // initialSaved={profile.isAlreadySaved || false}
+          profileId={advisor.id}
+          profileName={user?.name}
+          profileImage={user?.selfie_url}
+          onSaveComplete={handleSaveComplete}
           onRemoveComplete={handleRemoveComplete}
         />
       )}
@@ -1222,14 +1220,14 @@ const PublicProfilePage = () => {
                       const getLockStatus = () => {
                         switch (item.label) {
                           case "Recommendations":
-                            return advisor?.subscription_plan === "free";
+                            return  advisor?.subscription_plan === "free";
                           case "Testimonials":
-                            return true;
+                            return false;
                           case "Share":
                             return false;
                           case "QR Code":
                             return (
-                              advisor?.subscription_plan === "free" &&
+                              advisor?.subscription_plan === "free" ||
                               advisor?.subscription_plan === "silver"
                             );
                           default:
@@ -1742,6 +1740,8 @@ const PublicProfilePage = () => {
       {activeModal === MODALS.TESTIMONIAL && (
         <GiveTestimonialModal
           open={activeModal}
+          advisorId={advisor?.advisor_id}
+          plan={advisor?.subscription_plan}
           onClose={() => setActiveModal(null)}
           loading={recommendLoading}
         />
@@ -1823,7 +1823,7 @@ const PublicProfilePage = () => {
             {/* Body - Adjusted gap and padding for vertical efficiency */}
             <div className="p-7 space-y-5">
               <p className="text-slate-500 text-[1.05rem]">
-                {` Why do you recommend ${advisor.name}?`}
+                {` Why do you recommend ${user?.name}?`}
               </p>
 
               {/* Grid remains responsive but compact */}
@@ -1923,8 +1923,8 @@ const PublicProfilePage = () => {
 
               {/* Input Section */}
               <div className="space-y-2">
-                <label className="block font-bold text-slate-800 text-base">
-                  Mobile (OTP Verification){" "}
+                <label className="block font-bold text-slate-800 font-poppins text-base">
+                  Mobile{" "}
                   <span className="text-red-500">*</span>
                 </label>
                 <input
