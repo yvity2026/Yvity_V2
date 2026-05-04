@@ -1,0 +1,360 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/context/AuthUserContext";
+import { AdvisorCard } from "@/app/components/home-features/advisor-card";
+
+const FILTER_OPTIONS = [
+  { key: "all", label: "All Advisors" },
+  { key: "top", label: "Top Rated", icon: "\u2605" },
+  { key: "verified", label: "Verified", icon: "verified" },
+  { key: "mdrt", label: "MDRT", icon: "\u{1F3C6}" },
+  { key: "cot", label: "COT", icon: "\u{1F3C6}" },
+  { key: "tot", label: "TOT", icon: "\u{1F3C6}" },
+];
+
+const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
+  const [location, setLocation] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchService, setSearchService] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [isServiceMenuOpen, setIsServiceMenuOpen] = useState(false);
+  const serviceMenuRef = useRef(null);
+  const { user } = useAuth();
+
+  const serviceOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          advisors
+            .flatMap((advisor) => advisor.serviceTypes ?? [])
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [advisors],
+  );
+
+  useEffect(() => {
+    function handlePointerDown(event) {
+      if (!serviceMenuRef.current?.contains(event.target)) {
+        setIsServiceMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, []);
+
+  const filteredAdvisors = useMemo(() => {
+    return advisors.filter((advisor) => {
+      const advisorName = String(advisor?.name || "").toLowerCase();
+      const advisorTitle = String(advisor?.title || "").toLowerCase();
+      const advisorLocation = String(advisor?.location || "").toLowerCase();
+      const advisorServiceTypes = Array.isArray(advisor?.serviceTypes)
+        ? advisor.serviceTypes
+        : [];
+      const advisorTags = Array.isArray(advisor?.tags) ? advisor.tags : [];
+
+      const matchesSearch =
+        !searchQuery.trim() ||
+        advisorName.includes(searchQuery.trim().toLowerCase()) ||
+        advisorTitle.includes(searchQuery.trim().toLowerCase());
+
+      const matchesLocation =
+        !location.trim() ||
+        advisorLocation.includes(location.trim().toLowerCase());
+
+      const matchesService =
+        !searchService || advisorServiceTypes.includes(searchService);
+
+      let matchesFilter = true;
+
+      if (activeFilter === "top") {
+        matchesFilter = Number(advisor?.score || 0) >= 75;
+      }
+
+      if (activeFilter === "verified") {
+        matchesFilter = advisor?.showVerifiedBadge === true;
+      }
+
+      if (activeFilter === "mdrt") {
+        matchesFilter = advisorTags.includes("MDRT");
+      }
+
+      if (activeFilter === "cot") {
+        matchesFilter = advisorTags.includes("COT");
+      }
+
+      if (activeFilter === "tot") {
+        matchesFilter = advisorTags.includes("TOT");
+      }
+
+      return (
+        matchesSearch && matchesLocation && matchesService && matchesFilter
+      );
+    });
+  }, [activeFilter, advisors, location, searchQuery, searchService]);
+
+  const hasActiveFilters =
+    activeFilter !== "all" ||
+    Boolean(location.trim()) ||
+    Boolean(searchQuery.trim()) ||
+    Boolean(searchService);
+
+  const displayedAdvisors = hasActiveFilters
+    ? filteredAdvisors.slice(0, 15)
+    : filteredAdvisors.slice(0, 9);
+
+  useEffect(() => {
+    if (!onSearchChange) {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      onSearchChange({
+        location,
+        searchQuery,
+        searchService,
+        activeFilter,
+      });
+    }, 200);
+
+    return () => clearTimeout(timeoutId);
+  }, [activeFilter, location, onSearchChange, searchQuery, searchService]);
+
+  const getGreeting = () => {
+    const now = new Date();
+    const indiaTime = new Date(
+      now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }),
+    );
+    const hour = indiaTime.getHours();
+
+    if (hour < 12) return ["Good morning", "\u2600\uFE0F"];
+    if (hour < 17) return ["Good afternoon", "\u{1F324}\uFE0F"];
+    if (hour < 21) return ["Good evening", "\u{1F307}"];
+    return ["Good night", "\u{1F319}"];
+  };
+
+  const wave = getGreeting();
+
+  return (
+    <div className="w-full mx-auto bg-[#0D4D4D] text-white pt-[66px] overflow-hidden font-poppins">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 pb-[39px]">
+        <div className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700 flex flex-col gap-3">
+          <p className="flex items-center gap-2 text-base font-normal text-[#B4B1AA]">
+            {wave[0]}, {user?.name}{" "}
+            <span role="img" aria-label="wave">
+              {wave[1]}
+            </span>
+          </p>
+          <h1 className="text-[#F8F6F1] text-[38px] font-bold font-cormorant">
+            Find Your{" "}
+            <span className="text-[#F59E0B] italic leading-normal">
+              Trusted
+            </span>{" "}
+            <br />
+            Insurance Advisor
+          </h1>
+        </div>
+
+        <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x font-poppins">
+          <div className="w-full md:flex-[0.5] py-3 md:py-4 pl-4 md:pl-5 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
+            <img
+              src="/svgs/home/advisor_card/boxicons_location.svg"
+              alt="location"
+              className="mr-1"
+            />
+            <input
+              type="text"
+              placeholder="City (e.g. Nellore, Hyderabad)"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full outline-none text-[13px] md:text-[12px] xl:text-[13px] placeholder-gray bg-transparent text-[#374151] truncate font-medium"
+            />
+          </div>
+
+          <div
+            ref={serviceMenuRef}
+            className="relative w-full md:w-auto py-3 md:py-4 px-4 md:px-5 flex items-center gap-1 text-gray-400 border-t md:border-t-0 border-gray-600"
+          >
+            <img
+              src="/svgs/home/advisor_card/charm_square-tick.svg"
+              alt="services"
+              className="w-4 h-4 flex-shrink-0"
+            />
+
+            <button
+              type="button"
+              onClick={() => setIsServiceMenuOpen((open) => !open)}
+              className="w-full md:w-36 flex items-center justify-between gap-2 text-left outline-none text-[13px] md:text-[12px] font-medium bg-transparent cursor-pointer text-[#374151]"
+            >
+              <span className="truncate">
+                {searchService || "All Services"}
+              </span>
+              <svg
+                className={`h-4 w-4 flex-shrink-0 text-[#6B7280] transition-transform ${
+                  isServiceMenuOpen ? "rotate-180" : ""
+                }`}
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.512a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+
+            {isServiceMenuOpen ? (
+              <div className="absolute left-0 top-full z-30 mt-2 w-[220px] overflow-hidden rounded-2xl border border-[#D7D7D7] bg-white shadow-[0_16px_40px_rgba(17,24,39,0.12)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchService("");
+                    setIsServiceMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center px-4 py-3 text-left text-[13px] font-medium font-poppins transition-colors ${
+                    searchService === ""
+                      ? "bg-[#0A4A4A] text-white"
+                      : "text-[#374151] hover:bg-[#F8F6F1]"
+                  }`}
+                >
+                  All Services
+                </button>
+                {serviceOptions.map((service) => (
+                  <button
+                    key={service}
+                    type="button"
+                    onClick={() => {
+                      setSearchService(service);
+                      setIsServiceMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center px-4 py-3 text-left text-[13px] font-medium font-poppins transition-colors ${
+                      searchService === service
+                        ? "bg-[#0A4A4A] text-white"
+                        : "text-[#374151] hover:bg-[#F8F6F1]"
+                    }`}
+                  >
+                    {service}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="w-full md:flex-[1.5] p-4 md:p-0 md:py-4 md:px-5 flex items-center border-t md:border-t-0 border-gray-600">
+            <div className="w-full flex items-center flex-grow overflow-hidden text-gray-400">
+              <img
+                src="/svgs/home/advisor_card/mdi_search.svg"
+                alt="Search"
+                className="mr-1"
+              />
+              <input
+                type="text"
+                placeholder="Search by name.."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full outline-none text-[13px] md:text-[12px] placeholder-gray bg-transparent text-[#111827] truncate font-medium"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-3 mb-10 font-nunito">
+          {FILTER_OPTIONS.map((filter) => (
+            <button
+              key={filter.key}
+              onClick={() => setActiveFilter(filter.key)}
+              className={`cursor-pointer whitespace-nowrap px-5 py-2.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 shadow-sm tracking-wide border ${
+                activeFilter === filter.key
+                  ? "bg-[#115e59] text-white"
+                  : "bg-white text-[#374151] border-gray-200"
+              }`}
+            >
+              {filter.icon === "verified" ? (
+                <img
+                  src="/svgs/home/advisor_card/material-icon-theme_verified.svg"
+                  alt="Verified"
+                  className="w-4 h-4"
+                />
+              ) : filter.icon ? (
+                <span className="text-[#f59e0b] text-[15px] leading-none">
+                  {filter.icon}
+                </span>
+              ) : null}
+              {filter.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="w-full bg-[#083D3D]/60 border-t border-white/5 md:px-[120px]">
+        <div className="mx-auto py-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-y-8 md:gap-y-0 text-center md:text-left xl:px-[150px]">
+            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:border-r border-white/10 px-4">
+              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
+                250+
+              </span>
+              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
+                Verified Advisors
+              </span>
+            </div>
+
+            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:justify-center md:border-r border-white/10 px-4">
+              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
+                30+
+              </span>
+              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
+                Cities Covered
+              </span>
+            </div>
+
+            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:justify-end px-4">
+              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
+                5,991+
+              </span>
+              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
+                Verified Reviews
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-3 sm:px-5 lg:px-6 xl:px-8 2xl:px-10 pt-[62px] pb-[54px] flex flex-col gap-10 bg-[#FFFFFF] w-full">
+        <span className="flex items-center justify-between">
+          <span className="text-[clamp(32px,5vw,48px)] leading-[50px] font-bold font-cormorant text-[#111827] flex items-center gap-3">
+            Featured
+            <p className="text-[clamp(32px,5vw,48px)] font-bold italic text-[#F59E0B] font-cormorant">
+              Advisors
+            </p>
+          </span>
+        </span>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 xl:gap-6">
+          {displayedAdvisors.map((advisor, index) => (
+            <div
+              key={advisor.id || index}
+              className="w-full max-w-[520px] mx-auto"
+            >
+              <AdvisorCard {...advisor} />
+            </div>
+          ))}
+        </div>
+
+        {!displayedAdvisors.length ? (
+          <div className="rounded-[28px] border border-[#D7D7D7] bg-white px-6 py-12 text-center font-poppins text-[#374151] shadow-sm">
+            No public advisors matched your search.
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+export default AdvisorSearchFilter;

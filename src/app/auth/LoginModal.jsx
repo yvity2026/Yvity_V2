@@ -14,9 +14,6 @@ import { verifyOtp } from "@/lib/api/auth/verifyOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
 import { generateAuthCode } from "@/lib/auth/code";
 
-const DASHBOARD_REDIRECT_FALLBACK =
-  process.env.NEXT_PUBLIC_DASHBOARD_URL || "http:localhost:3001";
-
 // Zod Validation Schema
 const loginSchema = z.object({
   mobile: z
@@ -235,9 +232,8 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
       }
 
-      const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
-      const code = generateAuthCode(result.userId)
-      window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
+      const code = generateAuthCode(result.userId);
+      window.location.assign(`/api/auth/validate?code=${encodeURIComponent(code)}`);
     } finally {
       setIsVerifyingOtp(false);
     }
@@ -399,7 +395,6 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
                           inputMode="numeric"
                           pattern="[0-9]*"
                           autoComplete="one-time-code"
-                          maxLength={1}
                           className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#F8F6F1] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                           value={digit}
                           onChange={(e) => handleOtpChange(idx, e.target.value)}

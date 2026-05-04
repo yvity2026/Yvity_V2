@@ -3,15 +3,13 @@ import nodemailer from "nodemailer";
 import { createAdminClient } from "@/lib/server";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp/sender";
 import { NextResponse } from "next/server";
+import { AUTH_DASHBOARD_PATH } from "@/lib/auth/redirects";
 
 const OTP_TTL_SECONDS = 5 * 60;
 const DEVICE_TOKEN_TTL_DAYS = 30;
 const PHONE_OTP_COOKIE = "yvity_phone_otp";
 const PHONE_VERIFIED_COOKIE = "yvity_phone_verified";
 const EMAIL_VERIFIED_COOKIE = "yvity_email_verified";
-const DASHBOARD_REDIRECT_URL =
-  process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
-
 const getOtpSecret = () =>
   process.env.OTP_SECRET ||
   process.env.NEXTAUTH_SECRET ||
@@ -81,11 +79,10 @@ const setAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
     maxAge,
   });
 };
-const loginAuthCookie = (response, name, domain, payload, maxAge = OTP_TTL_SECONDS) => {
+const loginAuthCookie = (response, name, payload, maxAge = OTP_TTL_SECONDS) => {
   response.cookies.set(name, JSON.stringify(payload), {
     httpOnly: true,
     sameSite: "none",
-    domain: domain,
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge,
@@ -722,7 +719,7 @@ export async function verifyOtpHandler(request) {
       success: true,
       userId: userRow?.id || null,
       isNewUser: isNewRegisteringUser,
-      redirectUrl: flow === "login" && userRow ? DASHBOARD_REDIRECT_URL : null,
+      redirectUrl: flow === "login" && userRow ? AUTH_DASHBOARD_PATH : null,
     });
 
     if (userRow?.id && userRow.device_tokens) {
@@ -975,7 +972,7 @@ export async function registerHandler(request) {
     const response = NextResponse.json({
       success: true,
       userId,
-      redirectUrl: DASHBOARD_REDIRECT_URL,
+      redirectUrl: AUTH_DASHBOARD_PATH,
     });
 
     clearAuthCookie(response, PHONE_VERIFIED_COOKIE);

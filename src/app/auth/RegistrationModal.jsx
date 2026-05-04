@@ -25,9 +25,6 @@ import { verifyEmailOtp } from "@/lib/api/auth/verifyEmailOtp";
 import { createFreshDeviceToken } from "@/lib/deviceToken";
 import { generateAuthCode } from "@/lib/auth/code";
 
-const DASHBOARD_REDIRECT_FALLBACK =
-  process.env.NEXT_PUBLIC_DASHBOARD_URL || "/dashboard";
-
 // Zod Validation Schema
 const registrationSchema = z.object({
   fullName: z.string().min(2, "Full name is required"),
@@ -42,7 +39,16 @@ const registrationSchema = z.object({
     .length(6, "6-digit OTP required")
     .optional()
     .or(z.literal("")),
-  dob: z.string().min(1, "Date of birth is required"),
+  dob: z.string().min(1, "Date of birth is required").refine((val) => {
+    const dob = new Date(val);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    return age >= 18;
+  }, "You must be at least 18 years old"),
   gender: z.string().min(1, "Gender is required"),
   email: z.string().email("Enter a valid email address"),
   city: z.string().min(1, "City is required"),
@@ -74,6 +80,9 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const [sideViewDetected, setSideViewDetected] = useState(false);
   const [eyesClosedDetected, setEyesClosedDetected] = useState(false);
   const [maskDetected, setMaskDetected] = useState(false);
+  const [isFaceModelLoading, setIsFaceModelLoading] = useState(false);
+  const [isFaceModelReady, setIsFaceModelReady] = useState(false);
+  const [faceModelError, setFaceModelError] = useState("");
   // Local array states purely for UI interaction (focus, paste, backspace)
   const [phoneOtp, setPhoneOtp] = useState(["", "", "", "", "", ""]);
   const phoneOtpRefs = useRef([]);
@@ -101,6 +110,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const modelRef = useRef(null);
+  const modelLoadPromiseRef = useRef(null);
   const authDeviceTokenRef = useRef("");
   const isModelLoadingRef = useRef(false);
   const animationFrameRef = useRef(null);
@@ -139,6 +149,58 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     setIsEmailOtpSent(false);
     setIsEmailVerified(false);
   };
+
+  async function loadFaceDetectionModel() {
+    if (modelRef.current) {
+      setIsFaceModelReady(true);
+      setFaceModelError("");
+      return true;
+    }
+
+    if (modelLoadPromiseRef.current) {
+      return modelLoadPromiseRef.current;
+    }
+
+    isModelLoadingRef.current = true;
+    setIsFaceModelLoading(true);
+    setFaceModelError("");
+
+    modelLoadPromiseRef.current = (async () => {
+      try {
+        const [tf, faceLandmarksDetection] = await Promise.all([
+          import("@tensorflow/tfjs"),
+          import("@tensorflow-models/face-landmarks-detection"),
+        ]);
+
+        await tf.ready();
+
+        const model = faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh;
+        const loadedModel = await faceLandmarksDetection.createDetector(model, {
+          runtime: "tfjs",
+          refineLandmarks: true,
+          maxFaces: 5,
+        });
+
+        modelRef.current = loadedModel;
+        setIsFaceModelReady(true);
+        setFaceModelError("");
+        return true;
+      } catch (err) {
+        console.error("Failed to load face detection model:", err);
+        setIsFaceModelReady(false);
+        setFaceModelError(
+          "Face detection is still loading. Refresh the page if it does not start.",
+        );
+        return false;
+      } finally {
+        isModelLoadingRef.current = false;
+        setIsFaceModelLoading(false);
+        modelLoadPromiseRef.current = null;
+      }
+    })();
+
+    return modelLoadPromiseRef.current;
+  }
 
   useEffect(() => {
     if (isOpen) {
@@ -187,37 +249,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
   }, [step]);
 
   useEffect(() => {
-    let isMounted = true;
-    const loadModel = async () => {
-      if (modelRef.current || isModelLoadingRef.current) return;
-      isModelLoadingRef.current = true;
-      try {
-        const tf = await import("@tensorflow/tfjs");
-        await tf.ready();
-        const faceLandmarksDetection =
-          await import("@tensorflow-models/face-landmarks-detection");
-        const model = faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh;
-        const detectorConfig = {
-          runtime: "tfjs",
-          refineLandmarks: true,
-          maxFaces: 5,
-        };
-        const loadedModel = await faceLandmarksDetection.createDetector(
-          model,
-          detectorConfig,
-        );
-        if (isMounted) modelRef.current = loadedModel;
-      } catch (err) {
-        console.error("Failed to load face detection model:", err);
-      }
-      if (isMounted) isModelLoadingRef.current = false;
-    };
-
-    if (isOpen) loadModel();
-    return () => {
-      isMounted = false;
-    };
-  }, [isOpen]);
+    if (isOpen && step === 4) {
+      void loadFaceDetectionModel();
+    }
+  }, [isOpen, step]);
 
   useEffect(() => {
     let isCapturing = true;
@@ -522,6 +557,13 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
   const startCamera = async () => {
     try {
+      const modelLoaded = await loadFaceDetectionModel();
+
+      if (!modelLoaded) {
+        toast.error("Face detection is still loading. Please try again.");
+        return;
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
       });
@@ -536,14 +578,14 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
     }
   };
 
-  const stopCamera = () => {
+  function stopCamera() {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-  };
+  }
 
-  const captureImageAndUpload = async () => {
+  async function captureImageAndUpload() {
     if (!videoRef.current || !canvasRef.current) return;
 
     // Ensure video has loaded properties
@@ -585,7 +627,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       toast.error("Network error during upload");
       setSelfieState("instructions");
     }
-  };
+  }
 
   // Custom handlers to sync local UI logic with React Hook Form
   const handlePhoneChange = (e) => {
@@ -774,9 +816,8 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
         document.cookie = `yvity_user_id=${encodeURIComponent(
           result.userId,
         )}; path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax`;
-        const DASHBOARD_URL = process.env.NEXT_PUBLIC_DASHBOARD_URL;
         const code = generateAuthCode(result.userId);
-        window.location.href = `${DASHBOARD_URL}/api/auth/validate?code=${code}`;
+        window.location.assign(`/api/auth/validate?code=${encodeURIComponent(code)}`);
       }
 
       toast.success("Account created successfully!");
@@ -816,6 +857,12 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
       </div>
     );
   };
+
+  const maxDate = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6  md:p-4 font-poppins">
@@ -1013,10 +1060,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                   phoneOtpRefs.current[idx] = element;
                                 }}
                                  type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          autoComplete="one-time-code"
-                          maxLength={1}
+                                 inputMode="numeric"
+                                 pattern="[0-9]*"
+                                 autoComplete="one-time-code"
+                          
                                 className="w-10 h-12 md:w-12 md:h-14 rounded-[10px] border bg-[#fcfbf9] text-center text-[clamp(16px,2.5vw,20px)] font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all"
                                 value={digit}
                                 onChange={(e) =>
@@ -1203,6 +1250,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                         <div className="relative">
                           <input
                             type="date"
+                            max={maxDate}
                             {...register("dob")}
                             className={`
         w-full bg-[#F7F4ED] border-2 rounded-xl px-4 py-3 
@@ -1364,6 +1412,9 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                                       otpRefs.current[idx] = element;
                                     }}
                                     type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    autoComplete="one-time-code"
                                     className="w-10 h-12 md:w-12 md:h-14  rounded-[10px] border bg-[#fcfbf9] text-center font-bold text-gray-800 outline-none focus:border-[#F49F0F] focus:ring-1 focus:ring-[#F49F0F] transition-all text-xs"
                                     value={digit}
                                     onChange={(e) =>
@@ -1629,8 +1680,17 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
                       <div className="text-center mb-6">
                         <p className="font-semibold text-gray-800 text-xs">
-                          Please wait, camera is initializing...
+                          {isFaceModelReady
+                            ? "Camera is ready for liveness check"
+                            : isFaceModelLoading
+                              ? "Preparing face detection..."
+                              : "Camera is ready to start"}
                         </p>
+                        {faceModelError ? (
+                          <p className="mt-2 text-xs text-red-600">
+                            {faceModelError}
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="flex justify-center mb-4 md:mb-6 relative">
@@ -1638,9 +1698,10 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           <button
                             type="button"
                             onClick={startCamera}
-                            className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold text-xs"
+                            disabled={isFaceModelLoading}
+                            className="bg-[#0f4f4f] text-white px-4 py-2 rounded-full font-semibold text-xs disabled:bg-gray-300 disabled:cursor-not-allowed"
                           >
-                            Enable Camera
+                            {isFaceModelLoading ? "Loading..." : "Enable Camera"}
                           </button>
                         </div>
                       </div>
@@ -1764,7 +1825,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
 
                       <div className="bg-[#f0f4f4] border-l-4 border-[#0f4f4f] p-3 rounded-r-lg mb-8">
                         <p className="text-gray-600 text-sm">
-                          This selfie confirms you are a real person. It's used
+                          This selfie confirms you are a real person. It is used
                           for identity verification only and is never public.
                         </p>
                       </div>
