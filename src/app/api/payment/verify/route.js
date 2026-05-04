@@ -43,15 +43,6 @@ export async function POST(req) {
       );
     }
 
-    if (existingPayment.status === "paid") {
-      return NextResponse.json({
-        success: true,
-        status: "paid",
-        plan: existingPayment.plan_id,
-        message: "Already processed",
-      });
-    }
-
     const { data: user, error: userError } = await supabase
       .from("users")
       .select("id, roles")
@@ -64,6 +55,51 @@ export async function POST(req) {
         { error: "Payment user not found" },
         { status: 404 },
       );
+    }
+
+    const { data: currentProfile } = await supabase
+      .from("advisor_profiles")
+      .select("subscription_plan, profile_status, account_status, plan_active")
+      .eq("advisor_id", user.id)
+      .maybeSingle();
+
+    const alreadyActivatedForPlan =
+      existingPayment.status === "paid" &&
+      currentProfile?.subscription_plan === existingPayment.plan_id &&
+      currentProfile?.profile_status === true &&
+      currentProfile?.account_status === "active" &&
+      currentProfile?.plan_active === true;
+
+    if (alreadyActivatedForPlan) {
+      const response = NextResponse.json({
+        success: true,
+        status: "paid",
+        plan: existingPayment.plan_id,
+        message: "Already processed",
+        activation: {
+          roles: Array.isArray(user.roles) ? user.roles : ["customer", "advisor"],
+          plan: existingPayment.plan_id,
+          profile: currentProfile,
+        },
+      });
+
+      const sessionToken = generateToken(
+        {
+          id: user.id,
+          roles: Array.isArray(user.roles) ? user.roles : ["customer", "advisor"],
+        },
+        "30d",
+      );
+
+      response.cookies.set("session", sessionToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+
+      return response;
     }
 
     const { data: activationData, error: activationError } =

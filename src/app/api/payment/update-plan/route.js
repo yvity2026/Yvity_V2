@@ -1,5 +1,6 @@
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 import { calculateUpgrade } from "@/lib/plan/upgradeCheck";
+import { activateAdvisorPlan } from "@/lib/advisor/activateAdvisorPlan";
 import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -128,22 +129,20 @@ console.log(payable)
     // ✅ 7. FREE UPGRADE HANDLING
     // ===============================
     if (payable <= 0) {
-      const { error: updateError } = await supabase
-        .from("advisor_profiles")
-        .update({
-          subscription_plan: toPlan,
-          subscription_activated_at: new Date().toISOString(),
-        })
-        .eq("advisor_id", userId);
+      const { data: activationData, error: activationError } =
+        await activateAdvisorPlan(supabase, userId, toPlan, user.roles);
 
-      if (updateError) {
+      if (activationError) {
         return NextResponse.json(
-          { error: "Failed to upgrade" },
+          { error: activationError.message || "Failed to upgrade" },
           { status: 500 }
         );
       }
 
-      return NextResponse.json({ freeUpgrade: true });
+      return NextResponse.json({
+        freeUpgrade: true,
+        activation: activationData,
+      });
     }
 
     // ===============================
