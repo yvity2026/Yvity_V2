@@ -58,6 +58,10 @@ import {
   advisorQrCodeLevel,
 } from "@/lib/advisor/qrBranding";
 import { resolveAdvisorProfileSlug } from "@/lib/advisor/profileSlug";
+import {
+  calculateTotalClients,
+  calculateTotalExperienceYears,
+} from "@/lib/advisor/publicMetrics";
 
 const getServiceLabels = (services = []) =>
   [
@@ -74,22 +78,6 @@ const getServiceLabels = (services = []) =>
         .filter(Boolean),
     ),
   ];
-
-const getNumberValue = (value) => {
-  const match = String(value ?? "").match(/\d+/);
-  return match ? Number(match[0]) : 0;
-};
-
-const getServiceExperienceYears = (services = [], advisorServices = []) => {
-  const serviceYears = services
-    .map((service) => getNumberValue(service?.experience_years))
-    .filter((value) => Number.isFinite(value));
-  const profileYears = advisorServices
-    .map((service) => getNumberValue(service?.experience))
-    .filter((value) => Number.isFinite(value));
-
-  return Math.max(0, ...serviceYears, ...profileYears);
-};
 
 const isMeaningfulProfileText = (value) => {
   const text = String(value || "").trim();
@@ -235,6 +223,7 @@ const PublicViewPage = () => {
     max: 100,
   });
   const [profileSummary, setProfileSummary] = useState({
+    exp: "0.0",
     testimonials: 0,
     recommendations: 0,
     profile_views: 0,
@@ -356,14 +345,13 @@ const PublicViewPage = () => {
   }, []);
 
   useEffect(() => {
-    const profileKey = advisorProfileSlug || advisorProfileId;
-    if (!profileKey) return;
+    if (!user?.id) return;
 
     let isMounted = true;
 
     async function fetchProfileSummary() {
       try {
-        const response = await fetch(`/api/customer/advisor/${profileKey}`, {
+        const response = await fetch("/api/advisor/public-view-summary", {
           method: "GET",
           cache: "no-store",
         });
@@ -374,12 +362,12 @@ const PublicViewPage = () => {
         }
 
         setProfileSummary({
-          testimonials: result.data?.profile_summary?.testimonials ?? 0,
-          recommendations: result.data?.profile_summary?.recommendations ?? 0,
-          profile_views: result.data?.profile_summary?.profile_views ?? 0,
-          clients: result.data?.profile_summary?.clients ?? 0,
-          member_since_year:
-            result.data?.profile_summary?.member_since_year ?? "",
+          exp: result.data?.exp ?? "0.0",
+          testimonials: result.data?.testimonials ?? 0,
+          recommendations: result.data?.recommendations ?? 0,
+          profile_views: result.data?.profile_views ?? 0,
+          clients: result.data?.clients ?? 0,
+          member_since_year: result.data?.member_since_year ?? "",
         });
       } catch (error) {
         console.error("Failed to load profile summary:", error);
@@ -391,10 +379,10 @@ const PublicViewPage = () => {
     return () => {
       isMounted = false;
     };
-  }, [advisorProfileId, advisorProfileSlug]);
+  }, [user?.id, user?.created_at]);
 
   useEffect(() => {
-    if (!advisorProfileId) return;
+    if (!advisorProfileId || !user?.id) return;
 
     let isMounted = true;
 
@@ -407,10 +395,10 @@ const PublicViewPage = () => {
           galleryResponse,
           journeyResponse,
         ] = await Promise.all([
-          fetch(`/api/public/advisor/${advisorProfileId}/services`, {
+          fetch("/api/advisor/services", {
             cache: "no-store",
           }),
-          fetch(`/api/public/advisor/${advisorProfileId}/testimonials`, {
+          fetch("/api/advisor/testimonials", {
             cache: "no-store",
           }),
           fetch(`/api/public/advisor/${advisorProfileId}/achievements`, {
@@ -443,8 +431,8 @@ const PublicViewPage = () => {
         }
 
         setPublicServices(
-          servicesResponse.ok && Array.isArray(servicesResult?.data)
-            ? servicesResult.data
+          servicesResponse.ok && Array.isArray(servicesResult?.services)
+            ? servicesResult.services
             : [],
         );
         setPublicTestimonials(
@@ -477,7 +465,7 @@ const PublicViewPage = () => {
     return () => {
       isMounted = false;
     };
-  }, [advisorProfileId]);
+  }, [advisorProfileId, user?.id]);
 
   const handleEditClick = (entry) => {
     setEditingEntry(entry);
@@ -614,10 +602,14 @@ const PublicViewPage = () => {
       ? advisor.services
       : [];
   const serviceLabels = getServiceLabels(profileServices);
-  const maxExperienceYears = getServiceExperienceYears(
-    publicServices,
-    advisor?.services || [],
-  );
+  const maxExperienceYears =
+    profileSummary.exp && profileSummary.exp !== "0.0"
+      ? profileSummary.exp
+      : calculateTotalExperienceYears(profileServices);
+  const serviceClientCount =
+    Number(profileSummary.clients) > 0
+      ? profileSummary.clients
+      : calculateTotalClients(profileServices);
   const companyNames = [
     ...new Set(profileServices.map((service) => service?.company).filter(Boolean)),
   ];
@@ -650,7 +642,7 @@ const PublicViewPage = () => {
   ].filter(Boolean);
   const summaryData = [
     {
-      count: maxExperienceYears ? `${maxExperienceYears}+` : "0",
+      count: maxExperienceYears ? `${maxExperienceYears}yrs` : "0",
       label: "Exp",
     },
     {
@@ -662,7 +654,7 @@ const PublicViewPage = () => {
       label: "Recs",
     },
     {
-      count: `${profileSummary.clients || 0}`,
+      count: `${serviceClientCount}`,
       label: "Clients",
     },
   ];
