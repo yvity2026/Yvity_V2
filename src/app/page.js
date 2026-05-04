@@ -10,9 +10,11 @@ import Hero from "./components/Hero";
 import Pricing from "./components/Pricing";
 import Getstarted from "./components/Getstarted";
 
-export default async function Home() {
+export default async function Home({ searchParams }) {
   await connection();
 
+  const params = await searchParams;
+  const shouldOpenLogin = params?.login === "true";
   let advisors = [];
 
   try {
@@ -23,7 +25,7 @@ export default async function Home() {
 
   return (
     <>
-    <Navbar/>
+    <Navbar initialLoginOpen={shouldOpenLogin} />
     <Hero advisor={advisors[0] ?? null} />
     <HowItWorks/>
     <FindAdvisors advisors={advisors} />

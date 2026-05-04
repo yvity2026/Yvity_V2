@@ -16,6 +16,10 @@ function CtaContent() {
 export default function ImproveScore() {
   const { advisor, loading } = useAuth();
   const hasIntroVideo = Boolean(advisor?.intro_url);
+  const subscriptionPlan = advisor?.subscription_plan?.toLowerCase() || "";
+  const isFreeMember = subscriptionPlan === "free";
+  const hasIntroVideoAccess =
+    subscriptionPlan === "silver" || subscriptionPlan === "gold";
   const items = [
     {
       icon: Video,
@@ -68,10 +72,18 @@ export default function ImproveScore() {
                 {item.pts}
               </span>
               {/* Conditional rendering for item action */}
-              <div className="group-hover:opacity-50 group-hover:blur-sm group-hover:pointer-events-none transition-all">
+              <div
+                className={
+                  item.action === "intro-video" && isFreeMember
+                    ? "group-hover:opacity-50 group-hover:blur-sm group-hover:pointer-events-none transition-all"
+                    : ""
+                }
+              >
                 {item.action === "intro-video" ? (
                   <AddIntroVideoButton
                     className="bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] transition-colors text-[#F59E0B] px-4 py-2 rounded-lg text-[clamp(10px,1vw,14px)] font-semibold flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+                    disabled={isFreeMember}
+                    plan={hasIntroVideoAccess}
                     uploadingLabel="Uploading..."
                   >
                     <>
@@ -99,25 +111,24 @@ export default function ImproveScore() {
             </div>
 
             {/* Hover effect: "Locked" text */}
-            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 backdrop-blur-sm opacity-0 group-hover:opacity-100 group-hover:bg-black/40 group-hover:backdrop-blur-sm transition-all duration-300 rounded-xl">
-              {/* Lock icon */}
-              <svg
-                className="w-6 h-6 text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M5 8a5 5 0 0110 0v2h1a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4a2 2 0 012-2h1V8zm2 2h6V8a3 3 0 10-6 0v2z"
-                  clipRule="evenodd"
-                />
-              </svg>
-
-              {/* Lock text */}
-              <span className="text-white text-xs font-medium tracking-wide">
-                Upgrade plan
-              </span>
-            </div>
+            {item.action === "intro-video" && isFreeMember ? (
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 backdrop-blur-sm opacity-0 group-hover:opacity-100 group-hover:bg-black/40 group-hover:backdrop-blur-sm transition-all duration-300 rounded-xl">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5 8a5 5 0 0110 0v2h1a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4a2 2 0 012-2h1V8zm2 2h6V8a3 3 0 10-6 0v2z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span className="text-white text-xs font-medium tracking-wide">
+                  Upgrade plan
+                </span>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>

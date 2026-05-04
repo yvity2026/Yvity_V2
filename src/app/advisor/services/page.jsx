@@ -76,6 +76,9 @@ const getEmptyForm = () => ({
   serviceType: "",
   company: "",
   experience: "",
+  fromYear: "",
+  toYear: "",
+  numberOfClients: "",
   services: [""],
 });
 
@@ -92,6 +95,12 @@ const initialServices = [
     ],
   },
 ];
+
+const extractYear = (value) => {
+  if (!value) return "";
+  const match = String(value).match(/^(\d{4})/);
+  return match ? match[1] : "";
+};
 
 export default function Page() {
   const [isOpen, setOpen] = useState(false);
@@ -125,13 +134,20 @@ export default function Page() {
       return false;
     }
 
-    if (!form.experience.trim()) {
-      toast.error("Years of Experience is required");
+    if (
+      form.fromYear &&
+      form.toYear &&
+      new Date(form.toYear) < new Date(form.fromYear)
+    ) {
+      toast.error("To Date cannot be earlier than From Date");
       return false;
     }
 
-    if (isNaN(form.experience) || Number(form.experience) < 0) {
-      toast.error("Enter a valid experience");
+    if (
+      form.numberOfClients &&
+      (isNaN(form.numberOfClients) || Number(form.numberOfClients) < 0)
+    ) {
+      toast.error("Enter a valid number of clients");
       return false;
     }
 
@@ -325,6 +341,33 @@ export default function Page() {
       return false;
     }
 
+    if (form.fromYear && form.fromYear.length !== 4) {
+      toast.error("From Year must be a 4-digit year");
+      return false;
+    }
+
+    if (form.toYear && form.toYear.length !== 4) {
+      toast.error("To Year must be a 4-digit year");
+      return false;
+    }
+
+    if (
+      form.fromYear &&
+      form.toYear &&
+      Number(form.toYear) < Number(form.fromYear)
+    ) {
+      toast.error("To Year cannot be earlier than From Year");
+      return false;
+    }
+
+    if (
+      form.numberOfClients &&
+      (isNaN(form.numberOfClients) || Number(form.numberOfClients) < 0)
+    ) {
+      toast.error("Enter a valid number of clients");
+      return false;
+    }
+
     if (!form.services.length) {
       toast.error("At least one service is required");
       return false;
@@ -368,6 +411,9 @@ export default function Page() {
         serviceType: "",
         company: "",
         experience: "",
+        fromYear: "",
+        toYear: "",
+        numberOfClients: "",
         services: [""],
       });
 
@@ -425,6 +471,13 @@ export default function Page() {
               serviceType: service.service_type,
               company: service.company,
               experience: service.experience_years,
+              fromYear: extractYear(service.from_year),
+              toYear: extractYear(service.to_year),
+              numberOfClients:
+                service.no_of_clients === null ||
+                service.no_of_clients === undefined
+                  ? ""
+                  : String(service.no_of_clients),
               services: service.key_services || [""],
             });
           }}
@@ -577,16 +630,47 @@ export default function Page() {
                 )}
               </div>
 
-              {/* Experience */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    From Year
+                  </label>
+                  <input
+                    type="date"
+                    value={form.fromYear}
+                    onChange={(e) => handleChange("fromYear", e.target.value)}
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    To Year
+                  </label>
+                  <input
+                    type="date"
+                    value={form.toYear}
+                    onChange={(e) => handleChange("toYear", e.target.value)}
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">
-                  Years of Experience <span className="text-red-500">*</span>
+                  Number of Clients
                 </label>
                 <input
-                  value={form.experience}
-                  onChange={(e) => handleChange("experience", e.target.value)}
+                  value={form.numberOfClients}
+                  onChange={(e) =>
+                    handleChange(
+                      "numberOfClients",
+                      e.target.value.replace(/\D/g, "")
+                    )
+                  }
+                  inputMode="numeric"
                   className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
-                  placeholder="e.g. 14"
+                  placeholder="e.g. 250"
                 />
               </div>
 
@@ -694,6 +778,40 @@ export default function Page() {
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    From Year
+                  </label>
+                  <input
+                    value={form.fromYear}
+                    onChange={(e) =>
+                      handleChange("fromYear", e.target.value.replace(/\D/g, "").slice(0, 4))
+                    }
+                    inputMode="numeric"
+                    maxLength={4}
+                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 2018"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    To Year
+                  </label>
+                  <input
+                    value={form.toYear}
+                    onChange={(e) =>
+                      handleChange("toYear", e.target.value.replace(/\D/g, "").slice(0, 4))
+                    }
+                    inputMode="numeric"
+                    maxLength={4}
+                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 2024"
+                  />
+                </div>
+              </div>
+
               {/* Experience */}
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">
@@ -704,6 +822,24 @@ export default function Page() {
                   onChange={(e) => handleChange("experience", e.target.value)}
                   className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                   placeholder="e.g. 14"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-800 text-[0.95rem]">
+                  Number of Clients
+                </label>
+                <input
+                  value={form.numberOfClients}
+                  onChange={(e) =>
+                    handleChange(
+                      "numberOfClients",
+                      e.target.value.replace(/\D/g, "")
+                    )
+                  }
+                  inputMode="numeric"
+                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                  placeholder="e.g. 250"
                 />
               </div>
 

@@ -5,6 +5,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const normalizeDateValue = (value) => {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  if (/^\d{4}$/.test(trimmed)) return `${trimmed}-01-01`;
+  return null;
+};
+
 async function getParams(context) {
   return context?.params ? await context.params : {};
 }
@@ -15,13 +23,20 @@ export async function PUT(request, context) {
 
   const { id } = await getParams(context);
   const body = await request.json();
+  const fromYear = normalizeDateValue(body.fromYear);
+  const toYear = normalizeDateValue(body.toYear);
+  const numberOfClients = String(body.numberOfClients || "").trim();
+  const experience = String(body.experience || "").trim();
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("advisor_services")
     .update({
       service_type: body.serviceType,
       company: body.company,
-      experience_years: Number(body.experience),
+      experience_years: experience ? Number(experience) : null,
+      from_year: fromYear,
+      to_year: toYear,
+      no_of_clients: numberOfClients ? Number(numberOfClients) : null,
       key_services: body.services,
     })
     .eq("id", id)

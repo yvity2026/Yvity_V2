@@ -187,7 +187,7 @@ export default function FindAdvisorsClient({ advisors }) {
         </motion.div>
 
         <div className="bg-white p-1 rounded-3xl md:rounded-full border border-gray-400 shadow-[0_2px_15px_-5px_rgba(0,0,0,0.05)] mb-8 flex flex-col md:flex-row items-center md:items-center md:divide-x font-poppins">
-          <div className="w-full md:flex-[0.5] py-3 md:py-4 pl-4 md:pl-5 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
+          <div className="w-full md:flex-[0.5] py-3 md:py-1 pl-4 flex items-center gap-1 text-[#374151] lg:ml-8 border-r-gray-600">
             <img
               src="/svgs/home/advisor_card/boxicons_location.svg"
               alt="location"
@@ -473,7 +473,7 @@ export default function FindAdvisorsClient({ advisors }) {
           <button
             type="button"
             onClick={resetSearch}
-            className="cursor-pointer bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] flex w-[80%] sm:w-[300px] md:w-[350px] lg:w-[409px] h-[52px] px-[22px] py-[14px] justify-center items-center gap-[10px]"
+            className="cursor-pointer text-[10px] md:text-[16px] bg-[#0A4A4A] rounded-4xl hover:bg-[#076868] text-[#e28c33] flex w-[80%] px-6 py-3 font-bold md:px-[22px] md:py-[14px] justify-center items-center gap-[10px]"
           >
             View All Advisors
             <svg
