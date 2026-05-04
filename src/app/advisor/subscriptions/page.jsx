@@ -239,7 +239,7 @@ const page = () => {
             </p>
           </span>
 
-          <span className="flex flex-col sm:flex-row gap-3">
+          {/* <span className="flex flex-col sm:flex-row gap-3">
             <button
               className="
               text-[clamp(10px,1vw,14px)]
@@ -263,8 +263,8 @@ const page = () => {
               onClick={() => setIsAutoRenew(true)}
             >
               Enable Auto Renewal
-            </button> */}
-          </span>
+            </button>
+          </span> */}
 
           {advisor?.subscription_plan === "gold" ? (
             <span className="flex items-center gap-2 text-xs text-[#F59E0B] rounded-2xl bg-[rgba(245,158,11,0.2)] py-[6px] px-4 w-fit">

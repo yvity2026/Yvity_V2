@@ -30,10 +30,10 @@ export default function RecommendationCard({ data }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-[#E8F4F4] text-[#0A4A4A] px-3 py-1 rounded-full text-[clamp(8px,1vw,12px)] font-bold w-fit">
+          {/* <div className="flex items-center gap-1.5 bg-[#E8F4F4] text-[#0A4A4A] px-3 py-1 rounded-full text-[clamp(8px,1vw,12px)] font-bold w-fit">
             <MdVerifiedUser className="w-3.5 h-3.5" />
             {data.status}
-          </div>
+          </div> */}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 mb-6">

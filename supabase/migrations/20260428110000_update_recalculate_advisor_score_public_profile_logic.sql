@@ -1,4 +1,5 @@
 CREATE OR REPLACE FUNCTION public.recalculate_advisor_score(p_advisor uuid)
+CREATE OR REPLACE FUNCTION public.recalculate_advisor_score(p_advisor uuid)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
