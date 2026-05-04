@@ -234,7 +234,7 @@ const getDaysRemaining = (expiresAt) => {
             </p>
           </span>
 
-          <span className="flex flex-col sm:flex-row gap-3">
+          {/* <span className="flex flex-col sm:flex-row gap-3">
             <button
               className="
               text-[clamp(10px,1vw,14px)]
@@ -259,7 +259,7 @@ const getDaysRemaining = (expiresAt) => {
             >
               Enable Auto Renewal
             </button>
-          </span>
+          </span> */}
 
           {advisor?.subscription_plan === "gold" ? (
             <span className="flex items-center gap-2 text-xs text-[#F59E0B] rounded-2xl bg-[rgba(245,158,11,0.2)] py-[6px] px-4 w-fit">
@@ -625,4 +625,3 @@ const getDaysRemaining = (expiresAt) => {
 };
 
 export default page;
-
