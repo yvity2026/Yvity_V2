@@ -26,6 +26,11 @@ const Header = () => {
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const profileSubmitInFlightRef = useRef(false);
+  const canAccessDashboard =
+    user?.roles?.includes("advisor") &&
+    advisor?.profile_status &&
+    advisor?.account_status === "active";
+  const userInitial = user?.name?.charAt(0)?.toUpperCase() || "A";
 
   const clearBrowserCookies = () => {
     document.cookie.split(";").forEach((cookie) => {
@@ -289,9 +294,7 @@ const Header = () => {
                 <span className="font-medium">Home</span>
               </button>
 
-              {user?.roles?.includes("advisor") &&
-              advisor?.profile_status &&
-              advisor?.account_status === "active" ? (
+              {canAccessDashboard ? (
                 <button
                   className="flex items-center gap-2 bg-[#0A4A4A] hover:bg-[#083c3c] text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm cursor-pointer"
                   onClick={() => router.push("/advisor/dashboard")}
@@ -361,7 +364,7 @@ const Header = () => {
                         className="object-cover"
                       />
                     ) : (
-                      <span>{user?.name?.charAt(0)?.toUpperCase()}</span>
+                      <span>{userInitial}</span>
                     )}
                   </div>
                 </div>
@@ -401,20 +404,60 @@ const Header = () => {
                 className="md:hidden overflow-hidden"
               >
                 <div className="mt-4 space-y-2 pb-4 border-t pt-4">
-                  <a className="flex items-center gap-3 px-2 py-2 text-gray-700 border-b">
+                  <button
+                    type="button"
+                    className="w-full flex items-center gap-3 px-2 py-2 text-gray-700 border-b text-left cursor-pointer"
+                    onClick={() => {
+                      setIsOpen(false);
+                      router.push("/");
+                    }}
+                  >
                     <HiOutlineHome size={20} /> Home
-                  </a>
+                  </button>
 
-                  <a className="flex items-center gap-3 px-2 py-2 text-gray-700 border-b" onClick={() => setActiveModal(MODALS.PROFILE)}>
-                    <FiUser size={20} /> Setup My Profile
-                  </a>
+                  {canAccessDashboard ? (
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-3 px-2 py-2 bg-[#0A4A4A] hover:bg-[#083c3c] text-white border-b text-left cursor-pointer"
+                      onClick={() => {
+                        setIsOpen(false);
+                        router.push("/advisor/dashboard");
+                      }}
+                    >
+                      <FiShield size={20} /> My Dashboard
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-3 px-2 py-2 text-gray-700 border-b text-left cursor-pointer"
+                      onClick={() => {
+                        setIsOpen(false);
+                        setActiveModal(MODALS.PROFILE);
+                      }}
+                    >
+                      <FiUser size={20} /> Setup My Profile
+                    </button>
+                  )}
 
                   <div className="flex items-center justify-between px-2 pt-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-[#004D4D] text-white flex items-center justify-center rounded-full text-xs">
-                        KM
+                      <div className="relative w-8 h-8 bg-[#004D4D] text-white flex items-center justify-center rounded-full text-xs overflow-hidden">
+                        {user?.selfie_url ? (
+                          <Image
+                            src={user.selfie_url}
+                            fill
+                            alt="profile"
+                            sizes="32px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <span>{userInitial}</span>
+                        )}
                       </div>
-                      <span className="font-medium">Account</span>
+                      <div className="relative shrink-0 h-8 w-8 flex items-center justify-center rounded-full border border-gray-100 bg-gray-50 text-gray-600">
+                        <IoNotificationsOutline size={18} />
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-orange-400 rounded-full border border-white"></span>
+                      </div>
                     </div>
 
                     <button 
