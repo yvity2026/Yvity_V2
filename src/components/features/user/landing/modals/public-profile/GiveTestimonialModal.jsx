@@ -1,7 +1,13 @@
 "use client";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import React, { useState } from "react";
-import { FiArrowRight, FiLock, FiMic, FiVideo, FiRefreshCw } from "react-icons/fi";
+import {
+  FiArrowRight,
+  FiLock,
+  FiMic,
+  FiVideo,
+  FiRefreshCw,
+} from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
 
 const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
@@ -40,44 +46,44 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
   };
 
   const uploadToS3 = async (file, type) => {
-  if (!file) return null;
+    if (!file) return null;
 
-  // ✅ Validate type
-  if (type === "audio" && !file.type.startsWith("audio/")) {
-    throw new Error("Invalid audio file");
-  }
+    // ✅ Validate type
+    if (type === "audio" && !file.type.startsWith("audio/")) {
+      throw new Error("Invalid audio file");
+    }
 
-  if (type === "video" && !file.type.startsWith("video/")) {
-    throw new Error("Invalid video file");
-  }
+    if (type === "video" && !file.type.startsWith("video/")) {
+      throw new Error("Invalid video file");
+    }
 
-  // ✅ Validate size (example: 20MB max)
-  const MAX_SIZE = 20 * 1024 * 1024;
-  if (file.size > MAX_SIZE) {
-    throw new Error("File too large (max 20MB)");
-  }
+    // ✅ Validate size (example: 20MB max)
+    const MAX_SIZE = 20 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      throw new Error("File too large (max 20MB)");
+    }
 
-  const extension = file.name.split(".").pop(); // keep original format
-  const fileName = `${type}_${Date.now()}_${Math.random()
-    .toString(36)
-    .substring(7)}.${extension}`;
+    const extension = file.name.split(".").pop(); // keep original format
+    const fileName = `${type}_${Date.now()}_${Math.random()
+      .toString(36)
+      .substring(7)}.${extension}`;
 
-  const formData = new FormData();
-  formData.append("file", file, fileName);
-  formData.append("type", type);
+    const formData = new FormData();
+    formData.append("file", file, fileName);
+    formData.append("type", type);
 
-  const response = await fetch("/api/upload/media", {
-    method: "POST",
-    body: formData,
-  });
+    const response = await fetch("/api/upload/media", {
+      method: "POST",
+      body: formData,
+    });
 
-  if (!response.ok) {
-    throw new Error("Upload failed");
-  }
+    if (!response.ok) {
+      throw new Error("Upload failed");
+    }
 
-  const data = await response.json();
-  return data.url;
-};
+    const data = await response.json();
+    return data.url;
+  };
 
   // const generateOTP = async (mobileNumber) => {
   //   const response = await fetch('/api/generate-otp', {
@@ -95,72 +101,71 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
   //   return await response.json();
   // };
 
-const handleSubmit = async () => {
-  setLoading(true);
+  const handleSubmit = async () => {
+    setLoading(true);
 
-  if (isTabLocked(activeTab)) {
-    alert(
-      "This testimonial type is locked for the advisor's plan. Please choose another testimonial type."
-    );
-    setLoading(false);
-    return;
-  }
-
-  try {
-    let mediaUrl = null;
-    let contentData = null;
-
-    // ✅ Upload media if needed
-    if (activeTab === "audio" && audioBlob) {
-      mediaUrl = await uploadToS3(audioBlob, "audio");
-    } else if (activeTab === "video" && videoBlob) {
-      mediaUrl = await uploadToS3(videoBlob, "video");
-    } else if (activeTab === "text") {
-      contentData = testimonial;
+    if (isTabLocked(activeTab)) {
+      alert(
+        "This testimonial type is locked for the advisor's plan. Please choose another testimonial type.",
+      );
+      setLoading(false);
+      return;
     }
 
-    const response = await fetch("/api/customer/testimonials", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        advisor_id: advisorId,
-        name,
-        mobile_number: mobile,
-        testimonial_type: activeTab,
-        content: contentData,
-        media_url: mediaUrl,
-        testimonial_rating:rating,
-      }),
-    });
+    try {
+      let mediaUrl = null;
+      let contentData = null;
 
-    const result = await response.json();
+      // ✅ Upload media if needed
+      if (activeTab === "audio" && audioBlob) {
+        mediaUrl = await uploadToS3(audioBlob, "audio");
+      } else if (activeTab === "video" && videoBlob) {
+        mediaUrl = await uploadToS3(videoBlob, "video");
+      } else if (activeTab === "text") {
+        contentData = testimonial;
+      }
 
-    if (!response.ok) {
-      throw new Error(result.error || "Failed to submit");
+      const response = await fetch("/api/customer/testimonials", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          advisor_id: advisorId,
+          name,
+          mobile_number: mobile,
+          testimonial_type: activeTab,
+          content: contentData,
+          media_url: mediaUrl,
+          testimonial_rating: rating,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to submit");
+      }
+
+      alert("Testimonial submitted successfully!");
+
+      // ✅ Reset form
+      setName("");
+      setMobile("");
+      setRating(0);
+      setTestimonial("");
+      setAudioBlob(null);
+      setVideoBlob(null);
+      setShowPreview(false);
+
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
     }
-
-    alert("Testimonial submitted successfully!");
-
-    // ✅ Reset form
-    setName("");
-    setMobile("");
-    setRating(0);
-    setTestimonial("");
-    setAudioBlob(null);
-    setVideoBlob(null);
-    setShowPreview(false);
-
-    onClose();
-
-  } catch (err) {
-    console.error(err);
-    alert(err.message || "Something went wrong");
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <ModalWrapper onClose={() => onClose()}>
@@ -214,7 +219,9 @@ const handleSubmit = async () => {
             >
               <span>🎵</span>
               Audio
-              {isTabLocked("audio") && <FiLock className="ml-1 text-slate-500" />}
+              {isTabLocked("audio") && (
+                <FiLock className="ml-1 text-slate-500" />
+              )}
             </button>
 
             <button
@@ -231,7 +238,9 @@ const handleSubmit = async () => {
             >
               <span>🎬</span>
               Video
-              {isTabLocked("video") && <FiLock className="ml-1 text-slate-500" />}
+              {isTabLocked("video") && (
+                <FiLock className="ml-1 text-slate-500" />
+              )}
             </button>
           </div>
 
@@ -273,7 +282,7 @@ const handleSubmit = async () => {
                   <button
                     key={star}
                     onClick={() => setRating(star)}
-                    className={`text-2xl ${star <= rating ? 'text-yellow-400' : 'text-gray-300'}`}
+                    className={`text-2xl ${star <= rating ? "text-yellow-400" : "text-gray-300"}`}
                   >
                     ★
                   </button>
@@ -301,46 +310,60 @@ const handleSubmit = async () => {
             {activeTab === "audio" && (
               <div className="relative">
                 <div
-                  className={`flex flex-col gap-3 rounded-2xl p-4 transition-all ${
-                    isTabLocked("audio")
-                      ? "bg-slate-50/80 blur-sm"
-                      : "bg-transparent"
-                  }`}
+                  className={`relative border-2 border-dashed rounded-2xl p-4 transition-all ${
+                    audioBlob
+                      ? "border-green-400 bg-green-50"
+                      : "border-gray-300 bg-slate-50/50"
+                  } ${isTabLocked("audio") ? "blur-sm" : ""}`}
                 >
-                  <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                  <label className="block font-bold text-slate-800 mb-2 text-sm">
                     Upload audio file <span className="text-red-500">*</span>
                   </label>
+
                   <input
                     type="file"
                     accept="audio/*"
                     onChange={onAudioFileChange}
                     disabled={isTabLocked("audio")}
-                    className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                    className="absolute inset-0 opacity-0 cursor-pointer"
                   />
 
-                  {showPreview && audioBlob && (
+                  {!audioBlob && (
+                    <div className="text-center text-sm text-gray-500 py-6">
+                      🎵 Click or drag audio here
+                    </div>
+                  )}
+
+                  {audioBlob && (
                     <div className="space-y-3">
-                      <audio controls src={URL.createObjectURL(audioBlob)} className="w-full" />
+                      {/* Re-upload */}
                       <button
                         type="button"
                         onClick={retryFile}
-                        className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                        className="absolute top-2 right-2 bg-white p-1 rounded-full shadow hover:bg-gray-100"
                       >
-                        <FiRefreshCw size={20} />
-                        Choose another audio file
+                        <FiRefreshCw size={16} />
                       </button>
+
+                      <audio
+                        controls
+                        src={URL.createObjectURL(audioBlob)}
+                        className="w-full"
+                      />
+
+                      <p className="text-xs text-green-600 font-medium">
+                        Audio uploaded successfully
+                      </p>
                     </div>
                   )}
                 </div>
+
                 {isTabLocked("audio") && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
-                    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-                      <FiLock className="text-2xl text-slate-600" />
-                      <p className="text-sm font-semibold text-slate-700">
-                        Audio testimonials are locked for this plan.
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Upgrade to Silver or Gold to enable audio testimonials.
+                  <div className="absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
+                    <div className="text-center">
+                      <FiLock className="mx-auto mb-2" />
+                      <p className="text-sm font-semibold">
+                        Audio locked for this plan
                       </p>
                     </div>
                   </div>
@@ -352,46 +375,60 @@ const handleSubmit = async () => {
             {activeTab === "video" && (
               <div className="relative">
                 <div
-                  className={`flex flex-col gap-3 rounded-2xl p-4 transition-all ${
-                    isTabLocked("video")
-                      ? "bg-slate-50/80 blur-sm"
-                      : "bg-transparent"
-                  }`}
+                  className={`relative border-2 border-dashed rounded-2xl p-4 transition-all ${
+                    videoBlob
+                      ? "border-green-400 bg-green-50"
+                      : "border-gray-300 bg-slate-50/50"
+                  } ${isTabLocked("video") ? "blur-sm" : ""}`}
                 >
-                  <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                  <label className="block font-bold text-slate-800 mb-2 text-sm">
                     Upload video file <span className="text-red-500">*</span>
                   </label>
+
                   <input
                     type="file"
                     accept="video/*"
                     onChange={onVideoFileChange}
                     disabled={isTabLocked("video")}
-                    className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                    className="absolute inset-0 opacity-0 cursor-pointer"
                   />
 
-                  {showPreview && videoBlob && (
+                  {!videoBlob && (
+                    <div className="text-center text-sm text-gray-500 py-6">
+                      🎬 Click or drag video here
+                    </div>
+                  )}
+
+                  {videoBlob && (
                     <div className="space-y-3">
-                      <video controls src={URL.createObjectURL(videoBlob)} className="w-full rounded-lg" />
+                      {/* Re-upload */}
                       <button
                         type="button"
                         onClick={retryFile}
-                        className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                        className="absolute top-2 right-2 bg-white p-1 rounded-full shadow hover:bg-gray-100"
                       >
-                        <FiRefreshCw size={20} />
-                        Choose another video file
+                        <FiRefreshCw size={16} />
                       </button>
+
+                      <video
+                        controls
+                        src={URL.createObjectURL(videoBlob)}
+                        className="w-full rounded-lg"
+                      />
+
+                      <p className="text-xs text-green-600 font-medium">
+                        Video uploaded successfully
+                      </p>
                     </div>
                   )}
                 </div>
+
                 {isTabLocked("video") && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
-                    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-                      <FiLock className="text-2xl text-slate-600" />
-                      <p className="text-sm font-semibold text-slate-700">
-                        Video testimonials are locked for this plan.
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Upgrade to Gold to enable video testimonials.
+                  <div className="absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
+                    <div className="text-center">
+                      <FiLock className="mx-auto mb-2" />
+                      <p className="text-sm font-semibold">
+                        Video locked for this plan
                       </p>
                     </div>
                   </div>
@@ -407,9 +444,9 @@ const handleSubmit = async () => {
             disabled={
               loading ||
               isTabLocked(activeTab) ||
-              (activeTab === 'text' && !testimonial) ||
-              (activeTab === 'audio' && !audioBlob) ||
-              (activeTab === 'video' && !videoBlob) ||
+              (activeTab === "text" && !testimonial) ||
+              (activeTab === "audio" && !audioBlob) ||
+              (activeTab === "video" && !videoBlob) ||
               !name ||
               !mobile ||
               rating === 0

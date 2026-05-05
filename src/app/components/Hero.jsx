@@ -171,7 +171,7 @@ const Hero = ({ advisor }) => {
 </motion.div>
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:px-4.5 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}

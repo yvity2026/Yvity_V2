@@ -16,6 +16,7 @@ import {
   FaLink,
   FaPlay,
   FaPlayCircle,
+  FaShieldAlt,
   FaWhatsapp,
 } from "react-icons/fa";
 import { IoIosCall, IoIosPlay, IoMdCheckmarkCircle } from "react-icons/io";
@@ -29,7 +30,7 @@ import {
   MdSms,
   MdVerified,
 } from "react-icons/md";
-import { TbAlertSquareFilled, TbDownload, TbMail } from "react-icons/tb";
+import { TbAlertSquareFilled, TbDownload, TbMail, TbPillFilled } from "react-icons/tb";
 import { useRouter } from "next/navigation";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import { IoClose, IoQrCode } from "react-icons/io5";
@@ -63,6 +64,21 @@ import {
 } from "@/lib/advisor/qrBranding";
 import { useAdvisorAuth } from "@/context/AuthAdvisorContext";
 import FloatingSaveButton from "@/components/ui/FloatingSaveButton";
+import { MdHealthAndSafety } from "react-icons/md";
+import { GiLifeBar, GiShield } from "react-icons/gi";
+import { BsGrid } from "react-icons/bs";
+
+const serviceIcons = {
+  "Life Insurance": <FaShieldAlt className="text-blue-500 text-base" />,
+
+  "Health Insurance": (
+    <TbPillFilled className="text-indigo-500 text-base" />
+  ),
+
+  "General Insurance": <GiShield className="text-green-500 text-base" />,
+
+  Other: <BsGrid className="text-gray-500 text-base" />,
+};
 
 const getServiceLabels = (services = []) => {
   return [
@@ -1143,9 +1159,12 @@ const PublicProfilePage = () => {
                     {topServiceItems.map((item, index) => (
                       <p
                         key={index}
-                        className="flex p-[10px] gap-1 bg-[#E0F4F3] rounded-full gap-2"
+                        className=" h-[28px] flex items-center px-3 py-2 bg-[#E0F4F3] rounded-full gap-2 text-[12px] font-medium"
                       >
-                        <FaBuilding /> {item}
+                        {serviceIcons[item] || (
+                          <FaBuilding className="text-gray-400 text-base" />
+                        )}
+                        {item}
                       </p>
                     ))}
                   </span>
@@ -1393,42 +1412,70 @@ const PublicProfilePage = () => {
                 </div>
               </div>
             ) : (
-              <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <span className="text-[16px] font-bold text-[#111827] font-poppins flex items-center gap-2">
-                  <span>
-                    <MdCall className="text-[#DC2020]" />
-                  </span>
-                  Contact Advisor
-                </span>
+              <>
+                {true ? (
+                  <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
+                    {/* Heading */}
+                    <span className="text-[16px] font-bold text-[#111827] font-poppins flex items-center gap-2">
+                      <span>
+                        <MdCall className="text-[#DC2020]" />
+                      </span>
+                      Contact Advisor
+                    </span>
 
-                {/* Buttons container */}
-                <div className="flex flex-col gap-2 flex-1">
-                  <button
-                    onClick={handleCallAdvisor}
-                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
-                  >
-                    <IoIosCall size={20} />
-                    {/* Call Now */}
-                  </button>
+                    {/* Buttons container */}
+                    <div className="flex flex-col gap-2 flex-1">
+                      <button
+                        onClick={handleCallAdvisor}
+                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
+                      >
+                        <IoIosCall size={20} />
+                        {/* Call Now */}
+                      </button>
 
-                  <button
-                    onClick={handleWhatsappAdvisor}
-                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
-                  >
-                    <BsChatDots size={20} />
-                    {/* Whatsapp */}
-                  </button>
+                      <button
+                        onClick={handleWhatsappAdvisor}
+                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
+                      >
+                        <FaWhatsapp size={20} />
+                        {/* Whatsapp */}
+                      </button>
 
-                  <button
-                    onClick={handleEmailAdvisor}
-                    className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
-                  >
-                    <TbMail size={20} />
-                    {/* Send Mail */}
-                  </button>
-                </div>
-              </div>
+                      <button
+                        onClick={handleEmailAdvisor}
+                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
+                      >
+                        <TbMail size={20} />
+                        {/* Send Mail */}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2 flex-1">
+                    {/* Name */}
+                    <input
+                      type="text"
+                      placeholder="Your Name"
+                      className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
+                    />
+
+                    {/* Message */}
+                    <textarea
+                      placeholder="Write your message..."
+                      rows={2}
+                      className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none resize-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
+                    />
+
+                    {/* Submit */}
+                    <button
+                      // onClick={handleSendMessageToAdvisor}
+                      className="w-full px-[23px] py-[12px] rounded-lg bg-[#0A4A4A] text-white text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#083838] transition"
+                    >
+                      Send Message
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             {/* R2 */}
