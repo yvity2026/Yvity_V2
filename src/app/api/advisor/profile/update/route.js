@@ -36,6 +36,8 @@ export async function PATCH(request) {
     }
 
     const body = await request.json();
+    const hasShowContactDetailsUpdate =
+      Object.prototype.hasOwnProperty.call(body, "show_contactdetails");
     const name = trimString(body.name);
     const email = trimString(body.email).toLowerCase();
     const dob = trimString(body.dob);
@@ -91,6 +93,37 @@ export async function PATCH(request) {
       );
     }
 
+    if (hasShowContactDetailsUpdate) {
+      const { data: updatedAdvisor, error: profileError } = await supabase
+        .from("advisor_profiles")
+        .update({
+          show_contactdetails: asBoolean(body.show_contactdetails),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", currentProfile.id)
+        .select("*")
+        .single();
+
+      if (profileError) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Failed to update advisor profile",
+            error: profileError.message,
+          },
+          { status: 500 },
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "Profile updated successfully",
+        data: {
+          advisor: updatedAdvisor,
+        },
+      });
+    }
+
     const { data: updatedUser, error: userError } = await supabase
       .from("users")
       .update({
@@ -125,6 +158,7 @@ export async function PATCH(request) {
       ispublic_achievements: asBoolean(body.ispublic_achievements),
       ispublic_gallery: asBoolean(body.ispublic_gallery),
       ispublic_testimonials: asBoolean(body.ispublic_testimonials),
+      show_contactdetails: asBoolean(body.show_contactdetails),
       updated_at: new Date().toISOString(),
     };
 

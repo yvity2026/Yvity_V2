@@ -13,7 +13,7 @@ const DEFAULT_CARD_METRICS = {
   clients: "0",
 };
 
-const PUBLIC_PROFILE_PATH_PREFIX = "/public-profile/";
+const PUBLIC_PROFILE_PATH_PREFIX = "/";
 const SEARCHABLE_SERVICE_TAGS = ["Life Insurance", "Health Insurance"];
 
 function buildProfileUrl(profileSlug) {
