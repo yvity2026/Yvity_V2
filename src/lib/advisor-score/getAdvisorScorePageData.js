@@ -1,5 +1,11 @@
 import { getUser } from "@/lib/auth/Getuser";
 import { recordAdvisorLoginActivity } from "@/lib/advisor-score/recordAdvisorLoginActivity";
+import {
+  MAX_RECOMMENDATION_BASE_POINTS,
+  RECOMMENDATION_BONUS_THRESHOLD,
+  getRecommendationBasePoints,
+  hasRecommendationBonus,
+} from "@/lib/advisor-score/recommendationScoring";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ValidateUser } from "../auth/ValidateUser";
 
@@ -77,7 +83,7 @@ function createEmptyState() {
       recommendationCount: 0,
       recommendationBasePoints: 0,
       recommendationBonusPoints: 0,
-      hasContinuityBonus: false,
+      hasRecommendationBonus: false,
       latestAchievement: null,
     },
     improvements: [],
@@ -233,9 +239,7 @@ function buildPageData({
   const approvedTestimonials = testimonials.filter(
     (item) => item.status === "approved"
   );
-  const approvedRecommendations = recommendations.filter(
-    (item) => item.status === "approved"
-  );
+  const recommendationCount = recommendations.length;
 
   const textCount = approvedTestimonials.filter(
     (item) => item.testimonial_type === "text"
@@ -251,19 +255,14 @@ function buildPageData({
   const audioPoints = Math.min(audioCount * 2, SCORE_LIMITS.audioTestimonials);
   const videoPoints = Math.min(videoCount * 3, SCORE_LIMITS.videoTestimonials);
 
-  const recentRecommendationCount = approvedRecommendations.filter((item) => {
-    if (!item?.created_at) return false;
-    const createdAt = new Date(item.created_at);
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    return createdAt >= sixMonthsAgo;
-  }).length;
-
-  const recommendationBasePoints = Math.min(
-    approvedRecommendations.length * 2,
-    14
+  const recommendationBasePoints = getRecommendationBasePoints(
+    recommendationCount,
   );
-  const recommendationBonusPoints = recentRecommendationCount > 0 ? 1 : 0;
+  const recommendationBonusPoints = hasRecommendationBonus(
+    recommendationCount,
+  )
+    ? 1
+    : 0;
 
   const achievementSummary = getAchievementSummary(achievements);
   const latestAchievement = achievementSummary.latest;
@@ -414,10 +413,10 @@ function buildPageData({
       audio: { count: audioCount, points: audioPoints, max: SCORE_LIMITS.audioTestimonials },
       video: { count: videoCount, points: videoPoints, max: SCORE_LIMITS.videoTestimonials },
     },
-    recommendationCount: approvedRecommendations.length,
+    recommendationCount,
     recommendationBasePoints,
     recommendationBonusPoints,
-    hasContinuityBonus: recommendationBonusPoints > 0,
+    hasRecommendationBonus: recommendationBonusPoints > 0,
     achievementTypes,
     latestAchievement: latestAchievement
       ? {
@@ -451,8 +450,9 @@ function buildPageData({
     });
   }
 
-  if (trust.recommendationBasePoints < 14) {
-    const missingPoints = 14 - trust.recommendationBasePoints;
+  if (trust.recommendationBasePoints < MAX_RECOMMENDATION_BASE_POINTS) {
+    const missingPoints =
+      MAX_RECOMMENDATION_BASE_POINTS - trust.recommendationBasePoints;
     improvements.push({
       key: "recommendations",
       title: `Get ${Math.ceil(missingPoints / 2)} more recommendation${
@@ -463,10 +463,10 @@ function buildPageData({
     });
   }
 
-  if (!trust.hasContinuityBonus) {
+  if (!trust.hasRecommendationBonus) {
     improvements.push({
-      key: "continuity-bonus",
-      title: "Maintain monthly recommendation activity",
+      key: "recommendation-bonus",
+      title: `Reach ${RECOMMENDATION_BONUS_THRESHOLD} recommendations to unlock the final bonus point`,
       points: 1,
       cta: "Keep going",
     });
@@ -610,7 +610,7 @@ export async function getAdvisorScorePageData() {
       .eq("advisor_id", advisor.id),
     supabase
       .from("advisor_recommendations")
-      .select("status,created_at")
+      .select("status,created_at,points")
       .eq("advisor_id", advisor.id),
     supabase
       .from("advisor_achievements")

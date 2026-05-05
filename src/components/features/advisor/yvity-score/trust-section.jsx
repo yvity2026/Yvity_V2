@@ -89,21 +89,19 @@ export default function TrustSection({ trust }) {
       <div className=" pr-2 space-y-3 mb-6">
         <div className="bg-[#F2F7F4] border border-[#D1E5D8] rounded-xl p-4">
           <h4 className="text-[clamp(10px,1vw,14px)] font-bold text-[#065F46] flex items-center gap-2 mb-1">
-            🌟 Continuity Bonus
+            🌟 Recommendation Bonus
           </h4>
           <p className="text-[clamp(10px,1vw,14px)] text-[#374151] font-medium mb-2">
-            Receive at least 1 recommendation every month, or within the last 6
-            months, to earn <span className="font-bold">1 bonus point</span>.
+            Reach 7 recommendations to earn the final{" "}
+            <span className="font-bold">1 bonus point</span>.
           </p>
           <p className="text-[clamp(10px,1vw,14px)] font-bold text-[#065F46] flex items-center gap-1">
             <MdVerifiedUser className="w-3.5 h-3.5" />
-            {trust.hasContinuityBonus
-              ? "Currently active - bonus applied!"
-              : "No recent recommendation yet - bonus not applied."}
+            {trust.hasRecommendationBonus
+              ? "Bonus unlocked - the extra point is applied."
+              : "Bonus not unlocked yet - keep going to 7."}
           </p>
         </div>
-
-        
       </div>
 
       <ProgressRow
@@ -178,7 +176,6 @@ function AchievementBox({ icon, title, points, sub, isActive = false }) {
           : "bg-[#F9FAFB] border-[#E5E7EB] opacity-90"
       }`}
     >
-      {/* Icon */}
       <div
         className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 text-xl ${
           isActive
@@ -189,7 +186,6 @@ function AchievementBox({ icon, title, points, sub, isActive = false }) {
         {icon}
       </div>
 
-      {/* Title */}
       <span
         className={`text-[16px] font-bold ${
           isActive ? "text-[#065F46]" : "text-[#6B7280]"
@@ -198,7 +194,6 @@ function AchievementBox({ icon, title, points, sub, isActive = false }) {
         {title}
       </span>
 
-      {/* Points */}
       <span
         className={`text-[18px] font-bold mt-1 ${
           isActive ? "text-[#F59E0B]" : "text-[#9CA3AF]"
@@ -207,12 +202,10 @@ function AchievementBox({ icon, title, points, sub, isActive = false }) {
         {points}
       </span>
 
-      {/* Description */}
       <span className="text-[12px] text-[#6B7280] mt-1 leading-tight">
         {sub}
       </span>
 
-      {/* Status */}
       <div className="mt-3">
         {isActive ? (
           <span className="text-xs font-semibold text-green-600 bg-green-100 px-3 py-1 rounded-full">

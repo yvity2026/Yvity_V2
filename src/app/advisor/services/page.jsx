@@ -813,7 +813,7 @@ export default function Page() {
               </div>
 
               {/* Experience */}
-              <div className="flex flex-col gap-1.5">
+              {/* <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">
                   Years of Experience <span className="text-red-500">*</span>
                 </label>
@@ -823,7 +823,7 @@ export default function Page() {
                   className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                   placeholder="e.g. 14"
                 />
-              </div>
+              </div> */}
 
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">

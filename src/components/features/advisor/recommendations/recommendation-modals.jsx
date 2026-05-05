@@ -70,10 +70,10 @@ export function ShareModal({ isOpen, onClose, profileLink = "yvity.in/krishna-mo
           Share via WhatsApp
         </button>
         
-        <button className="w-full flex items-center gap-3 bg-[#EAF1F8] hover:bg-[#dae8f5] text-gray-900 p-4 rounded-xl font-bold text-sm transition-colors cursor-pointer">
+        {/* <button className="w-full flex items-center gap-3 bg-[#EAF1F8] hover:bg-[#dae8f5] text-gray-900 p-4 rounded-xl font-bold text-sm transition-colors cursor-pointer">
           <Smartphone className="w-5 h-5 text-[#4D5A89]" />
           Send via SMS
-        </button>
+        </button> */}
       </div>
     </RecommendationModalBase>
   );

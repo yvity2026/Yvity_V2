@@ -64,21 +64,10 @@ import {
 } from "@/lib/advisor/qrBranding";
 import { useAdvisorAuth } from "@/context/AuthAdvisorContext";
 import FloatingSaveButton from "@/components/ui/FloatingSaveButton";
-import { MdHealthAndSafety } from "react-icons/md";
-import { GiLifeBar, GiShield } from "react-icons/gi";
-import { BsGrid } from "react-icons/bs";
-
-const serviceIcons = {
-  "Life Insurance": <FaShieldAlt className="text-blue-500 text-base" />,
-
-  "Health Insurance": (
-    <TbPillFilled className="text-indigo-500 text-base" />
-  ),
-
-  "General Insurance": <GiShield className="text-green-500 text-base" />,
-
-  Other: <BsGrid className="text-gray-500 text-base" />,
-};
+import {
+  calculateTotalClients,
+  calculateTotalExperienceYears,
+} from "@/lib/advisor/publicMetrics";
 
 const getServiceLabels = (services = []) => {
   return [
@@ -96,22 +85,6 @@ const getServiceLabels = (services = []) => {
         .filter(Boolean),
     ),
   ];
-};
-
-const getNumberValue = (value) => {
-  const match = String(value ?? "").match(/\d+/);
-  return match ? Number(match[0]) : 0;
-};
-
-const getServiceExperienceYears = (services = [], advisorServices = []) => {
-  const serviceYears = services
-    .map((service) => getNumberValue(service?.experience_years))
-    .filter((value) => Number.isFinite(value));
-  const profileYears = advisorServices
-    .map((service) => getNumberValue(service?.experience))
-    .filter((value) => Number.isFinite(value));
-
-  return Math.max(0, ...serviceYears, ...profileYears);
 };
 
 const isMeaningfulProfileText = (value) => {
@@ -836,10 +809,8 @@ const PublicProfilePage = () => {
         : [];
   const serviceLabels = getServiceLabels(profileServices);
   const serviceLabelText = serviceLabels.join(", ");
-  const serviceExperienceYears = getServiceExperienceYears(
-    publicServices,
-    canShowServices && Array.isArray(advisor?.services) ? advisor.services : [],
-  );
+  const serviceExperienceYears = calculateTotalExperienceYears(profileServices);
+  const serviceClientCount = calculateTotalClients(profileServices);
   const companyNames = [
     ...new Set(
       profileServices.map((service) => service?.company).filter(Boolean),
@@ -891,7 +862,7 @@ const PublicProfilePage = () => {
     {
       count:
         canShowServices && serviceExperienceYears
-          ? `${serviceExperienceYears}+`
+          ? `${serviceExperienceYears}yrs`
           : "0",
       label: "Exp",
     },
@@ -904,7 +875,7 @@ const PublicProfilePage = () => {
       label: "Recs",
     },
     {
-      count: `${profileSummary.clients || 0}`,
+      count: `${canShowServices ? serviceClientCount : 0}`,
       label: "Clients",
     },
   ];

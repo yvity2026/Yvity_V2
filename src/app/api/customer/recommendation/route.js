@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 
+const DEFAULT_RECOMMENDATION_POINTS = 2;
+
 export async function POST(req) {
   try {
     const supabase = createAdminClient();
@@ -95,6 +97,7 @@ export async function POST(req) {
         user_id,
         mobile_number,
         recommendations,
+        points: DEFAULT_RECOMMENDATION_POINTS,
         status: "pending",
         // is_verified: is_mobile_verified,
         is_mobile_verified: true,

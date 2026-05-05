@@ -68,6 +68,8 @@ const Page = () => {
 
   const [isRequest, setIsRequest] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
+  const [isResolvingClient, setIsResolvingClient] = useState(false);
   const [allTestimonials, setAllTestimonials] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -77,8 +79,20 @@ const Page = () => {
     type: "",
     message: "",
   });
+  const [clientLookupError, setClientLookupError] = useState("");
 
   const stats = useMemo(() => buildStats(allTestimonials), [allTestimonials]);
+
+  const resetRequestForm = () => {
+    setClientLookupError("");
+    setIsResolvingClient(false);
+    setRequestForm({
+      name: "",
+      mobile: "",
+      type: "",
+      message: "",
+    });
+  };
 
   useEffect(() => {
     if (trigger === "REQUEST_TESTIMONIAL") {
@@ -168,16 +182,91 @@ const Page = () => {
     }));
   };
 
+  useEffect(() => {
+    if (!isRequest) return;
+
+    const mobile = requestForm.mobile.trim();
+
+    if (mobile.length < 10) {
+      setClientLookupError("");
+      setIsResolvingClient(false);
+      setRequestForm((prev) =>
+        prev.name ? { ...prev, name: "" } : prev
+      );
+      return undefined;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      setClientLookupError("Enter valid 10-digit mobile number");
+      setRequestForm((prev) =>
+        prev.name ? { ...prev, name: "" } : prev
+      );
+      return undefined;
+    }
+
+    let isCancelled = false;
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsResolvingClient(true);
+        setClientLookupError("");
+
+        const res = await fetch(
+          `/api/advisor/testimonials/request?mobile=${mobile}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+        const json = await res.json();
+
+        if (isCancelled) return;
+
+        if (!res.ok) {
+          setRequestForm((prev) => ({ ...prev, name: "" }));
+          setClientLookupError(json.error || "No user found with this mobile number");
+          return;
+        }
+
+        setRequestForm((prev) => ({
+          ...prev,
+          name: json?.data?.name || "",
+        }));
+      } catch (err) {
+        if (err.name === "AbortError" || isCancelled) return;
+
+        setRequestForm((prev) => ({ ...prev, name: "" }));
+        setClientLookupError("Unable to fetch client details");
+      } finally {
+        if (!isCancelled) {
+          setIsResolvingClient(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      isCancelled = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [isRequest, requestForm.mobile]);
+
   const validateRequestForm = () => {
-    const { name, mobile, } = requestForm;
+    const { name, mobile } = requestForm;
 
     if (!name.trim()) {
-      toast.error("Client name is required");
+      toast.error("Select a mobile number that exists in users");
       return false;
     }
 
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       toast.error("Enter valid 10-digit mobile number");
+      return false;
+    }
+
+    if (clientLookupError) {
+      toast.error(clientLookupError);
       return false;
     }
 
@@ -188,20 +277,32 @@ const Page = () => {
     if (!validateRequestForm()) return;
 
     try {
-      setLoading(true);
-      await new Promise((res) => setTimeout(res, 1000));
-      toast.success("Request sent successfully");
-      setIsRequest(false);
-      setRequestForm({
-        name: "",
-        mobile: "",
-        type: "",
-        message: "",
+      setIsSubmittingRequest(true);
+
+      const res = await fetch("/api/advisor/testimonials/request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: requestForm.name.trim(),
+          mobile: requestForm.mobile.trim(),
+          message: requestForm.message.trim(),
+        }),
       });
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to send request");
+      }
+
+      toast.success(json.message || "Request sent successfully");
+      setIsRequest(false);
+      resetRequestForm();
     } catch (err) {
-      toast.error("Failed to send request");
+      toast.error(err.message || "Failed to send request");
     } finally {
-      setLoading(false);
+      setIsSubmittingRequest(false);
     }
   };
 
@@ -238,7 +339,12 @@ const Page = () => {
       </div>
 
       {isRequest && (
-        <ModalWrapper onClose={() => setIsRequest(false)}>
+        <ModalWrapper
+          onClose={() => {
+            setIsRequest(false);
+            resetRequestForm();
+          }}
+        >
           <div className="w-[95vw] max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl no-scrollbar">
             <div className="h-[62px] flex justify-between items-center border-b px-5 md:px-6">
               <span className="flex items-center gap-2 font-semibold">
@@ -248,7 +354,10 @@ const Page = () => {
 
               <MdClose
                 className="cursor-pointer"
-                onClick={() => setIsRequest(false)}
+                onClick={() => {
+                  setIsRequest(false);
+                  resetRequestForm();
+                }}
               />
             </div>
 
@@ -264,9 +373,13 @@ const Page = () => {
                 </label>
                 <input
                   className="py-3 px-4 rounded-lg border bg-[#FAFCFB]"
-                  placeholder="Client Full Name"
+                  placeholder={
+                    isResolvingClient
+                      ? "Fetching client name..."
+                      : "Client name will auto-fill from mobile"
+                  }
                   value={requestForm.name}
-                  onChange={(e) => handleRequestChange("name", e.target.value)}
+                  readOnly
                 />
               </div>
 
@@ -279,9 +392,15 @@ const Page = () => {
                   placeholder="10-digit mobile number"
                   value={requestForm.mobile}
                   onChange={(e) =>
-                    handleRequestChange("mobile", e.target.value)
+                    handleRequestChange(
+                      "mobile",
+                      e.target.value.replace(/\D/g, "").slice(0, 10)
+                    )
                   }
                 />
+                {clientLookupError ? (
+                  <p className="text-xs text-red-600">{clientLookupError}</p>
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -299,17 +418,17 @@ const Page = () => {
                 />
               </div>
 
-              <button className="flex items-center gap-2 text-[#0D6060] text-sm font-semibold">
-                <FaPlus />
-                Add Point
-              </button>
-
               <button
                 onClick={handleRequestSubmit}
-                disabled={loading}
+                disabled={
+                  isSubmittingRequest ||
+                  isResolvingClient ||
+                  !requestForm.name.trim() ||
+                  Boolean(clientLookupError)
+                }
                 className="mt-4 px-5 py-3 rounded-lg bg-[#0A4A4A] text-white"
               >
-                {loading ? "Sending..." : "Request Testimonial"}
+                {isSubmittingRequest ? "Sending..." : "Request Testimonial"}
               </button>
             </div>
           </div>
