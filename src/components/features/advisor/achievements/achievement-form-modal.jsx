@@ -68,52 +68,32 @@ export default function AchievementFormModal({
     setFormData((prev) => ({ ...prev, icon: emoji }));
   };
 
-  // Helper function to validate and format the year string
+  // Helper function to validate and format the achievement/year string
   const validateAndFormatYear = (inputStr) => {
-    // Convert to uppercase for easier matching
-    const upperStr = inputStr.toUpperCase();
-    
-    // Check if it contains exactly one of the allowed designations
-    const matchTOT = upperStr.match(/TOT/g);
-    const matchCOT = upperStr.match(/COT/g);
-    const matchMDRT = upperStr.match(/MDRT/g);
-    
-    // Total count of designations found
-    const designationCount = (matchTOT ? matchTOT.length : 0) + 
-                             (matchCOT ? matchCOT.length : 0) + 
-                             (matchMDRT ? matchMDRT.length : 0);
-
-    // Extract any 4-digit number (the year)
+    const normalizedInput = inputStr.replace(/\s+/g, " ").trim();
+    const upperStr = normalizedInput.toUpperCase();
     const yearMatch = upperStr.match(/\b\d{4}\b/);
 
-    if (designationCount !== 1 || !yearMatch) {
-      return { 
-        isValid: false, 
-        error: "Must contain a valid year (e.g.,MDRT 2024) space and one of: TOT, COT, or MDRT." 
+    if (!yearMatch) {
+      return {
+        isValid: false,
+        error: "Must include a valid year and achievement text (e.g. Life Planner 2024 or MDRT 2024).",
       };
     }
 
-    // Determine which designation was used
-    let designation = "";
-    if (matchTOT) designation = "TOT";
-    if (matchCOT) designation = "COT";
-    if (matchMDRT) designation = "MDRT";
+    const textWithoutYear = normalizedInput
+      .replace(/\b\d{4}\b/, "")
+      .replace(/\s+/g, " ")
+      .trim();
 
-    const yearNumber = yearMatch[0];
-
-    // Determine the order (did the text come before or after the year in the original string?)
-    const textIndex = upperStr.indexOf(designation);
-    const yearIndex = upperStr.search(/\b\d{4}\b/);
-    
-    // Format with exactly one space
-    let formattedString = "";
-    if (textIndex < yearIndex) {
-      formattedString = `${designation} ${yearNumber}`;
-    } else {
-      formattedString = `${yearNumber} ${designation}`;
+    if (!textWithoutYear) {
+      return {
+        isValid: false,
+        error: "Must include a valid year and achievement text (e.g. Life Planner 2024 or MDRT 2024).",
+      };
     }
 
-    return { isValid: true, formattedValue: formattedString };
+    return { isValid: true, formattedValue: normalizedInput };
   };
 
   const handleSubmit = async (e) => {
@@ -136,7 +116,7 @@ export default function AchievementFormModal({
       organisation: formData.organisation.trim(),
       description: formData.description.trim(),
       icon: formData.icon,
-      // Use the formatted string (with the guaranteed space) for the backend
+      // Keep accepting any achievement label while preserving existing score parsing logic downstream.
       achievement_year: validationResult.formattedValue, 
     };
 
@@ -228,7 +208,7 @@ export default function AchievementFormModal({
                 name="year"
                 value={formData.year}
                 onChange={handleChange}
-                placeholder="e.g. MDRT 2024 or 2022 COT"
+                placeholder="e.g. Life Planner 2024 or MDRT 2024"
                 className={`w-full border rounded-xl px-4 py-3 text-[14px] outline-none transition-all bg-white uppercase ${
                   yearError 
                     ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500" 

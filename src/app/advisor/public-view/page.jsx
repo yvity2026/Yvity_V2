@@ -1,11 +1,14 @@
 "use client";
 import ProgressBar from "@/app/components/ui/Progressionbar";
 import React, { useEffect, useState } from "react";
+import {FiShield} from "react-icons/fi";
+import {CiCalendar} from "react-icons/ci"
 import {
   BsChatDots,
   BsChatSquare,
   BsFillInfoSquareFill,
   BsShare,
+  
 } from "react-icons/bs";
 import { CiBank } from "react-icons/ci";
 import {
@@ -36,7 +39,7 @@ import { FaRegCirclePlay } from "react-icons/fa6";
 import { BiSolidCapsule } from "react-icons/bi";
 import { PiHospitalBold } from "react-icons/pi";
 import { MdVideoCameraFront } from "react-icons/md";
-
+import {BsArrowRepeat} from "react-icons/bs"
 import toast from "react-hot-toast";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import JourneySection from "@/components/features/advisor/professional-journey/journey-section";
@@ -676,17 +679,17 @@ const PublicViewPage = () => {
       data: user?.city || "Location unavailable",
     },
     {
-      icon: <MdLocationPin />,
+      icon: <CiCalendar />,
       data: `Member since ${formatMonthYear(user?.created_at) || "-"}`,
     },
     {
-      icon: <MdLocationPin />,
+      icon: <FiShield />,
       data: advisor?.profile_status
         ? "IRDAI License verified"
         : "IRDAI License pending verification",
     },
     {
-      icon: <MdLocationPin />,
+      icon: <BsArrowRepeat />,
       data: getDaysAgoLabel(advisor?.updated_at || user?.updated_at),
     },
   ];
@@ -798,11 +801,13 @@ const PublicViewPage = () => {
       label: "Recommendations",
       icon: <AiOutlineLike />,
       modal: MODALS.RECOMMEND,
+      disabled: true,
     },
     {
       label: "Testimonials",
       icon: <BsChatSquare />,
       modal: MODALS.TESTIMONIAL,
+      disabled: true,
     },
     { label: "Share", icon: <BsShare />, modal: MODALS.SHARE },
     { label: "QR Code", icon: <IoQrCode />, modal: MODALS.QR },
@@ -1098,11 +1103,26 @@ const PublicViewPage = () => {
                     {actions.map((item, index) => (
                       <button
                         key={index}
-                        className="px-3 py-2 rounded-md 
+                        type="button"
+                        disabled={item.disabled}
+                        title={
+                          item.disabled
+                            ? "Advisors cannot submit testimonials or recommendations for themselves"
+                            : undefined
+                        }
+                        className={`px-3 py-2 rounded-md 
       flex items-center justify-center 
       text-xs sm:text-sm font-medium 
-      hover:bg-teal-950 hover:text-white transition flex items-center gap-2 cursor-pointer rounded-lg border border-[#E2E2E2] bg-[#F0F8F8]"
-                        onClick={() => item.modal && setActiveModal(item.modal)}
+      transition flex items-center gap-2 rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] ${
+        item.disabled
+          ? "cursor-not-allowed opacity-60"
+          : "cursor-pointer hover:bg-teal-950 hover:text-white"
+      }`}
+                        onClick={() => {
+                          if (!item.disabled && item.modal) {
+                            setActiveModal(item.modal);
+                          }
+                        }}
                       >
                         <span>{item.icon}</span>
                         {item.label}
@@ -1161,15 +1181,15 @@ const PublicViewPage = () => {
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
                     <IoIosCall size={18} />
-                    Call Now
+                    
                   </button>
 
                   <button
                     onClick={handleWhatsappAdvisor}
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
-                    <BsChatDots size={18} />
-                    Whatsapp
+                    <FaWhatsapp  size={18} />
+                   
                   </button>
 
                   <button
@@ -1177,7 +1197,7 @@ const PublicViewPage = () => {
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
                   >
                     <TbMail size={18} />
-                    Send Mail
+                    
                   </button>
                 </div>
               </div>
@@ -1465,7 +1485,7 @@ const PublicViewPage = () => {
 
               <button
                 onClick={() => setActiveModal(null)}
-                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full"
+                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full cursor-pointer"
               >
                 <IoClose size={18} />
               </button>
@@ -1499,7 +1519,7 @@ const PublicViewPage = () => {
               {/* Button */}
               <button
                 onClick={downloadQR}
-                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 Download QR →
               </button>
@@ -1825,4 +1845,3 @@ const PublicViewPage = () => {
 };
 
 export default PublicViewPage;
-

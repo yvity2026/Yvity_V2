@@ -102,6 +102,24 @@ const isMeaningfulProfileText = (value) => {
   return text.length >= 20 || text.split(/\s+/).length >= 4;
 };
 
+const formatAdvisorLocation = (city) => {
+  const value = String(city || "").trim();
+  if (!value) return "";
+
+  if (/^nellore$/i.test(value)) {
+    return "Nellore, AP";
+  }
+
+  return value;
+};
+
+const joinWithAnd = (items = []) => {
+  const cleanItems = items.filter(Boolean);
+  if (cleanItems.length <= 1) return cleanItems[0] || "";
+
+  return `${cleanItems.slice(0, -1).join(", ")} and ${cleanItems.at(-1)}`;
+};
+
 const formatDate = (date) => {
   if (!date) return "-";
   return new Date(date).toLocaleDateString("en-IN", {
@@ -850,9 +868,43 @@ const PublicProfilePage = () => {
       ? serviceLabels
       : companies.map((company) => company.data);
   const topServiceItems = serviceLabels.length ? serviceLabels.slice(0, 2) : [];
+  const advisorName = String(user?.name || "Advisor").trim();
+  const advisorLocation = formatAdvisorLocation(user?.city);
+  const advisorProfession =
+    String(user?.profession || "").trim() ||
+    (companyNames.some((company) => /lic/i.test(company))
+      ? "LIC Advisor"
+      : serviceLabels[0]
+        ? `${serviceLabels[0]} Advisor`
+        : "financial advisor");
+  const achievementText = publicAchievements
+    .map((achievement) =>
+      [achievement?.title, achievement?.description, achievement?.organisation]
+        .filter(Boolean)
+        .join(" "),
+    )
+    .join(" ");
+  const credentialHighlights = [
+    /mdrt/i.test(achievementText) ? "an MDRT qualifier" : "",
+    advisor?.is_verified || advisor?.profile_status
+      ? "a YVITY Verified Professional"
+      : "",
+  ];
+  const credentialSentence = joinWithAnd(credentialHighlights)
+    ? ` I am ${joinWithAnd(credentialHighlights)}.`
+    : "";
+  const generatedHomeDescription = `I am ${advisorName}, a ${advisorProfession}${
+    advisorLocation ? ` based in ${advisorLocation}` : ""
+  }${
+    serviceExperienceYears
+      ? ` with over ${serviceExperienceYears} years of experience`
+      : ""
+  }.${credentialSentence} My mission is to provide trusted, transparent advice that genuinely protects my clients' financial future.`;
   const homeDescription = isMeaningfulProfileText(advisor?.short_bio)
     ? advisor.short_bio.trim()
-    : String(user?.bio || "").trim();
+    : isMeaningfulProfileText(user?.bio)
+      ? String(user?.bio || "").trim()
+      : generatedHomeDescription;
   const aboutData = [
     ...serviceLabels.slice(0, 2),
     advisor?.is_verified ? "Licence verified" : "Verified Advisor",
@@ -1777,7 +1829,7 @@ const PublicProfilePage = () => {
 
               <button
                 onClick={() => setActiveModal(null)}
-                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full"
+                className="bg-gray-100 hover:bg-gray-200 p-2 rounded-full cursor-pointer"
               >
                 <IoClose size={18} />
               </button>
@@ -1809,7 +1861,7 @@ const PublicProfilePage = () => {
               {/* Button */}
               <button
                 onClick={downloadQR}
-                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 Download QR →
               </button>
