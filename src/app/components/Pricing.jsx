@@ -71,7 +71,7 @@ const Pricing = () => {
         "Identify Verified Badge",
         "Audio Reviews",
       ],
-      nonFeatures: ["Vedio Testimonials", "QR Code Download"],
+      nonFeatures: ["Video Testimonials", "QR Code Download"],
       cardStyle:
         "hover:rounded-[16px] hover:border border-transparent  hover:border-[#0D6060] bg-white hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)]",
       buttonText: "Get Silver",
@@ -86,7 +86,7 @@ const Pricing = () => {
         "Everything in Silver",
         "Video Testimonials",
         "QR Code Download",
-        "Recomendations",
+        "Recommendations",
         "Priority Directory Listing",
         "Intro Video Upload",
         "Finding Advisors Badge",
@@ -118,7 +118,7 @@ const Pricing = () => {
             Pricing
           </p>
           <p className=" text-3xl  md:text-[36px] lg:text-[48px] font-bold leading-12.5 text-[#111827] font-cormorant">
-            Simple, Tranparent Pricing
+            Simple, Transparent Pricing
           </p>
           <p className="text-[12px] md:text-[14px] leading-6 font-normal md:self-stretch md:leading-6.5 text-black font-poppins text-left">
             Start free and upgrade when you’re ready. No hidden charges.

@@ -64,9 +64,9 @@ export async function POST(req) {
     }
 
     const { data: advisorData, error: advisorError } = await supabase
-      .from("users")
+      .from("advisor_profiles")
       .select("subscription_plan")
-      .eq("id", advisor_id)
+      .eq("advisor_id", advisor_id)
       .maybeSingle();
 
     if (advisorError || !advisorData) {
