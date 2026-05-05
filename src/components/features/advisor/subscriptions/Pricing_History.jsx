@@ -105,39 +105,39 @@ const Pricing_History = () => {
   }, [fetchPayments]);
 
   /**
-   * Download payment details as JSON
+   * Download payment receipt as PDF
    */
-  const handleDownloadJSON = async (paymentId) => {
+  const handleDownloadPdf = async (paymentId) => {
     try {
       setDownloading((prev) => ({ ...prev, [paymentId]: true }));
 
       const response = await fetch(
-        `/api/advisor/subscription/payments/download/${paymentId}?format=json`,
+        `/api/advisor/subscription/payments/download/${paymentId}`,
         {
           method: "GET",
         }
       );
 
       if (!response.ok) {
-        throw new Error("Failed to download payment details");
+        throw new Error("Failed to download payment receipt");
       }
 
-      const data = await response.json();
-
-      // Create JSON file and trigger download
-      const jsonStr = JSON.stringify(data.data, null, 2);
-      const blob = new Blob([jsonStr], { type: "application/json" });
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `payment-${paymentId.slice(0, 8)}-${new Date().getTime()}.json`;
+      const disposition = response.headers.get("content-disposition") || "";
+      const matchedFileName = disposition.match(/filename="([^"]+)"/i);
+      link.download =
+        matchedFileName?.[1] ||
+        `payment-${paymentId.slice(0, 8)}-${new Date().getTime()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Download error:", err);
-      alert("Failed to download payment details");
+      alert("Failed to download payment receipt");
     } finally {
       setDownloading((prev) => ({ ...prev, [paymentId]: false }));
     }
@@ -314,7 +314,7 @@ const Pricing_History = () => {
                   {/* Action Column - Download */}
                   <td className="px-3 py-3">
                     <button
-                      onClick={() => handleDownloadJSON(payment.id)}
+                      onClick={() => handleDownloadPdf(payment.id)}
                       disabled={downloading[payment.id] || payment.status !== "paid"}
                       className={`flex items-center gap-2 px-3 py-1 rounded-full text-[12px] font-semibold transition-all ${
                         payment.status === "paid"
@@ -323,7 +323,7 @@ const Pricing_History = () => {
                       }`}
                       title={
                         payment.status === "paid"
-                          ? "Download payment details"
+                          ? "Download payment receipt"
                           : "Only paid payments can be downloaded"
                       }
                     >
