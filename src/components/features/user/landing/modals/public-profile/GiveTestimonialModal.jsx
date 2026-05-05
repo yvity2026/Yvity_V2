@@ -1,7 +1,7 @@
 "use client";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import React, { useState } from "react";
-import { FiArrowRight, FiMic, FiVideo, FiRefreshCw } from "react-icons/fi";
+import { FiArrowRight, FiLock, FiMic, FiVideo, FiRefreshCw } from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
 
 const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
@@ -14,6 +14,12 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
   const [videoBlob, setVideoBlob] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+
+  const normalizedPlan = String(plan || "free").toLowerCase();
+  const canUseAudio = normalizedPlan === "silver" || normalizedPlan === "gold";
+  const canUseVideo = normalizedPlan === "gold";
+  const isTabLocked = (tab) =>
+    tab === "audio" ? !canUseAudio : tab === "video" ? !canUseVideo : false;
 
   const retryFile = () => {
     setAudioBlob(null);
@@ -92,7 +98,13 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
 const handleSubmit = async () => {
   setLoading(true);
 
-  
+  if (isTabLocked(activeTab)) {
+    alert(
+      "This testimonial type is locked for the advisor's plan. Please choose another testimonial type."
+    );
+    setLoading(false);
+    return;
+  }
 
   try {
     let mediaUrl = null;
@@ -134,7 +146,7 @@ const handleSubmit = async () => {
     // ✅ Reset form
     setName("");
     setMobile("");
-    settestimonial_rating:(0);
+    setRating(0);
     setTestimonial("");
     setAudioBlob(null);
     setVideoBlob(null);
@@ -190,6 +202,7 @@ const handleSubmit = async () => {
 
             <button
               onClick={() => {
+                if (isTabLocked("audio")) return;
                 setActiveTab("audio");
                 setShowPreview(false);
               }}
@@ -197,13 +210,16 @@ const handleSubmit = async () => {
                 activeTab === "audio"
                   ? "bg-white shadow-sm text-slate-800"
                   : "text-slate-500 hover:text-slate-700"
-              }`}
+              } ${isTabLocked("audio") ? "opacity-70 cursor-not-allowed" : ""}`}
             >
-              <span>🎵</span> Audio
+              <span>🎵</span>
+              Audio
+              {isTabLocked("audio") && <FiLock className="ml-1 text-slate-500" />}
             </button>
 
             <button
               onClick={() => {
+                if (isTabLocked("video")) return;
                 setActiveTab("video");
                 setShowPreview(false);
               }}
@@ -211,9 +227,11 @@ const handleSubmit = async () => {
                 activeTab === "video"
                   ? "bg-white shadow-sm text-slate-800"
                   : "text-slate-500 hover:text-slate-700"
-              }`}
+              } ${isTabLocked("video") ? "opacity-70 cursor-not-allowed" : ""}`}
             >
-              <span>🎬</span> Video
+              <span>🎬</span>
+              Video
+              {isTabLocked("video") && <FiLock className="ml-1 text-slate-500" />}
             </button>
           </div>
 
@@ -280,58 +298,102 @@ const handleSubmit = async () => {
             )}
 
             {/* AUDIO MODE */}
-            {activeTab === "audio" && (plan ==="silver" || plan === "gold") && (
-              <div className="flex flex-col gap-3">
-                <label className="block font-bold text-slate-800 mb-1.5 text-sm">
-                  Upload audio file <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  onChange={onAudioFileChange}
-                  className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
-                />
+            {activeTab === "audio" && (
+              <div className="relative">
+                <div
+                  className={`flex flex-col gap-3 rounded-2xl p-4 transition-all ${
+                    isTabLocked("audio")
+                      ? "bg-slate-50/80 blur-sm"
+                      : "bg-transparent"
+                  }`}
+                >
+                  <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                    Upload audio file <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={onAudioFileChange}
+                    disabled={isTabLocked("audio")}
+                    className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                  />
 
-                {showPreview && audioBlob && (
-                  <div className="space-y-3">
-                    <audio controls src={URL.createObjectURL(audioBlob)} className="w-full" />
-                    <button
-                      type="button"
-                      onClick={retryFile}
-                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
-                    >
-                      <FiRefreshCw size={20} />
-                      Choose another audio file
-                    </button>
+                  {showPreview && audioBlob && (
+                    <div className="space-y-3">
+                      <audio controls src={URL.createObjectURL(audioBlob)} className="w-full" />
+                      <button
+                        type="button"
+                        onClick={retryFile}
+                        className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                      >
+                        <FiRefreshCw size={20} />
+                        Choose another audio file
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {isTabLocked("audio") && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
+                    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+                      <FiLock className="text-2xl text-slate-600" />
+                      <p className="text-sm font-semibold text-slate-700">
+                        Audio testimonials are locked for this plan.
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Upgrade to Silver or Gold to enable audio testimonials.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
             )}
 
             {/* VIDEO MODE */}
-            {activeTab === "video" && plan === "gold" && (
-              <div className="flex flex-col gap-3">
-                <label className="block font-bold text-slate-800 mb-1.5 text-sm">
-                  Upload video file <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="file"
-                  accept="video/*"
-                  onChange={onVideoFileChange}
-                  className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
-                />
+            {activeTab === "video" && (
+              <div className="relative">
+                <div
+                  className={`flex flex-col gap-3 rounded-2xl p-4 transition-all ${
+                    isTabLocked("video")
+                      ? "bg-slate-50/80 blur-sm"
+                      : "bg-transparent"
+                  }`}
+                >
+                  <label className="block font-bold text-slate-800 mb-1.5 text-sm">
+                    Upload video file <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={onVideoFileChange}
+                    disabled={isTabLocked("video")}
+                    className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-800"
+                  />
 
-                {showPreview && videoBlob && (
-                  <div className="space-y-3">
-                    <video controls src={URL.createObjectURL(videoBlob)} className="w-full rounded-lg" />
-                    <button
-                      type="button"
-                      onClick={retryFile}
-                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
-                    >
-                      <FiRefreshCw size={20} />
-                      Choose another video file
-                    </button>
+                  {showPreview && videoBlob && (
+                    <div className="space-y-3">
+                      <video controls src={URL.createObjectURL(videoBlob)} className="w-full rounded-lg" />
+                      <button
+                        type="button"
+                        onClick={retryFile}
+                        className="flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-semibold"
+                      >
+                        <FiRefreshCw size={20} />
+                        Choose another video file
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {isTabLocked("video") && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/40 rounded-2xl">
+                    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+                      <FiLock className="text-2xl text-slate-600" />
+                      <p className="text-sm font-semibold text-slate-700">
+                        Video testimonials are locked for this plan.
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Upgrade to Gold to enable video testimonials.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -340,9 +402,18 @@ const handleSubmit = async () => {
 
           {/* Submit */}
           <button
-            className="w-full bg-[#0a4d4a] hover:bg-[#073a38] text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+            className="w-full bg-[#0a4d4a] hover:bg-[#073a38] text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             onClick={handleSubmit}
-            disabled={loading || (activeTab === 'text' && !testimonial) || (activeTab === 'audio' && !audioBlob) || (activeTab === 'video' && !videoBlob) || !name || !mobile || rating === 0}
+            disabled={
+              loading ||
+              isTabLocked(activeTab) ||
+              (activeTab === 'text' && !testimonial) ||
+              (activeTab === 'audio' && !audioBlob) ||
+              (activeTab === 'video' && !videoBlob) ||
+              !name ||
+              !mobile ||
+              rating === 0
+            }
           >
             {loading ? "Processing..." : "Submit Testimonial"}
             {loading ? (

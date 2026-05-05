@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FaHeart, FaRegHeart, FaSpinner } from 'react-icons/fa';
 import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
 import { useSavedProfiles } from '@/hooks/useSavedProfiles';
@@ -39,29 +39,32 @@ const FloatingSaveButton = ({
   className = '',
   initialPosition = { x: 0, y: 0 }
 }) => {
-  const { isSaved, isLoading, checkSaveStatus, toggleSaveProfile } = useSavedProfiles();
+  const {
+    isSaved,
+    isLoading,
+    checkSaveStatus,
+    toggleSaveProfile,
+    setIsSaved,
+  } = useSavedProfiles();
   const [showTooltip, setShowTooltip] = useState(false);
   const [toast, setToast] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [dragStartTime, setDragStartTime] = useState(0);
-  const [hasCheckedStatus, setHasCheckedStatus] = useState(false);
-  const hasInitialized = useRef(false);
   const constraintsRef = useRef(null);
+  const suppressClickRef = useRef(false);
   
   // Motion values for drag position
   const x = useMotionValue(initialPosition.x);
   const y = useMotionValue(initialPosition.y);
   
-  // Check initial save status when component mounts
   useEffect(() => {
-    if (!hasInitialized.current && profileId) {
-      const checkStatus = async () => {
-        await checkSaveStatus(profileId);
-        setHasCheckedStatus(true);
-      };
-      checkStatus();
-      hasInitialized.current = true;
-    }
+    setIsSaved(Boolean(initialSaved));
+  }, [initialSaved, setIsSaved]);
+
+  // Check initial save status for the active profile
+  useEffect(() => {
+    if (!profileId) return;
+
+    checkSaveStatus(profileId);
   }, [profileId, checkSaveStatus]);
   
   // Load saved position from localStorage
@@ -83,6 +86,12 @@ const FloatingSaveButton = ({
     setIsDragging(false);
     const newX = x.get();
     const newY = y.get();
+    const movedDistance = Math.abs(info.offset.x) + Math.abs(info.offset.y);
+
+    suppressClickRef.current = movedDistance > 6;
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 150);
     
     try {
       localStorage.setItem(`button_position_${profileId}`, JSON.stringify({
@@ -102,12 +111,8 @@ const FloatingSaveButton = ({
   
   // Handle save/unsave action
   const handleToggleSave = async () => {
-    if (isDragging) return;
-    
-    const dragDuration = Date.now() - dragStartTime;
-    if (dragDuration < 200 && !isDragging) {
-      await performSaveAction();
-    }
+    if (isDragging || suppressClickRef.current || !profileId) return;
+    await performSaveAction();
   };
   
   const performSaveAction = async () => {
@@ -123,22 +128,24 @@ const FloatingSaveButton = ({
         return;
       }
       
+      const wasSaved = previousState;
+
       showToast(
-        isSaved 
-          ? `Removed ${profileName || 'profile'} from saves` 
+        wasSaved
+          ? `Removed ${profileName || 'profile'} from saves`
           : `Saved ${profileName || 'profile'} successfully!`,
         'success'
       );
       
-      if (!isSaved && onSaveComplete) {
+      if (!wasSaved && onSaveComplete) {
         onSaveComplete({ profileId, profileName, profileImage });
-      } else if (isSaved && onRemoveComplete) {
+      } else if (wasSaved && onRemoveComplete) {
         onRemoveComplete({ profileId });
       }
       
       // Google Analytics tracking
       if (window.gtag) {
-        window.gtag('event', isSaved ? 'unsave_profile' : 'save_profile', {
+        window.gtag('event', wasSaved ? 'unsave_profile' : 'save_profile', {
           profile_id: profileId,
           profile_name: profileName,
           timestamp: new Date().toISOString(),
@@ -152,7 +159,6 @@ const FloatingSaveButton = ({
   };
   
   const handleDragStart = () => {
-    setDragStartTime(Date.now());
     setIsDragging(true);
     setShowTooltip(false);
   };
@@ -222,7 +228,7 @@ const FloatingSaveButton = ({
           whileTap={{ scale: isLoading || isDragging ? 1 : 0.92 }}
           animate={{ 
             scale: isLoading ? 0.98 : 1,
-            boxShadow: isSaved ? '0 0 0 3px rgba(236, 72, 153, 0.3)' : 'none'
+            boxShadow: 'none'
           }}
           aria-label={isSaved ? 'Remove from saved' : 'Save profile'}
           aria-pressed={isSaved}

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 
 // CREATE testimonial
@@ -41,6 +41,89 @@ export async function POST(req) {
       );
     }
 
+    const allowedTypes = ["text", "audio", "video"];
+    if (!allowedTypes.includes(testimonial_type)) {
+      return NextResponse.json(
+        { error: "Invalid testimonial type" },
+        { status: 400 }
+      );
+    }
+
+    if (testimonial_type === "text" && !content) {
+      return NextResponse.json(
+        { error: "Text testimonial content is required" },
+        { status: 400 }
+      );
+    }
+
+    if (testimonial_type !== "text" && !media_url) {
+      return NextResponse.json(
+        { error: "Media URL is required for audio and video testimonials" },
+        { status: 400 }
+      );
+    }
+
+    const { data: advisorData, error: advisorError } = await supabase
+      .from("users")
+      .select("subscription_plan")
+      .eq("id", advisor_id)
+      .maybeSingle();
+
+    if (advisorError || !advisorData) {
+      return NextResponse.json(
+        { error: "Advisor not found" },
+        { status: 404 }
+      );
+    }
+
+    const plan = String(advisorData.subscription_plan || "free").toLowerCase();
+
+    if (plan === "free") {
+      if (testimonial_type !== "text") {
+        return NextResponse.json(
+          {
+            error:
+              "Free plan advisors can only receive text testimonials. Audio and video testimonials are not allowed.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const { count: textCount, error: countError } = await supabase
+        .from("advisor_testimonials")
+        .select("id", { count: "exact", head: true })
+        .eq("advisor_id", advisor_id)
+        .eq("testimonial_type", "text");
+
+      if (countError) {
+        console.error("Error counting testimonials:", countError);
+        return NextResponse.json(
+          { error: "Unable to validate testimonial quota" },
+          { status: 500 }
+        );
+      }
+
+      if (textCount >= 5) {
+        return NextResponse.json(
+          {
+            error:
+              "Free plan advisors can only receive up to 5 text testimonials. Please upgrade the advisor plan to accept more testimonials.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (plan === "silver" && testimonial_type === "video") {
+      return NextResponse.json(
+        {
+          error:
+            "Silver plan advisors can receive text and audio testimonials only. Video testimonials are not allowed.",
+        },
+        { status: 403 }
+      );
+    }
+
     // 🔐 Check if user is logged in
     let currentUser = null;
     let user_id = null;
@@ -54,17 +137,12 @@ export async function POST(req) {
         // is_mobile_verified = true;
       }
     } catch (err) {
-      // User not logged in - require OTP verification
-      // if (!is_verified) {
-        return NextResponse.json(
-          {
-            error: "user must be logged in ",
-          },
-          { status: 403 }
-        );
-      // }
-      // OTP already verified, proceed
-      is_mobile_verified = true;
+      return NextResponse.json(
+        {
+          error: "user must be logged in ",
+        },
+        { status: 403 }
+      );
     }
 
     // Insert testimonial

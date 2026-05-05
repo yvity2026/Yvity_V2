@@ -107,7 +107,7 @@ const Hero = ({ advisor }) => {
   return (
     <section
       id="home"
-      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full  md:pt-24 lg:pt-25.5 xl:pt-8 "
+      className="flex flex-col bg-(--Pearl-Whitepage-background,#F8F6F1) overflow-x-hidden h-full  md:pt-24 lg:pt-25.5 xl:pt-28 "
     >
       <div className="h-full w-full md:max-w-384 mx-auto px-4 md:px-6 lg:px-18 sm:px-1 mt-24 md:mt-0 lg:mt-0 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-4 items-stretch ">
         {/* Left side Panel */}
@@ -142,7 +142,7 @@ const Hero = ({ advisor }) => {
           </p>
           <button
             onClick={() => setIsRegistrationOpen(true)}
-            className="font-poppins py-3 px-6 md:px-[36px] md:py-[14px] flex items-center rounded-full gap-[10px] bg-(--primary-900,#0A4A4A) text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-[10px]  md:text-lg  hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
+            className="font-poppins py-3 px-6 md:px-[36px] md:py-[14px] flex items-center rounded-full gap-[10px] bg-(--primary-900,#0A4A4A) text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-[13px]  md:text-lg  hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
           >
             <p className="mx-auto font-semibold">Create Your Free Profile</p>
             <span>
@@ -159,13 +159,13 @@ const Hero = ({ advisor }) => {
         {/* Right side pannel */}
         <motion.div
   // Added justify-center and items-center here
-  className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full lg:col-span-5"
+  className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5"
   initial={{ x: 100, opacity: 0 }}
   whileInView={{ x: 0, opacity: 1 }}
   transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
   viewport={{ once: true, margin: "-100px" }}
 >
-  <div className="w-[300px] md:h-[520px] md:w-[550px] h-full sm:w-[350px]  xl:w-auto mx-auto flex justify-center">
+  <div className="w-full max-w-md mx-auto px-4 sm:px-6">
 <AdvisorCard {...advisor} isButtonHover={true} />
   </div>
 </motion.div>
