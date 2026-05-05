@@ -1184,9 +1184,9 @@ const PublicProfilePage = () => {
                         key={index}
                         className=" h-[28px] flex items-center px-3 py-2 bg-[#E0F4F3] rounded-full gap-2 text-[12px] font-medium"
                       >
-                        {serviceIcons[item] || (
+                        {/* {serviceIcons[item] || (
                           <FaBuilding className="text-gray-400 text-base" />
-                        )}
+                        )} */}
                         {item}
                       </p>
                     ))}

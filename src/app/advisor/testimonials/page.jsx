@@ -69,7 +69,6 @@ const Page = () => {
   const [isRequest, setIsRequest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
-  const [isResolvingClient, setIsResolvingClient] = useState(false);
   const [allTestimonials, setAllTestimonials] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -79,13 +78,10 @@ const Page = () => {
     type: "",
     message: "",
   });
-  const [clientLookupError, setClientLookupError] = useState("");
 
   const stats = useMemo(() => buildStats(allTestimonials), [allTestimonials]);
 
   const resetRequestForm = () => {
-    setClientLookupError("");
-    setIsResolvingClient(false);
     setRequestForm({
       name: "",
       mobile: "",
@@ -182,93 +178,18 @@ const Page = () => {
     }));
   };
 
-  useEffect(() => {
-    if (!isRequest) return;
-
-    const mobile = requestForm.mobile.trim();
-
-    if (mobile.length < 10) {
-      setClientLookupError("");
-      setIsResolvingClient(false);
-      setRequestForm((prev) =>
-        prev.name ? { ...prev, name: "" } : prev
-      );
-      return undefined;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(mobile)) {
-      setClientLookupError("Enter valid 10-digit mobile number");
-      setRequestForm((prev) =>
-        prev.name ? { ...prev, name: "" } : prev
-      );
-      return undefined;
-    }
-
-    let isCancelled = false;
-    const controller = new AbortController();
-
-    const timer = setTimeout(async () => {
-      try {
-        setIsResolvingClient(true);
-        setClientLookupError("");
-
-        const res = await fetch(
-          `/api/advisor/testimonials/request?mobile=${mobile}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
-        const json = await res.json();
-
-        if (isCancelled) return;
-
-        if (!res.ok) {
-          setRequestForm((prev) => ({ ...prev, name: "" }));
-          setClientLookupError(json.error || "No user found with this mobile number");
-          return;
-        }
-
-        setRequestForm((prev) => ({
-          ...prev,
-          name: json?.data?.name || "",
-        }));
-      } catch (err) {
-        if (err.name === "AbortError" || isCancelled) return;
-
-        setRequestForm((prev) => ({ ...prev, name: "" }));
-        setClientLookupError("Unable to fetch client details");
-      } finally {
-        if (!isCancelled) {
-          setIsResolvingClient(false);
-        }
-      }
-    }, 350);
-
-    return () => {
-      isCancelled = true;
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [isRequest, requestForm.mobile]);
-
   const validateRequestForm = () => {
     const { name, mobile } = requestForm;
 
-    if (!name.trim()) {
-      toast.error("Select a mobile number that exists in users");
-      return false;
-    }
+      if (!name.trim()) {
+    toast.error("Client name is required");
+    return false;
+  }
 
-    if (!/^[6-9]\d{9}$/.test(mobile)) {
-      toast.error("Enter valid 10-digit mobile number");
-      return false;
-    }
-
-    if (clientLookupError) {
-      toast.error(clientLookupError);
-      return false;
-    }
+  if (!mobile.trim()) {
+    toast.error("Mobile number is required");
+    return false;
+  }
 
     return true;
   };
@@ -373,13 +294,9 @@ const Page = () => {
                 </label>
                 <input
                   className="py-3 px-4 rounded-lg border bg-[#FAFCFB]"
-                  placeholder={
-                    isResolvingClient
-                      ? "Fetching client name..."
-                      : "Client name will auto-fill from mobile"
-                  }
+                  placeholder="Enter client name"
                   value={requestForm.name}
-                  readOnly
+                  onChange={(e) => handleRequestChange("name", e.target.value)}
                 />
               </div>
 
@@ -398,9 +315,6 @@ const Page = () => {
                     )
                   }
                 />
-                {clientLookupError ? (
-                  <p className="text-xs text-red-600">{clientLookupError}</p>
-                ) : null}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -420,12 +334,7 @@ const Page = () => {
 
               <button
                 onClick={handleRequestSubmit}
-                disabled={
-                  isSubmittingRequest ||
-                  isResolvingClient ||
-                  !requestForm.name.trim() ||
-                  Boolean(clientLookupError)
-                }
+                disabled={isSubmittingRequest}
                 className="mt-4 px-5 py-3 rounded-lg bg-[#0A4A4A] text-white"
               >
                 {isSubmittingRequest ? "Sending..." : "Request Testimonial"}
