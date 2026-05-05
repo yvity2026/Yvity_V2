@@ -212,6 +212,7 @@ const buildJourneySections = (entries = []) => {
 
 const PublicProfilePage = () => {
   const qrRef = React.useRef(null);
+  const hasRecordedViewRef = React.useRef(false);
   const params = useParams();
   const advisorId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const [profile, setProfile] = useState(null);
@@ -275,11 +276,28 @@ const PublicProfilePage = () => {
     .filter(Boolean)
     .join(" - ");
 
+  const recordProfileStat = async (statsType) => {
+    if (!advisorId || !statsType) return;
+
+    try {
+      await fetch(`/api/public/advisor/${advisorId}/stats`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ statsType }),
+      });
+    } catch (error) {
+      console.error(`Failed to record ${statsType} stat:`, error);
+    }
+  };
+
   /**
    * Fetch all public advisor data when advisorId changes
    */
   useEffect(() => {
     if (!advisorId || !advisor?.ispublic_profile) {
+      hasRecordedViewRef.current = false;
       const timer = window.setTimeout(() => {
         setPublicServices([]);
         setPublicTestimonials([]);
@@ -361,6 +379,21 @@ const PublicProfilePage = () => {
   ]);
 
   useEffect(() => {
+    if (
+      loading ||
+      pageStatus !== "ready" ||
+      !advisorId ||
+      !advisor?.ispublic_profile ||
+      hasRecordedViewRef.current
+    ) {
+      return;
+    }
+
+    hasRecordedViewRef.current = true;
+    recordProfileStat("view");
+  }, [loading, pageStatus, advisorId, advisor?.ispublic_profile]);
+
+  useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === "Escape") setActiveModal(null);
     };
@@ -396,6 +429,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("contact");
     window.location.href = `tel:${advisorPhone}`;
   };
 
@@ -405,6 +439,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("contact");
     const message = encodeURIComponent("Hi, I want to connect with you.");
     window.open(
       `https://wa.me/${advisorWhatsappPhone}?text=${message}`,
@@ -418,6 +453,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("contact");
     const subject = encodeURIComponent("Inquiry");
     const body = encodeURIComponent("Hello, I would like to connect.");
     window.location.href = `mailto:${advisorEmail}?subject=${subject}&body=${body}`;
@@ -557,6 +593,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("share");
     window.open(
       `https://wa.me/?text=${encodeURIComponent(profileUrl)}`,
       "_blank",
@@ -569,6 +606,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("share");
     const subject = encodeURIComponent("Advisor Profile");
     const body = encodeURIComponent(profileUrl);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
@@ -580,6 +618,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("share");
     window.location.href = `sms:?&body=${encodeURIComponent(profileUrl)}`;
   };
 
@@ -589,6 +628,7 @@ const PublicProfilePage = () => {
       return;
     }
 
+    recordProfileStat("share");
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`,
       "_blank",
@@ -603,6 +643,7 @@ const PublicProfilePage = () => {
 
     try {
       await navigator.clipboard.writeText(profileUrl);
+      recordProfileStat("share");
       toast.success("Profile link copied");
     } catch (error) {
       window.prompt("Copy this link:", profileUrl);
@@ -771,11 +812,12 @@ const PublicProfilePage = () => {
     fetchAdvisor();
   }, [advisorId]);
 
-  const profileServices = canShowServices && publicServices.length
-    ? publicServices
-    : canShowServices && Array.isArray(advisor?.services)
-      ? advisor.services
-      : [];
+  const profileServices =
+    canShowServices && publicServices.length
+      ? publicServices
+      : canShowServices && Array.isArray(advisor?.services)
+        ? advisor.services
+        : [];
   const serviceLabels = getServiceLabels(profileServices);
   const serviceLabelText = serviceLabels.join(", ");
   const serviceExperienceYears = getServiceExperienceYears(
@@ -821,9 +863,7 @@ const PublicProfilePage = () => {
     : serviceLabels.length
       ? serviceLabels
       : companies.map((company) => company.data);
-  const topServiceItems = serviceLabels.length
-    ? serviceLabels.slice(0, 2)
-    : [];
+  const topServiceItems = serviceLabels.length ? serviceLabels.slice(0, 2) : [];
   const homeDescription = isMeaningfulProfileText(advisor?.short_bio)
     ? advisor.short_bio.trim()
     : String(user?.bio || "").trim();
@@ -840,7 +880,7 @@ const PublicProfilePage = () => {
       label: "Exp",
     },
     {
-      count: `${canShowTestimonials ? (profileSummary.testimonials || 0) : 0}`,
+      count: `${canShowTestimonials ? profileSummary.testimonials || 0 : 0}`,
       label: "Reviews",
     },
     {
@@ -889,13 +929,11 @@ const PublicProfilePage = () => {
   ];
 
   const handleSaveComplete = (savedProfile) => {
-    console.log("Profile saved:", savedProfile);
-    // Update UI or show custom message
+    return savedProfile;
   };
 
   const handleRemoveComplete = (removedProfile) => {
-    console.log("Profile removed:", removedProfile);
-    // Update UI
+    return removedProfile;
   };
 
   if (!loading && pageStatus === "private") {
@@ -928,9 +966,8 @@ const PublicProfilePage = () => {
             <div className="px-8 py-8">
               <div className="rounded-2xl border border-[#e3efee] bg-[#f5fbfa] p-5 text-[#355654]">
                 <p className="text-sm font-poppins leading-6">
-                  If you are the advisor, you can enable this again from
-                  {" "}Advisor Profile &gt; Section Visibility &gt; Public
-                  Profile.
+                  If you are the advisor, you can enable this again from Advisor
+                  Profile &gt; Section Visibility &gt; Public Profile.
                 </p>
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
@@ -1220,7 +1257,7 @@ const PublicProfilePage = () => {
                       const getLockStatus = () => {
                         switch (item.label) {
                           case "Recommendations":
-                            return  advisor?.subscription_plan === "free";
+                            return advisor?.subscription_plan === "free";
                           case "Testimonials":
                             return false;
                           case "Share":
@@ -1371,24 +1408,24 @@ const PublicProfilePage = () => {
                     onClick={handleCallAdvisor}
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
-                    <IoIosCall size={18} />
-                    Call Now
+                    <IoIosCall size={20} />
+                    {/* Call Now */}
                   </button>
 
                   <button
                     onClick={handleWhatsappAdvisor}
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
-                    <BsChatDots size={18} />
-                    Whatsapp
+                    <BsChatDots size={20} />
+                    {/* Whatsapp */}
                   </button>
 
                   <button
                     onClick={handleEmailAdvisor}
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
                   >
-                    <TbMail size={18} />
-                    Send Mail
+                    <TbMail size={20} />
+                    {/* Send Mail */}
                   </button>
                 </div>
               </div>
@@ -1656,8 +1693,7 @@ const PublicProfilePage = () => {
                         No services available
                       </p>
                     )
-                  ) : activeTab === "Achievements" &&
-                    canShowAchievements ? (
+                  ) : activeTab === "Achievements" && canShowAchievements ? (
                     publicDataLoading.achievements ? (
                       <div className="flex items-center justify-center py-8">
                         <Skeleton className="h-40 w-full" />
@@ -1697,15 +1733,13 @@ const PublicProfilePage = () => {
                         No gallery items available
                       </p>
                     )
-                  ) : activeTab === "Testimonials" &&
-                    canShowTestimonials ? (
+                  ) : activeTab === "Testimonials" && canShowTestimonials ? (
                     <Testimonials_filters
                       showActions={false}
                       testimonials={publicTestimonials}
                       allTestimonials={publicTestimonials}
                     />
-                  ) : activeTab === "Journey" &&
-                    canShowProfessional ? (
+                  ) : activeTab === "Journey" && canShowProfessional ? (
                     publicDataLoading.journey ? (
                       <div className="flex items-center justify-center py-8">
                         <Skeleton className="h-40 w-full" />
@@ -1799,15 +1833,12 @@ const PublicProfilePage = () => {
       )}
       {activeModal === MODALS.RECOMMEND && (
         <ModalWrapper onClose={() => setActiveModal(null)}>
-          {/* 1. Removed max-h and overflow-y-auto to stop scrolling.
-      2. Set width to max-w-lg and height to auto for a tight fit.
-    */}
-          <div className="bg-white rounded-[2.5rem] shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto">
+          <div className="bg-white rounded-[2.5rem] shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto max-h-[90vh] flex flex-col">
             {/* Header - Reduced vertical padding slightly for better fit */}
-            <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100">
+            <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-gray-100">
               <div className="flex items-center gap-3">
                 <span className="text-2xl">👍</span>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-xl font-bold text-slate-900 truncate max-w-[200px] sm:max-w-none">
                   Recommend Advisor
                 </h2>
               </div>
@@ -1821,16 +1852,16 @@ const PublicProfilePage = () => {
             </div>
 
             {/* Body - Adjusted gap and padding for vertical efficiency */}
-            <div className="p-7 space-y-5">
-              <p className="text-slate-500 text-[1.05rem]">
-                {` Why do you recommend ${user?.name}?`}
+            <div className="p-5 sm:p-7 space-y-5 overflow-y-auto no-scrollbar">
+              <p className="text-slate-500 text-[1.05rem] break-words">
+                {`Why do you recommend ${user?.name || "this advisor"}?`}
               </p>
 
               {/* Grid remains responsive but compact */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <button
                   onClick={() => toggleReason("Helpful & Honest")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Helpful & Honest")
         ? "border-emerald-500 bg-emerald-50"
@@ -1839,14 +1870,14 @@ const PublicProfilePage = () => {
   `}
                 >
                   <span className="text-xl">🤝</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Helpful & Honest
                   </span>
                 </button>
 
                 <button
                   onClick={() => toggleReason("Expert Knowledge")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Expert Knowledge")
         ? "border-emerald-500 bg-emerald-50"
@@ -1855,14 +1886,14 @@ const PublicProfilePage = () => {
   `}
                 >
                   <span className="text-xl">🏆</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Expert Knowledge
                   </span>
                 </button>
 
                 <button
                   onClick={() => toggleReason("Quick Response")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Quick Response")
         ? "border-emerald-500 bg-emerald-50"
@@ -1870,14 +1901,14 @@ const PublicProfilePage = () => {
     }`}
                 >
                   <span className="text-xl text-orange-500">⚡</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Quick Response
                   </span>
                 </button>
 
                 <button
                   onClick={() => toggleReason("Best Policy Advice")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Best Policy Advice")
         ? "border-emerald-500 bg-emerald-50"
@@ -1885,14 +1916,14 @@ const PublicProfilePage = () => {
     }`}
                 >
                   <span className="text-xl">💯</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Best Policy Advice
                   </span>
                 </button>
 
                 <button
                   onClick={() => toggleReason("Trustworthy")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Trustworthy")
         ? "border-emerald-500 bg-emerald-50"
@@ -1900,14 +1931,14 @@ const PublicProfilePage = () => {
     }`}
                 >
                   <span className="text-xl text-blue-400">🛡️</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Trustworthy
                   </span>
                 </button>
 
                 <button
                   onClick={() => toggleReason("Great Experience")}
-                  className={`flex flex-col items-center justify-center gap-2 p-4 bg-slate-50 border rounded-3xl transition-all group
+                  className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
     ${
       selectedReasons.includes("Great Experience")
         ? "border-emerald-500 bg-emerald-50"
@@ -1915,7 +1946,7 @@ const PublicProfilePage = () => {
     }`}
                 >
                   <span className="text-xl">😊</span>
-                  <span className="text-slate-600 font-bold text-[0.8rem] group-hover:text-emerald-800">
+                  <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
                     Great Experience
                   </span>
                 </button>
@@ -1924,22 +1955,23 @@ const PublicProfilePage = () => {
               {/* Input Section */}
               <div className="space-y-2">
                 <label className="block font-bold text-slate-800 font-poppins text-base">
-                  Mobile{" "}
-                  <span className="text-red-500">*</span>
+                  Mobile <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   placeholder="10 digit mobile number"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
-                  className="w-full px-5 py-3.5 bg-slate-50 border border-gray-100 rounded-2xl text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all placeholder:text-slate-400"
+                  className="w-full px-4 sm:px-5 py-3 sm:py-3.5 bg-slate-50 border border-gray-100 rounded-2xl text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all placeholder:text-slate-400"
                 />
               </div>
               {step === "form" ? (
                 <button
                   onClick={handleSubmit}
                   disabled={submitLoading}
-                  className="w-full bg-[#0a4d4a] hover:bg-[#073a38] text-white py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                  className="w-full bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 sm:py-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer"
                 >
                   {submitLoading ? "Submitting..." : "Submit"}
                   <FiArrowRight size={18} />

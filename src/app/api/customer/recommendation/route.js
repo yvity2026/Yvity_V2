@@ -98,6 +98,7 @@ export async function POST(req) {
         status: "pending",
         // is_verified: is_mobile_verified,
         is_mobile_verified: true,
+        points : 2
       })
       .select()
       .single();

@@ -935,7 +935,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
                     if (!selected) return;
 
                     if (selected.size > 5 * 1024 * 1024) {
-                      alert("File must be less than 5MB");
+                      toast.error("File size must be less than 5MB");
                       return;
                     }
 
