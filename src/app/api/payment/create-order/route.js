@@ -17,6 +17,9 @@ const PLAN_ORDER = {
   gold: 2,
 };
 
+const normalizeCertificateUrl = (value) =>
+  typeof value === "string" ? value.trim() : "";
+
 export async function POST(req) {
   try {
     const body = await req.json();
@@ -106,11 +109,51 @@ export async function POST(req) {
       .limit(1)
       .maybeSingle();
 
+    const { data: advisorProfile } = await supabase
+      .from("advisor_profiles")
+      .select(
+        "subscription_plan, account_status, iridai_certificate_url, plan_active",
+      )
+      .eq("advisor_id", userId)
+      .maybeSingle();
+
     if (lastPayment) {
       const currentLevel = PLAN_ORDER[lastPayment.plan_id] || 0;
       const newLevel = PLAN_ORDER[planId] || 0;
+      const certificateUrl = normalizeCertificateUrl(
+        advisorProfile?.iridai_certificate_url,
+      );
+      const hasIrdaiCertificate =
+        Boolean(certificateUrl) && certificateUrl.toLowerCase() !== "pending";
+      const samePlanAlreadyPurchased =
+        advisorProfile?.subscription_plan === lastPayment.plan_id &&
+        lastPayment.plan_id === planId;
 
       if (newLevel <= currentLevel) {
+        if (samePlanAlreadyPurchased && advisorProfile?.plan_active) {
+          if (!hasIrdaiCertificate) {
+            return NextResponse.json({
+              actionRequired: "upload_irdai",
+              alreadyPaid: true,
+              plan: lastPayment.plan_id,
+              message: "Plan already purchased. Please upload your IRDAI details.",
+            });
+          }
+
+          if (advisorProfile?.account_status === "under_review") {
+            return NextResponse.json(
+              {
+                actionRequired: "await_review",
+                alreadyPaid: true,
+                plan: lastPayment.plan_id,
+                message:
+                  "Your IRDAI details are already submitted and pending admin review.",
+              },
+              { status: 409 },
+            );
+          }
+        }
+
         return NextResponse.json(
           { error: "Only upgrades allowed" },
           { status: 400 },

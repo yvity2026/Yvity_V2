@@ -24,13 +24,34 @@ const Header = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [isIrdaiSubmitting, setIsIrdaiSubmitting] = useState(false);
+  const [pendingIrdaiUpload, setPendingIrdaiUpload] = useState(false);
   const profileSubmitInFlightRef = useRef(false);
+  const normalizedCertificateUrl =
+    typeof advisor?.iridai_certificate_url === "string"
+      ? advisor.iridai_certificate_url.trim()
+      : "";
+  const rejectedReason =
+    typeof advisor?.irdai_rejected_reason === "string"
+      ? advisor.irdai_rejected_reason.trim()
+      : "";
+  const hasIrdaiCertificate =
+    Boolean(normalizedCertificateUrl) &&
+    normalizedCertificateUrl.toLowerCase() !== "pending";
+  const hasPaidPlan =
+    advisor?.subscription_plan === "silver" || advisor?.subscription_plan === "gold";
   const canAccessDashboard =
     user?.roles?.includes("advisor") &&
     advisor?.profile_status &&
     advisor?.account_status === "active";
+  const needsIrdaiUpload =
+    hasPaidPlan && !hasIrdaiCertificate && !canAccessDashboard;
+  const shouldPromptIrdaiUpload = needsIrdaiUpload || pendingIrdaiUpload;
+  const isIrdaiRejected =
+    advisor?.account_status === "action_required" && !canAccessDashboard;
   const isUnderReview =
-    advisor?.account_status === "under_review" && !canAccessDashboard;
+    advisor?.account_status === "under_review" &&
+    hasIrdaiCertificate &&
+    !canAccessDashboard;
   const userInitial = user?.name?.charAt(0)?.toUpperCase() || "A";
 
   const clearBrowserCookies = () => {
@@ -173,6 +194,7 @@ const Header = () => {
       });
 
       toast.success("IRDAI details submitted for review", { id: "irdai" });
+      setPendingIrdaiUpload(false);
       setActiveModal(null);
       setSelectedPlan(null);
       setProfileFormData({});
@@ -318,6 +340,34 @@ const Header = () => {
                 >
                   {" "}
                   <span className="font-medium">My Dashboard</span>
+                </button>
+              ) : isIrdaiRejected ? (
+                <div className="flex items-center gap-3 rounded-lg border border-[#D97706]/20 bg-[#FFF7ED] px-4 py-2 shadow-sm">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10">
+                    <FiShield className="text-[#D97706]" size={10} />
+                  </div>
+                  <div className="flex flex-col leading-tight">
+                    <span className="text-xs font-semibold text-[#B45309]">
+                      IRDAI Re-upload Required
+                    </span>
+                    <span className="max-w-[220px] truncate text-[8px] text-gray-600">
+                      {rejectedReason || "Your IRDAI submission was rejected. Please re-upload the certificate."}
+                    </span>
+                  </div>
+                  <button
+                    className="ml-2 rounded-md bg-[#F59E0B] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#d88c0a]"
+                    onClick={() => setActiveModal(MODALS.IRDAI)}
+                  >
+                    Re-upload
+                  </button>
+                </div>
+              ) : shouldPromptIrdaiUpload ? (
+                <button
+                  className="flex items-center gap-2 bg-[#F59E0B] hover:bg-[#d88c0a] text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm cursor-pointer"
+                  onClick={() => setActiveModal(MODALS.IRDAI)}
+                >
+                  <FiShield size={16} />
+                  <span className="font-medium">Upload IRDAI Details</span>
                 </button>
               ) : isUnderReview ? (
                 <div className="flex items-center gap-3 rounded-lg border border-[#0A4A4A]/20 bg-[#E6F4F4] px-4 py-1 shadow-sm">
@@ -469,6 +519,43 @@ const Header = () => {
                     >
                       <FiShield size={20} /> My Dashboard
                     </button>
+                  ) : isIrdaiRejected ? (
+                    <div className="w-full border-b px-2 py-2 text-left">
+                      <div className="rounded-lg bg-[#FFF7ED] px-3 py-3 text-[#B45309]">
+                        <div className="flex items-center gap-3">
+                          <FiShield size={20} />
+                          <div className="leading-tight">
+                            <p className="text-sm font-semibold">
+                              IRDAI Re-upload Required
+                            </p>
+                            <p className="text-xs text-gray-600">
+                              {rejectedReason || "Your IRDAI submission was rejected. Please re-upload the certificate."}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mt-3 rounded-md bg-[#F59E0B] px-3 py-2 text-xs font-semibold text-white"
+                          onClick={() => {
+                            setIsOpen(false);
+                            setActiveModal(MODALS.IRDAI);
+                          }}
+                        >
+                          Re-upload IRDAI
+                        </button>
+                      </div>
+                    </div>
+                  ) : shouldPromptIrdaiUpload ? (
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-3 px-2 py-2 bg-[#F59E0B] hover:bg-[#d88c0a] text-white border-b text-left cursor-pointer"
+                      onClick={() => {
+                        setIsOpen(false);
+                        setActiveModal(MODALS.IRDAI);
+                      }}
+                    >
+                      <FiShield size={20} /> Upload IRDAI Details
+                    </button>
                   ) : isUnderReview ? (
                     <div className="w-full border-b px-2 py-2 text-left">
                       <div className="flex items-center gap-3 rounded-lg bg-[#E6F4F4] px-3 py-2 text-[#0A4A4A]">
@@ -592,6 +679,7 @@ const Header = () => {
                     return;
                   }
 
+                  setPendingIrdaiUpload(true);
                   setActiveModal(MODALS.IRDAI);
                 }}
                 onPaymentError={() => {
@@ -605,6 +693,7 @@ const Header = () => {
             <AdvisorIrdaiModal
               isOpen={true}
               isSubmitting={isIrdaiSubmitting}
+              rejectedReason={isIrdaiRejected ? rejectedReason : ""}
               onClose={() => {
                 if (!isIrdaiSubmitting) {
                   setActiveModal(null);

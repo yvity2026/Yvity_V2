@@ -114,6 +114,10 @@ const PricingModal = ({
 
     const data = await response.json();
 
+     if (response.ok && data?.actionRequired) {
+      return data;
+    }
+
     if (!response.ok) {
       throw new Error(data?.error || "Failed to create order");
     }
@@ -174,6 +178,24 @@ const handleFreePlan = async () => {
 
       // Create order on backend
       const orderData = await createOrder(plan);
+
+      if (orderData?.actionRequired === "upload_irdai") {
+        toast.success(
+          orderData?.message ||
+            "Payment already received. Please upload your IRDAI details.",
+        );
+        onPaymentSuccess?.({
+          plan: orderData.plan || plan.id,
+          success: true,
+          actionRequired: "upload_irdai",
+          alreadyPaid: true,
+        });
+        if (!onPaymentSuccess) {
+          onClose();
+        }
+        setIsProcessing(false);
+        return;
+      }
 
       // Initialize Razorpay options
       const options = {
