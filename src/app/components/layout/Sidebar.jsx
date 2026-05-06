@@ -193,7 +193,7 @@ export default function AppShell({ children }) {
     },
     "/advisor/prospects": {
       title: "Prospects",
-      actions: ["Create Prospect"],
+      actions: [],
     },
   };
 

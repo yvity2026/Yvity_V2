@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Eye, Pencil, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
+import {
+  Eye,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { useModal } from "@/context/ModalContext";
 
 const API = "/api/advisor/prospects";
@@ -48,17 +57,36 @@ function validateForm(formData) {
   return null;
 }
 
-function ModalShell({ children, onClose, maxWidth = "max-w-2xl" }) {
+function ModalShell({
+  children,
+  onClose,
+  title,
+  description,
+  maxWidth = "max-w-2xl",
+}) {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
       <div
         className={`font-poppins flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl`}
       >
-        <div className="flex items-center justify-end border-b border-gray-100 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
+          <div className="min-w-0">
+            {title ? (
+              <h2 className="text-lg font-bold text-[#111827] sm:text-xl">
+                {title}
+              </h2>
+            ) : null}
+            {description ? (
+              <p className="mt-1 text-xs text-[#4B5563] sm:text-sm">
+                {description}
+              </p>
+            ) : null}
+          </div>
+
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F4F6] text-gray-500 transition-colors hover:bg-gray-200 cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-gray-500 transition-colors hover:bg-gray-200 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -110,6 +138,66 @@ function TableSkeleton() {
   );
 }
 
+function ProspectCardSkeleton() {
+  return (
+    <div className="rounded-[20px] border border-[#DBE1E0] bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-12 w-12 animate-pulse rounded-2xl bg-[#E5EEED]" />
+          <div className="space-y-2">
+            <div className="h-4 w-28 animate-pulse rounded bg-[#E5EEED]" />
+            <div className="h-3 w-20 animate-pulse rounded bg-[#E5EEED]" />
+          </div>
+        </div>
+        <div className="h-8 w-10 animate-pulse rounded-lg bg-[#E5EEED]" />
+      </div>
+
+      <div className="mt-4 space-y-3">
+        <div className="h-4 w-full animate-pulse rounded bg-[#E5EEED]" />
+        <div className="h-4 w-4/5 animate-pulse rounded bg-[#E5EEED]" />
+        <div className="h-16 w-full animate-pulse rounded-2xl bg-[#E5EEED]" />
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div
+            key={`prospect-card-action-skeleton-${index}`}
+            className="h-10 flex-1 animate-pulse rounded-xl bg-[#E5EEED]"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!parts.length) {
+    return "PR";
+  }
+
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
+function truncateNote(note) {
+  const normalized = String(note || "").trim();
+
+  if (!normalized) {
+    return "No note added.";
+  }
+
+  return normalized.length > 120
+    ? `${normalized.slice(0, 120).trim()}...`
+    : normalized;
+}
+
 function ProspectForm({
   title,
   submitLabel,
@@ -120,20 +208,6 @@ function ProspectForm({
 }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E0F4F3] text-[#0A4A4A]">
-          <Users className="h-6 w-6" />
-        </div>
-        <div>
-          <h2 className="text-lg font-bold text-[#111827] sm:text-xl">
-            {title}
-          </h2>
-          <p className="text-xs text-[#4B5563] sm:text-sm">
-            Save prospect details and manage them anytime.
-          </p>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-sm font-bold text-[#111827]">
@@ -212,6 +286,7 @@ export default function ProspectsPage() {
   const { trigger, clearTrigger } = useModal();
   const [activeTab, setActiveTab] = useState("view");
   const [prospects, setProspects] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -427,6 +502,24 @@ export default function ProspectsPage() {
     }
   };
 
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const filteredProspects = prospects.filter((prospect) => {
+    if (!normalizedSearchQuery) {
+      return true;
+    }
+
+    const searchableFields = [
+      prospect.name,
+      prospect.phone_number,
+      prospect.email,
+      prospect.note,
+    ];
+
+    return searchableFields.some((value) =>
+      String(value || "").toLowerCase().includes(normalizedSearchQuery),
+    );
+  });
+
   return (
     <div className="font-poppins min-h-screen w-full bg-[#F8F6F1] px-4 pb-12 pt-4 sm:px-6 md:pt-6 lg:px-[30px] xl:px-[60px] 2xl:px-[90px]">
       <div className="mb-6 rounded-2xl border border-[#DBE1E0] bg-white p-4 shadow-sm sm:p-6">
@@ -480,124 +573,233 @@ export default function ProspectsPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-[24px] border border-[#DBE1E0] bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-[#EEF1F0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <h2 className="text-base font-bold text-[#111827] sm:text-lg lg:text-xl">
-              Prospect List
-            </h2>
-            <button
-              type="button"
-              onClick={() => fetchProspects({ refresh: true })}
-              disabled={refreshing || loading}
-              className={`inline-flex items-center justify-center gap-2 self-start rounded-xl border border-[#D7E6E4] px-4 py-2.5 text-sm font-semibold text-[#0A4A4A] transition-colors sm:self-auto ${
-                refreshing || loading
-                  ? "cursor-not-allowed opacity-70"
-                  : "cursor-pointer hover:bg-[#F3FAF9]"
-              }`}
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-              />
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </button>
+          <div className="flex flex-col gap-4 border-b border-[#EEF1F0] px-5 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-[#111827] sm:text-lg lg:text-xl">
+                Prospect List
+              </h2>
+              <p className="mt-1 text-xs text-[#4B5563] sm:text-sm">
+                Search by name, phone number, email, or note.
+              </p>
+            </div>
+
+            <div className="flex w-full flex-col gap-3 sm:flex-row xl:w-auto xl:min-w-[620px] 2xl:min-w-[720px]">
+              <label className="relative block w-full xl:max-w-[460px] 2xl:max-w-[540px]">
+                <span className="sr-only">Search prospects</span>
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search prospects"
+                  className="w-full rounded-xl border border-[#DBE1E0] bg-[#FAFCFB] py-2.5 pl-11 pr-4 text-sm text-[#111827] outline-none transition-all placeholder:text-[#6B7280] focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A]"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => fetchProspects({ refresh: true })}
+                disabled={refreshing || loading}
+                className={`inline-flex items-center justify-center gap-2 self-start rounded-xl border border-[#D7E6E4] px-4 py-2.5 text-sm font-semibold text-[#0A4A4A] transition-colors sm:self-auto xl:shrink-0 ${
+                  refreshing || loading
+                    ? "cursor-not-allowed opacity-70"
+                    : "cursor-pointer hover:bg-[#F3FAF9]"
+                }`}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                />
+                {refreshing ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
           </div>
 
           {loading ? (
             <div className="px-4 py-4 sm:px-6">
-              <TableSkeleton />
+              <div className="space-y-4 xl:hidden">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <ProspectCardSkeleton key={`mobile-prospect-skeleton-${index}`} />
+                ))}
+              </div>
+              <div className="hidden xl:block">
+                <TableSkeleton />
+              </div>
             </div>
           ) : prospects.length === 0 ? (
             <div className="px-6 py-10 text-center text-sm text-[#4B5563]">
               No prospects added yet.
             </div>
-          ) : (
-            <div className="overflow-x-auto pb-2">
-              <table className="min-w-[640px] w-full">
-                <thead className="bg-[#F8FBFB]">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
-                      S.No
-                    </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
-                      Name
-                    </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
-                      Phone Number
-                    </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
-                      Email
-                    </th>
-                    <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {prospects.map((prospect, index) => (
-                    <tr key={prospect.id} className="border-t border-[#EEF1F0]">
-                      <td className="px-4 py-4 text-xs text-[#111827] sm:text-sm">
-                        {index + 1}
-                      </td>
-                      <td className="px-4 py-4 text-xs font-medium text-[#111827] sm:text-sm">
-                        {prospect.name}
-                      </td>
-                      <td className="px-4 py-4 text-xs text-[#4B5563] sm:text-sm">
-                        {prospect.phone_number}
-                      </td>
-                      <td className="px-4 py-4 text-xs text-[#4B5563] sm:text-sm">
-                        {prospect.email}
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setViewingProspect(prospect)}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D7E6E4] text-[#0A4A4A] transition-colors hover:bg-[#F3FAF9] cursor-pointer"
-                            title="View"
-                            aria-label="View prospect"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(prospect)}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#FCE4C2] text-[#B45309] transition-colors hover:bg-[#FFF7ED] cursor-pointer"
-                            title="Edit"
-                            aria-label="Edit prospect"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingProspect(prospect)}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#FECACA] text-[#DC2626] transition-colors hover:bg-[#FEF2F2] cursor-pointer"
-                            title="Delete"
-                            aria-label="Delete prospect"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          ) : filteredProspects.length === 0 ? (
+            <div className="px-6 py-10 text-center text-sm text-[#4B5563]">
+              No prospects match your search.
             </div>
+          ) : (
+            <>
+              <div className="space-y-4 p-4 sm:p-6 xl:hidden">
+                {filteredProspects.map((prospect, index) => (
+                  <div
+                    key={prospect.id}
+                    className="rounded-[20px] border border-[#DBE1E0] bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E0F4F3] text-sm font-bold text-[#0A4A4A]">
+                          {getInitials(prospect.name)}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-[#111827]">
+                            {prospect.name}
+                          </p>
+                          <p className="mt-1 text-xs font-medium text-[#4B5563]">
+                            Prospect #{index + 1}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setViewingProspect(prospect)}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D7E6E4] text-[#0A4A4A] transition-colors hover:bg-[#F3FAF9] cursor-pointer"
+                        title="View"
+                        aria-label="View prospect"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="rounded-2xl bg-[#F8FBFB] p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
+                          Phone Number
+                        </p>
+                        <p className="mt-1.5 text-sm font-medium text-[#111827]">
+                          {prospect.phone_number}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-[#F8FBFB] p-3 sm:col-span-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563]">
+                          Email
+                        </p>
+                        <p className="mt-1.5 break-all text-sm font-medium text-[#111827]">
+                          {prospect.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setViewingProspect(prospect)}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D7E6E4] px-3 py-3 text-sm font-semibold text-[#0A4A4A] transition-colors hover:bg-[#F3FAF9] cursor-pointer"
+                      >
+                        <Eye className="h-4 w-4 shrink-0" />
+                        View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(prospect)}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FCE4C2] px-3 py-3 text-sm font-semibold text-[#B45309] transition-colors hover:bg-[#FFF7ED] cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4 shrink-0" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingProspect(prospect)}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FECACA] px-3 py-3 text-sm font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4 shrink-0" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden xl:block overflow-x-auto pb-2">
+                <table className="min-w-[640px] w-full">
+                  <thead className="bg-[#F8FBFB]">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+                        S.No
+                      </th>
+                      <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+                        Name
+                      </th>
+                      <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+                        Phone Number
+                      </th>
+                      <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+                        Email
+                      </th>
+                      <th className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-[#4B5563] sm:text-xs">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredProspects.map((prospect, index) => (
+                      <tr key={prospect.id} className="border-t border-[#EEF1F0]">
+                        <td className="px-4 py-4 text-xs text-[#111827] sm:text-sm">
+                          {index + 1}
+                        </td>
+                        <td className="px-4 py-4 text-xs font-medium text-[#111827] sm:text-sm">
+                          {prospect.name}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-[#4B5563] sm:text-sm">
+                          {prospect.phone_number}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-[#4B5563] sm:text-sm">
+                          {prospect.email}
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setViewingProspect(prospect)}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D7E6E4] text-[#0A4A4A] transition-colors hover:bg-[#F3FAF9] cursor-pointer"
+                              title="View"
+                              aria-label="View prospect"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(prospect)}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#FCE4C2] text-[#B45309] transition-colors hover:bg-[#FFF7ED] cursor-pointer"
+                              title="Edit"
+                              aria-label="Edit prospect"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingProspect(prospect)}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#FECACA] text-[#DC2626] transition-colors hover:bg-[#FEF2F2] cursor-pointer"
+                              title="Delete"
+                              aria-label="Delete prospect"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
 
       {viewingProspect ? (
-        <ModalShell onClose={() => setViewingProspect(null)}>
+        <ModalShell
+          onClose={() => setViewingProspect(null)}
+          title="Prospect Details"
+          description="Full details for this prospect, including note."
+        >
           <div className="space-y-6 p-6">
-            <div>
-              <h2 className="text-lg font-bold text-[#111827] sm:text-xl">
-                Prospect Details
-              </h2>
-              <p className="mt-1 text-xs text-[#4B5563] sm:text-sm">
-                Full details for this prospect, including note.
-              </p>
-            </div>
-
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-xl bg-[#F8FBFB] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">Name</p>
@@ -611,11 +813,13 @@ export default function ProspectsPage() {
               </div>
               <div className="rounded-xl bg-[#F8FBFB] p-4 md:col-span-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">Email</p>
-                <p className="mt-2 text-sm font-medium text-[#111827]">{viewingProspect.email}</p>
+                <p className="mt-2 break-words text-sm font-medium text-[#111827]">
+                  {viewingProspect.email}
+                </p>
               </div>
               <div className="rounded-xl bg-[#F8FBFB] p-4 md:col-span-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4B5563] sm:text-xs">Note</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm font-medium text-[#111827]">
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm font-medium text-[#111827]">
                   {viewingProspect.note || "No note added."}
                 </p>
               </div>
@@ -625,7 +829,11 @@ export default function ProspectsPage() {
       ) : null}
 
       {editingProspect ? (
-        <ModalShell onClose={() => setEditingProspect(null)}>
+        <ModalShell
+          onClose={() => setEditingProspect(null)}
+          title="Edit Prospect"
+          description="Update the full prospect details here."
+        >
           <div className="p-6">
             <ProspectForm
               title="Edit Prospect"
@@ -640,16 +848,16 @@ export default function ProspectsPage() {
       ) : null}
 
       {deletingProspect ? (
-        <ModalShell onClose={() => setDeletingProspect(null)} maxWidth="max-w-md">
+        <ModalShell
+          onClose={() => setDeletingProspect(null)}
+          title="Delete Prospect"
+          description="This action will permanently remove the prospect."
+          maxWidth="max-w-md"
+        >
           <div className="space-y-6 p-6">
-            <div>
-              <h2 className="text-lg font-bold text-[#111827] sm:text-xl">
-                Delete Prospect
-              </h2>
-              <p className="mt-2 text-sm text-[#4B5563]">
-                Are you sure you want to delete <span className="font-semibold">{deletingProspect.name}</span>?
-              </p>
-            </div>
+            <p className="text-sm text-[#4B5563]">
+              Are you sure you want to delete <span className="font-semibold">{deletingProspect.name}</span>?
+            </p>
 
             <div className="flex gap-3">
               <button
