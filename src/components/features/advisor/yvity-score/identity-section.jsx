@@ -34,13 +34,25 @@ export default function IdentitySection({ identity }) {
         max={10}
       />
 
-      {(identity.missingIntroVideoPoints > 0 || identity.irdaPendingVerification) && (
+      {(
+        identity.missingIntroVideoPoints > 0 ||
+        identity.irdaUpgradeRequired ||
+        identity.irdaPendingVerification
+      ) && (
         <div className="pl-8 pr-2 mt-4 space-y-3">
           {identity.missingIntroVideoPoints > 0 && (
             <InfoBox
               title="Add intro video to earn full points"
               subtitle="Upload a short intro video on your profile to unlock the remaining identity score."
               badge={`+${identity.missingIntroVideoPoints} pts available`}
+            />
+          )}
+
+          {identity.irdaUpgradeRequired && (
+            <InfoBox
+              title="Upgrade plan to unlock IRDAI points"
+              subtitle="Your IRDAI certificate is uploaded. Upgrade to Silver or Gold to earn these 5 identity points."
+              badge="+5 pts available"
             />
           )}
 

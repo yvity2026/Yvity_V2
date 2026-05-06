@@ -12,24 +12,46 @@ import { useAuth } from "@/context/AuthUserContext";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
-import PricingSelectionPlan from "./modals/PricingSelectionPlan";
 import PricingModal from "./modals/PricingSelectionPlan";
-import PaymentProcessingModal from "./modals/PaymentProcessingModal";
+import AdvisorIrdaiModal from "./modals/AdvisorIrdaiModal";
 
 const Header = () => {
   const router = useRouter();
-  const { user, advisor, loading, setLoading, setUser, setAdvisor } = useAuth();
+  const { user, advisor, loading, setUser, setAdvisor } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [isIrdaiSubmitting, setIsIrdaiSubmitting] = useState(false);
+  const [pendingIrdaiUpload, setPendingIrdaiUpload] = useState(false);
   const profileSubmitInFlightRef = useRef(false);
+  const normalizedCertificateUrl =
+    typeof advisor?.iridai_certificate_url === "string"
+      ? advisor.iridai_certificate_url.trim()
+      : "";
+  const rejectedReason =
+    typeof advisor?.irdai_rejected_reason === "string"
+      ? advisor.irdai_rejected_reason.trim()
+      : "";
+  const hasIrdaiCertificate =
+    Boolean(normalizedCertificateUrl) &&
+    normalizedCertificateUrl.toLowerCase() !== "pending";
+  const hasPaidPlan =
+    advisor?.subscription_plan === "silver" || advisor?.subscription_plan === "gold";
   const canAccessDashboard =
     user?.roles?.includes("advisor") &&
     advisor?.profile_status &&
     advisor?.account_status === "active";
+  const needsIrdaiUpload =
+    hasPaidPlan && !hasIrdaiCertificate && !canAccessDashboard;
+  const shouldPromptIrdaiUpload = needsIrdaiUpload || pendingIrdaiUpload;
+  const isIrdaiRejected =
+    advisor?.account_status === "action_required" && !canAccessDashboard;
+  const isUnderReview =
+    advisor?.account_status === "under_review" &&
+    hasIrdaiCertificate &&
+    !canAccessDashboard;
   const userInitial = user?.name?.charAt(0)?.toUpperCase() || "A";
 
   const clearBrowserCookies = () => {
@@ -82,6 +104,7 @@ const Header = () => {
     PROFILE: "profile",
     FORM: "form",
     PLAN: "plan",
+    IRDAI: "irdai",
     SUCCESS: "success",
   };
   const [profileFormData, setProfileFormData] = useState({});
@@ -102,40 +125,7 @@ const Header = () => {
       profileSubmitInFlightRef.current = true;
       toast.loading("Processing profile setup...", { id: "profile" });
       setIsSubmitting(true);
-      let certificate_url = payload.certificate_url;
-
-      // Handle certificate file upload if provided
-      if (payload.certificate_file) {
-        toast.loading("Uploading IRDAI certificate...", { id: "profile" });
-
-        const file = payload.certificate_file;
-        const base64Data = await readFileAsBase64(file);
-
-        const certRes = await fetch("/api/customer/upload-cert", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            fileName: file.name,
-            fileType: file.type,
-            fileBuffer: base64Data,
-          }),
-        });
-
-        const certData = await certRes.json();
-
-        if (!certRes.ok) {
-          toast.error(certData?.error || "Certificate upload failed", {
-            id: "profile",
-          });
-          return false;
-        }
-
-        certificate_url = certData.url;
-      }
-
-      return await saveProfileData(certificate_url, payload);
+      return await saveProfileData(payload);
     } catch (err) {
       console.error("[PROFILE_SETUP_ERROR]", err.message);
       toast.error("Unexpected error during profile setup", { id: "profile" });
@@ -155,8 +145,71 @@ const Header = () => {
       reader.readAsDataURL(file);
     });
 
+  const handleIrdaiSubmit = async ({ licenseNumber, certificateFile }) => {
+    try {
+      setIsIrdaiSubmitting(true);
+      toast.loading("Uploading IRDAI certificate...", { id: "irdai" });
+
+      const base64Data = await readFileAsBase64(certificateFile);
+
+      const uploadRes = await fetch("/api/customer/upload-cert", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fileName: certificateFile.name,
+          fileType: certificateFile.type,
+          fileBuffer: base64Data,
+        }),
+      });
+
+      const uploadData = await uploadRes.json().catch(() => ({}));
+
+      if (!uploadRes.ok) {
+        throw new Error(uploadData?.error || "Certificate upload failed");
+      }
+
+      toast.loading("Submitting IRDAI details...", { id: "irdai" });
+
+      const saveRes = await fetch("/api/customer/setprofile/irdai", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          license_number: licenseNumber,
+          certificate_url: uploadData.url,
+        }),
+      });
+
+      const saveData = await saveRes.json().catch(() => ({}));
+
+      if (!saveRes.ok || !saveData?.success) {
+        throw new Error(saveData?.message || "Failed to submit IRDAI details");
+      }
+
+      await refreshAuthState().catch((error) => {
+        console.error("Failed to refresh auth state:", error);
+      });
+
+      toast.success("IRDAI details submitted for review", { id: "irdai" });
+      setPendingIrdaiUpload(false);
+      setActiveModal(null);
+      setSelectedPlan(null);
+      setProfileFormData({});
+    } catch (error) {
+      console.error("Failed to submit IRDAI details:", error);
+      toast.error(error?.message || "Failed to submit IRDAI details", {
+        id: "irdai",
+      });
+    } finally {
+      setIsIrdaiSubmitting(false);
+    }
+  };
+
   // Extract profile save logic for reusability
-  const saveProfileData = async (certificateUrl, payload) => {
+  const saveProfileData = async (payload) => {
     toast.loading("Saving profile details...", { id: "profile" });
     const profileDesignation =
       payload.designation || payload.services?.[0]?.designation;
@@ -169,7 +222,6 @@ const Header = () => {
       body: JSON.stringify({
         advisor_role_id: payload.advisor_role_id, // Use correct field name
         services: payload.services,
-        certificate_url: certificateUrl,
         bio: payload.bio,
         designation: profileDesignation,
       }),
@@ -192,19 +244,6 @@ const Header = () => {
   };
 
   const [roles, setRoles] = useState([]);
-
-  // Handle plan submission
-  const handleSubmit = async (formdata) => {
-    try {
-      // The payment and plan activation is handled by the PricingModal component
-      // This function just confirms the flow is complete
-      return true;
-    } catch (err) {
-      console.error("Error in handleSubmit:", err);
-      toast.error("An error occurred");
-      return false;
-    }
-  };
 
   // Fetch roles from API
   useEffect(() => {
@@ -300,8 +339,62 @@ const Header = () => {
                   onClick={() => router.push("/advisor/dashboard")}
                 >
                   {" "}
-                  <span className="font-medium">My Dashboard</span>{" "}
+                  <span className="font-medium">My Dashboard</span>
                 </button>
+              ) : isIrdaiRejected ? (
+                <div className="flex items-center gap-3 rounded-lg border border-[#D97706]/20 bg-[#FFF7ED] px-4 py-2 shadow-sm">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B]/10">
+                    <FiShield className="text-[#D97706]" size={10} />
+                  </div>
+                  <div className="flex flex-col leading-tight">
+                    <span className="text-xs font-semibold text-[#B45309]">
+                      IRDAI Re-upload Required
+                    </span>
+                    <span className="max-w-[220px] truncate text-[8px] text-gray-600">
+                      {rejectedReason || "Your IRDAI submission was rejected. Please re-upload the certificate."}
+                    </span>
+                  </div>
+                  <button
+                    className="ml-2 rounded-md bg-[#F59E0B] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#d88c0a]"
+                    onClick={() => setActiveModal(MODALS.IRDAI)}
+                  >
+                    Re-upload
+                  </button>
+                </div>
+              ) : shouldPromptIrdaiUpload ? (
+                <button
+                  className="flex items-center gap-2 bg-[#F59E0B] hover:bg-[#d88c0a] text-white px-4 py-2 rounded-md text-sm font-semibold transition shadow-sm cursor-pointer"
+                  onClick={() => setActiveModal(MODALS.IRDAI)}
+                >
+                  <FiShield size={16} />
+                  <span className="font-medium">Upload IRDAI Details</span>
+                </button>
+              ) : isUnderReview ? (
+                <div className="flex items-center gap-3 rounded-lg border border-[#0A4A4A]/20 bg-[#E6F4F4] px-4 py-1 shadow-sm">
+                  <motion.div
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A4A4A]/10"
+                    animate={{
+                      scale: [1, 1.1, 1],
+                      opacity: [1, 0.7, 1],
+                    }}
+                    transition={{
+                      duration: 1.5,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    <FiShield className="text-[#0A4A4A]" size={10} />
+                  </motion.div>
+                  <div className="flex flex-col leading-tight">
+                    <span className="text-xs font-semibold text-[#0A4A4A]">
+                      Profile Under Review
+                    </span>
+                    <span className="max-w-[220px] text-[8px] text-gray-600">
+                      Your IRDAI details have been submitted. Verification takes
+                      24-48 hours.
+                    </span>
+                  </div>
+                </div>
               ) : (
                 //  !user?.roles?.includes("advisor") &&
                 //   !advisor?.profile_status &&
@@ -426,6 +519,57 @@ const Header = () => {
                     >
                       <FiShield size={20} /> My Dashboard
                     </button>
+                  ) : isIrdaiRejected ? (
+                    <div className="w-full border-b px-2 py-2 text-left">
+                      <div className="rounded-lg bg-[#FFF7ED] px-3 py-3 text-[#B45309]">
+                        <div className="flex items-center gap-3">
+                          <FiShield size={20} />
+                          <div className="leading-tight">
+                            <p className="text-sm font-semibold">
+                              IRDAI Re-upload Required
+                            </p>
+                            <p className="text-xs text-gray-600">
+                              {rejectedReason || "Your IRDAI submission was rejected. Please re-upload the certificate."}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mt-3 rounded-md bg-[#F59E0B] px-3 py-2 text-xs font-semibold text-white"
+                          onClick={() => {
+                            setIsOpen(false);
+                            setActiveModal(MODALS.IRDAI);
+                          }}
+                        >
+                          Re-upload IRDAI
+                        </button>
+                      </div>
+                    </div>
+                  ) : shouldPromptIrdaiUpload ? (
+                    <button
+                      type="button"
+                      className="w-full flex items-center gap-3 px-2 py-2 bg-[#F59E0B] hover:bg-[#d88c0a] text-white border-b text-left cursor-pointer"
+                      onClick={() => {
+                        setIsOpen(false);
+                        setActiveModal(MODALS.IRDAI);
+                      }}
+                    >
+                      <FiShield size={20} /> Upload IRDAI Details
+                    </button>
+                  ) : isUnderReview ? (
+                    <div className="w-full border-b px-2 py-2 text-left">
+                      <div className="flex items-center gap-3 rounded-lg bg-[#E6F4F4] px-3 py-2 text-[#0A4A4A]">
+                        <FiShield size={20} />
+                        <div className="leading-tight">
+                          <p className="text-sm font-semibold">
+                            Profile Under Review
+                          </p>
+                          <p className="text-xs text-gray-600">
+                            Waiting for admin approval
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -517,54 +661,48 @@ const Header = () => {
                 userEmail={user?.email}
                 userMobile={user?.mobile || user?.mobile_number}
                 onClose={() => {
-                  if (!paymentStatus) {
-                    setActiveModal(null);
-                    setSelectedPlan(null);
-                  }
+                  setActiveModal(null);
+                  setSelectedPlan(null);
                 }}
                 form={profileFormData}
                 onPlanSelected={(planName) => setSelectedPlan(planName)}
-                onPaymentStart={() => setPaymentStatus("processing")}
-                onPaymentSuccess={async () => {
-                  setPaymentStatus("activating");
-                  await refreshAuthState().catch((error) => {
-                    console.error("Failed to refresh auth state:", error);
-                  });
-                  setActiveModal(MODALS.SUCCESS);
-                  setTimeout(() => {
-                    setPaymentStatus(null);
-                    setSelectedPlan(null);
-                  }, 2000);
+                onPaymentSuccess={async ({ plan }) => {
+                  if (plan === "free") {
+                    await refreshAuthState().catch((error) => {
+                      console.error("Failed to refresh auth state:", error);
+                    });
+                    setActiveModal(MODALS.SUCCESS);
+                    setTimeout(() => {
+                      setSelectedPlan(null);
+                      setProfileFormData({});
+                    }, 2000);
+                    return;
+                  }
+
+                  setPendingIrdaiUpload(true);
+                  setActiveModal(MODALS.IRDAI);
                 }}
                 onPaymentError={() => {
-                  setPaymentStatus(null);
                   toast.error("Payment failed. Please try again.");
                 }}
-                onContinue={async (formdata) => {
-                  setProfileFormData((prev) => {
-                    const updated = {
-                      ...prev,
-                      ...formdata,
-                    };
-
-                    handleSubmit(updated).then((success) => {
-                      if (success) {
-                        // Modal will stay open and show success after payment
-                      }
-                    });
-
-                    return updated;
-                  });
-                }}
               />
-              {paymentStatus && (
-                <PaymentProcessingModal
-                  isOpen={!!paymentStatus}
-                  paymentStatus={paymentStatus}
-                  planName={selectedPlan}
-                />
-              )}
             </>
+          )}
+
+          {activeModal === MODALS.IRDAI && (
+            <AdvisorIrdaiModal
+              isOpen={true}
+              isSubmitting={isIrdaiSubmitting}
+              rejectedReason={isIrdaiRejected ? rejectedReason : ""}
+              onClose={() => {
+                if (!isIrdaiSubmitting) {
+                  setActiveModal(null);
+                  setSelectedPlan(null);
+                }
+              }}
+              onBack={() => setActiveModal(MODALS.PLAN)}
+              onSubmit={handleIrdaiSubmit}
+            />
           )}
 
           {activeModal === MODALS.SUCCESS && (

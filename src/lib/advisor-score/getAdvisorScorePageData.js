@@ -52,6 +52,7 @@ function createEmptyState() {
       irda: 0,
       introVideo: 0,
       missingIntroVideoPoints: SCORE_LIMITS.introVideo,
+      irdaUpgradeRequired: false,
       irdaPendingVerification: false,
     },
     visibility: {
@@ -341,18 +342,38 @@ function buildPageData({
     achievements: achievementPoints,
   };
 
+  const identitySelfie = scoreRow?.selfie_pts ?? calculatedIdentity.selfie;
+  const identityMobile =
+    scoreRow?.mobile_pts != null || scoreRow?.email_pts != null
+      ? (scoreRow?.mobile_pts ?? 0) + (scoreRow?.email_pts ?? 0)
+      : calculatedIdentity.mobile;
+  const identityIrda = scoreRow?.irda_pts ?? calculatedIdentity.irda;
+  const identityIntroVideo =
+    scoreRow?.intro_video_pts ?? calculatedIdentity.introVideo;
+  const normalizedSubscriptionPlan = String(
+    profile?.subscription_plan || "free"
+  ).toLowerCase();
+  const irdaUpgradeRequired =
+    hasIrdaCertificate &&
+    identityIrda === 0 &&
+    normalizedSubscriptionPlan === "free";
+
   const identity = {
-    total: Object.values(calculatedIdentity).reduce((sum, value) => sum + value, 0),
+    total:
+      scoreRow?.identity_total ??
+      (identitySelfie + identityMobile + identityIrda + identityIntroVideo),
     max: SCORE_LIMITS.identity,
-    selfie: calculatedIdentity.selfie,
-    mobile: calculatedIdentity.mobile,
-    irda: calculatedIdentity.irda,
-    introVideo: calculatedIdentity.introVideo,
+    selfie: identitySelfie,
+    mobile: identityMobile,
+    irda: identityIrda,
+    introVideo: identityIntroVideo,
     missingIntroVideoPoints: Math.max(
-      SCORE_LIMITS.introVideo - calculatedIdentity.introVideo,
+      SCORE_LIMITS.introVideo - identityIntroVideo,
       0
     ),
-    irdaPendingVerification: hasIrdaCertificate && !profile?.profile_status,
+    irdaUpgradeRequired,
+    irdaPendingVerification:
+      hasIrdaCertificate && identityIrda === 0 && !irdaUpgradeRequired,
   };
 
   const visibilityPublicProfile = calculatedVisibility.publicProfile;
@@ -553,7 +574,7 @@ export async function getAdvisorScorePageData() {
   const { data: profile, error: profileError } = await supabase
     .from("advisor_profiles")
     .select(
-      "id,advisor_id,intro_url,iridai_certificate_url,profile_status,ispublic_profile,score_last_recalculated_at"
+      "id,advisor_id,intro_url,iridai_certificate_url,profile_status,ispublic_profile,subscription_plan,score_last_recalculated_at"
     )
     .eq("advisor_id", advisor.id)
     .maybeSingle();

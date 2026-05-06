@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 export function SettingsCard({ title, children, className = "" }) {
@@ -35,6 +35,10 @@ export function ActionRow({ icon, iconBg, title, subtitle, actionText, onClick }
 
 export function ToggleRow({ icon, iconBg, title, subtitle, isActive, onToggle }) {
   const [active, setActive] = useState(isActive);
+
+  useEffect(() => {
+    setActive(isActive);
+  }, [isActive]);
 
   const handleToggle = () => {
     const nextActive = !active;

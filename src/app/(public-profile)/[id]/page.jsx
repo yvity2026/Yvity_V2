@@ -74,6 +74,7 @@ import FloatingSaveButton from "@/components/ui/FloatingSaveButton";
 import {
   calculateTotalClients,
   calculateTotalExperienceYears,
+  formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
 
 const getServiceLabels = (services = []) => {
@@ -233,6 +234,11 @@ const PublicProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [activeModal, setActiveModal] = useState(null);
   const [pageStatus, setPageStatus] = useState("loading");
+  const [contactForm, setContactForm] = useState({
+    name: "",
+    message: "",
+  });
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
 
   // Get context functions for fetching public advisor data
   const {
@@ -473,6 +479,63 @@ const PublicProfilePage = () => {
     const subject = encodeURIComponent("Inquiry");
     const body = encodeURIComponent("Hello, I would like to connect.");
     window.location.href = `mailto:${advisorEmail}?subject=${subject}&body=${body}`;
+  };
+
+  const handleSendMessageToAdvisor = async () => {
+    const senderName = String(contactForm.name || "").trim();
+    const message = String(contactForm.message || "").trim();
+
+    if (!user?.id || !advisor?.id) {
+      toast.error("Advisor details are not available");
+      return;
+    }
+
+    if (senderName.length < 2) {
+      toast.error("Please enter your name");
+      return;
+    }
+
+    if (message.length < 10) {
+      toast.error("Please write a slightly longer message");
+      return;
+    }
+
+    if (isSendingMessage) return;
+
+    setIsSendingMessage(true);
+
+    try {
+      const res = await fetch("/api/customer/message-advisor", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          advisorUserId: user.id,
+          advisorProfileId: advisor.id,
+          senderName,
+          message,
+          profileUrl: typeof window !== "undefined" ? window.location.href : "",
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Unable to send message");
+      }
+
+      recordProfileStat("contact");
+      setContactForm({
+        name: "",
+        message: "",
+      });
+      toast.success("Message sent to advisor");
+    } catch (error) {
+      toast.error(error.message || "Unable to send message");
+    } finally {
+      setIsSendingMessage(false);
+    }
   };
 
   const handleOpenIntroVideo = () => {
@@ -926,9 +989,12 @@ const PublicProfilePage = () => {
 
   const summaryData = [
     {
-      count: canShowServices && serviceExperienceYears ? `${serviceExperienceYears}yrs` : "0",
-      label: "Years of Experience",
-      icon: <MdOutlineWorkOutline />
+      count:
+        canShowServices && serviceExperienceYears
+          ? formatExperienceDisplay(serviceExperienceYears)
+          : "0",
+      icon: <MdOutlineWorkOutline />,
+      label: "Exp",
     },
     {
       count: `${canShowTestimonials ? profileSummary.testimonials || 0 : 0}`,
@@ -1214,9 +1280,9 @@ const PublicProfilePage = () => {
                         key={index}
                         className=" h-[28px] flex items-center px-3 py-2 bg-[#E0F4F3] rounded-full gap-2 text-[12px] font-medium border"
                       >
-                        {(
+                        {/* {serviceIcons[item] || (
                           <FaBuilding className="text-gray-400 text-base" />
-                        )}
+                        )} */}
                         {item}
                       </span>
                     ))}
@@ -1473,7 +1539,7 @@ const PublicProfilePage = () => {
               </div>
             ) : (
               <>
-                {true ? (
+                {advisor.show_contactdetails ? (
                   <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
                     {/* Heading */}
                     <span className="text-[16px] font-bold text-[#111827] font-poppins flex items-center gap-2">
@@ -1516,6 +1582,13 @@ const PublicProfilePage = () => {
                     <input
                       type="text"
                       placeholder="Your Name"
+                      value={contactForm.name}
+                      onChange={(e) =>
+                        setContactForm((prev) => ({
+                          ...prev,
+                          name: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
                     />
 
@@ -1523,15 +1596,23 @@ const PublicProfilePage = () => {
                     <textarea
                       placeholder="Write your message..."
                       rows={2}
+                      value={contactForm.message}
+                      onChange={(e) =>
+                        setContactForm((prev) => ({
+                          ...prev,
+                          message: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none resize-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
                     />
 
                     {/* Submit */}
                     <button
-                      // onClick={handleSendMessageToAdvisor}
+                      onClick={handleSendMessageToAdvisor}
+                      disabled={isSendingMessage}
                       className="w-full px-[23px] py-[12px] rounded-lg bg-[#0A4A4A] text-white text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#083838] transition"
                     >
-                      Send Message
+                      {isSendingMessage ? "Sending..." : "Send Message"}
                     </button>
                   </div>
                 )}

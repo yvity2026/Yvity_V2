@@ -64,6 +64,7 @@ import { resolveAdvisorProfileSlug } from "@/lib/advisor/profileSlug";
 import {
   calculateTotalClients,
   calculateTotalExperienceYears,
+  formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
 
 const getServiceLabels = (services = []) =>
@@ -645,7 +646,7 @@ const PublicViewPage = () => {
   ].filter(Boolean);
   const summaryData = [
     {
-      count: maxExperienceYears ? `${maxExperienceYears}yrs` : "0",
+      count: formatExperienceDisplay(maxExperienceYears),
       label: "Exp",
     },
     {
@@ -1101,7 +1102,7 @@ const PublicViewPage = () => {
                         </span>
 
                         {/* label */}
-                        <span className="text-secondaryLabel text-center font-poppins text-xs font-semibold">
+                        <span className="pt-1 text-secondaryLabel text-center font-poppins text-xs font-semibold">
                           {item.label}
                         </span>
                       </div>

@@ -4,7 +4,7 @@ import { verifyJwt } from "@/lib/auth/jwt/VerifyJwt";
 
 const DASHBOARD_PATH = "/dashboard";
 const ADVISOR_PATH = "/advisor";
-const PUBLIC_ROOT_PATHS = new Set(["/", "/auth", "/loading", "/services"]);
+// const PUBLIC_ROOT_PATHS = new Set(["/", "/auth", "/loading", "/services"]);
 
 function isPathOrChild(pathname, basePath) {
   return pathname === basePath || pathname.startsWith(`${basePath}/`);
@@ -49,22 +49,23 @@ function redirectToLogin(request, reason, shouldClearSession = false) {
   return response;
 }
 
-function isProtectedRootSlug(pathname) {
-  if (PUBLIC_ROOT_PATHS.has(pathname)) return false;
-  if (pathname.startsWith("/auth/")) return false;
-  if (pathname.startsWith("/loading/")) return false;
-  if (pathname.startsWith("/services/")) return false;
+// function isProtectedRootSlug(pathname) {
+//   if (PUBLIC_ROOT_PATHS.has(pathname)) return false;
+//   if (pathname.startsWith("/auth/")) return false;
+//   if (pathname.startsWith("/loading/")) return false;
+//   if (pathname.startsWith("/services/")) return false;
 
-  return pathname.split("/").filter(Boolean).length === 1;
-}
+//   return pathname.split("/").filter(Boolean).length === 1;
+// }
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
   const isDashboardRoute = isPathOrChild(pathname, DASHBOARD_PATH);
   const isAdvisorRoute = isPathOrChild(pathname, ADVISOR_PATH);
-  const isPublicProfileRoute = isProtectedRootSlug(pathname);
+  // const isPublicProfileRoute = isProtectedRootSlug(pathname);
 
-  if (isDashboardRoute || isAdvisorRoute || isPublicProfileRoute) {
+  // if (isDashboardRoute || isAdvisorRoute || isPublicProfileRoute) {
+  if (isDashboardRoute || isAdvisorRoute) {
     const token = request.cookies.get("session")?.value;
 
     if (!token) {

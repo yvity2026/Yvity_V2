@@ -1050,7 +1050,7 @@ const RegistrationModal = ({ isOpen, onClose, onSwitchToLogin }) => {
                           className="pt-2 overflow-hidden"
                         >
                           <p className="text-[#0f4f4f] flex justify-center font-semibold mb-4 text-sm md:text-base">
-                            Enter 6-digit OTP
+                            Enter 6-digit OTP sended to Whatsapp
                           </p>
                           <div className="flex justify-center gap-1.5 md:gap-3">
                             {phoneOtp.map((digit, idx) => (

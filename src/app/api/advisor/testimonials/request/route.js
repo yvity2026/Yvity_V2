@@ -40,21 +40,6 @@ function resolveBaseUrl(request) {
   return `${protocol}://${host}`;
 }
 
-async function findUserByMobile(supabase, mobile) {
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, name, mobile")
-    .eq("mobile", mobile)
-    .eq("account_status", "active")
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
 export async function GET(request) {
   try {
     const advisor = await ValidateAdvisor();
@@ -109,8 +94,17 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const mobile = normalizeIndianMobile(body?.mobile);
+
+    const name = String(body?.name || "").trim();
+    const mobile = String(body?.mobile || "").trim();
     const personalMessage = String(body?.message || "").trim();
+
+    if (!name) {
+      return NextResponse.json(
+        { error: "Client name is required" },
+        { status: 400 }
+      );
+    }
 
     if (!/^[6-9]\d{9}$/.test(mobile)) {
       return NextResponse.json(
@@ -120,14 +114,6 @@ export async function POST(request) {
     }
 
     const supabase = createAdminClient();
-    const client = await findUserByMobile(supabase, mobile);
-
-    if (!client?.id || !String(client.name || "").trim()) {
-      return NextResponse.json(
-        { error: "No active user found with this mobile number" },
-        { status: 404 }
-      );
-    }
 
     const { data: advisorProfile, error: profileError } = await supabase
       .from("advisor_profiles")
@@ -154,7 +140,7 @@ export async function POST(request) {
     const profileLink = `${resolveBaseUrl(request)}/${profileSlug}`;
 
     await sendWhatsAppTestimonialRequest(mobile, {
-      client_name: client.name.trim(),
+      client_name: name,
       personal_message: personalMessage || DEFAULT_PERSONAL_MESSAGE,
       profile_link: profileLink,
     });

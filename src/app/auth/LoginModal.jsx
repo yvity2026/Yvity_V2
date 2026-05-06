@@ -382,7 +382,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
 
                   <div className="text-center mb-6">
                     <p className="text-[#0f4f4f] font-semibold mb-2 md:mb-4 text-xs">
-                      Enter 6-digit OTP
+                      Enter 6-digit OTP sended to Whatsapp
                     </p>
                     <div className="flex justify-center gap-1 md:gap-3 ">
                       {otpArray.map((digit, idx) => (
