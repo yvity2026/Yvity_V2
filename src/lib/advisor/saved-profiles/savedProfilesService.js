@@ -26,15 +26,15 @@ function deriveTags(services = [], achievements = []) {
   const serviceTypes = new Set(
     services.map((service) => service.service_type).filter(Boolean)
   );
-  const achievementValues = achievements
-    .map((achievement) => achievement.achievement_year)
+  const achievementTitles = achievements
+    .map((achievement) => achievement.title)
     .filter(Boolean);
 
   if (serviceTypes.has("Life Insurance")) tags.push("Life Insurance");
   if (serviceTypes.has("Health Insurance")) tags.push("Health Insurance");
-  if (achievementValues.some((value) => value?.startsWith("MDRT"))) tags.push("MDRT");
-  if (achievementValues.some((value) => value?.startsWith("COT"))) tags.push("COT");
-  if (achievementValues.some((value) => value?.startsWith("TOT"))) tags.push("TOT");
+  if (achievementTitles.some((value) => /\bMDRT\b/i.test(value))) tags.push("MDRT");
+  if (achievementTitles.some((value) => /\bCOT\b/i.test(value))) tags.push("COT");
+  if (achievementTitles.some((value) => /\bTOT\b/i.test(value))) tags.push("TOT");
 
   return tags;
 }
@@ -149,7 +149,7 @@ export async function getSavedProfiles(supabase, userId, page = 1, limit = 10) {
           .in("advisor_id", advisorIds),
         supabase
           .from("advisor_achievements")
-          .select("advisor_id, achievement_year")
+          .select("advisor_id, title, achievement_year")
           .in("advisor_id", advisorIds),
       ]);
 

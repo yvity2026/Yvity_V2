@@ -17,6 +17,10 @@ export default function AchievementFormModal({
   onSubmit,
 }) {
   const isEditing = !!initialData;
+  const normalizeYearInput = (value) =>
+    String(value || "")
+      .replace(/\D/g, "")
+      .slice(0, 4);
   const [formData, setFormData] = useState({
     title: "",
     organisation: "",
@@ -35,7 +39,7 @@ export default function AchievementFormModal({
       setFormData({
         title: initialData.title || "",
         organisation: initialData.organisation || "",
-        year: initialData.year || "",
+        year: normalizeYearInput(initialData.year),
         description: initialData.description || "",
         icon: initialData.icon || "🏆",
       });
@@ -56,7 +60,9 @@ export default function AchievementFormModal({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const nextValue = name === "year" ? normalizeYearInput(value) : value;
+
+    setFormData((prev) => ({ ...prev, [name]: nextValue }));
     
     // Clear the error as soon as the user starts typing again
     if (name === "year") {
@@ -68,28 +74,14 @@ export default function AchievementFormModal({
     setFormData((prev) => ({ ...prev, icon: emoji }));
   };
 
-  // Helper function to validate and format the achievement/year string
+  // Helper function to validate and format the year string
   const validateAndFormatYear = (inputStr) => {
     const normalizedInput = inputStr.replace(/\s+/g, " ").trim();
-    const upperStr = normalizedInput.toUpperCase();
-    const yearMatch = upperStr.match(/\b\d{4}\b/);
 
-    if (!yearMatch) {
+    if (!/^\d{4}$/.test(normalizedInput)) {
       return {
         isValid: false,
-        error: "Must include a valid year and achievement text (e.g. Life Planner 2024 or MDRT 2024).",
-      };
-    }
-
-    const textWithoutYear = normalizedInput
-      .replace(/\b\d{4}\b/, "")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (!textWithoutYear) {
-      return {
-        isValid: false,
-        error: "Must include a valid year and achievement text (e.g. Life Planner 2024 or MDRT 2024).",
+        error: "Must be a valid 4-digit year (e.g. 2024).",
       };
     }
 
@@ -116,7 +108,6 @@ export default function AchievementFormModal({
       organisation: formData.organisation.trim(),
       description: formData.description.trim(),
       icon: formData.icon,
-      // Keep accepting any achievement label while preserving existing score parsing logic downstream.
       achievement_year: validationResult.formattedValue, 
     };
 
@@ -178,7 +169,7 @@ export default function AchievementFormModal({
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder="e.g. MDRT Qualifier 2024"
+                placeholder="e.g. MDRT Qualifier"
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-white"
                 required
               />
@@ -208,8 +199,10 @@ export default function AchievementFormModal({
                 name="year"
                 value={formData.year}
                 onChange={handleChange}
-                placeholder="e.g. Life Planner 2024 or MDRT 2024"
-                className={`w-full border rounded-xl px-4 py-3 text-[14px] outline-none transition-all bg-white uppercase ${
+                placeholder="e.g. 2024"
+                inputMode="numeric"
+                maxLength={4}
+                className={`w-full border rounded-xl px-4 py-3 text-[14px] outline-none transition-all bg-white ${
                   yearError 
                     ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500" 
                     : "border-gray-200 focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A]"

@@ -90,18 +90,8 @@ function createEmptyState() {
   };
 }
 
-function getAchievementSource(achievement) {
-  return [
-    achievement?.achievement_year,
-    achievement?.title,
-    achievement?.description,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 function getAchievementYears(achievement) {
-  const source = getAchievementSource(achievement);
+  const source = String(achievement?.achievement_year ?? "").trim();
   const matches = source.match(/\b(19|20)\d{2}\b/g) ?? [];
   return [...new Set(matches.map(Number))];
 }
@@ -113,7 +103,7 @@ function getAchievementYear(achievement) {
 }
 
 function getAchievementType(achievement) {
-  const source = getAchievementSource(achievement).toUpperCase();
+  const source = String(achievement?.title ?? "").toUpperCase();
 
   if (/\bTOT\b/.test(source)) return "TOT";
   if (/\bCOT\b/.test(source)) return "COT";
