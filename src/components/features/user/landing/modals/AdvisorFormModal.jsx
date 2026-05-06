@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { IoClose, IoCloudUploadOutline } from "react-icons/io5";
+import { IoClose } from "react-icons/io5";
 import { HiOutlineArrowLeft, HiOutlineArrowRight } from "react-icons/hi";
 import { LuPlus } from "react-icons/lu";
 import { MdKeyboardArrowDown } from "react-icons/md";
@@ -92,35 +92,29 @@ const AdvisorFormModal = ({
   isSubmitting = false,
 }) => {
   const [currentStep, setCurrentStep] = useState(1);
-  const [file, setFile] = useState(() => form?.certificate_file || null);
   const [formData, setFormData] = useState(() => ({
     services: createInitialServices(form?.services || []),
     bio: form?.bio || "",
-    certificate_url: form?.certificate_url || "",
   }));
-  const [licenseNumber, setLicenseNumber] = useState(
-    () => form?.services?.[0]?.license || ""
-  );
   const [serviceData, setServiceData] = useState(createEmptyServiceDraft);
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
   const [companySearchTerm, setCompanySearchTerm] = useState("");
 
   const companyDropdownRef = useRef(null);
-  const fileInputRef = useRef(null);
   const soundsRef = useRef({});
 
   const companyOptions = COMPANY_OPTIONS[serviceData.service] || [];
   const isOtherServiceType = serviceData.service === "Other";
   const filteredCompanyOptions = companyOptions.filter((option) =>
-    option.toLowerCase().includes(companySearchTerm.trim().toLowerCase())
+    option.toLowerCase().includes(companySearchTerm.trim().toLowerCase()),
   );
 
   const availableServices = SERVICE_TYPE_OPTIONS.filter(
     (service) =>
       !formData.services.some(
         (addedService) =>
-          addedService.service === service && addedService.service !== "Other"
-      )
+          addedService.service === service && addedService.service !== "Other",
+      ),
   );
 
   useEffect(() => {
@@ -194,7 +188,9 @@ const AdvisorFormModal = ({
 
     setServiceData((prev) => ({
       ...prev,
-      keyServices: prev.keyServices.filter((_, itemIndex) => itemIndex !== index),
+      keyServices: prev.keyServices.filter(
+        (_, itemIndex) => itemIndex !== index,
+      ),
     }));
   };
 
@@ -220,14 +216,8 @@ const AdvisorFormModal = ({
     setFormData({
       services: [],
       bio: "",
-      certificate_url: "",
     });
-    setLicenseNumber("");
     resetServiceDraft();
-    setFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   };
 
   const buildServicePayload = () => {
@@ -240,11 +230,6 @@ const AdvisorFormModal = ({
       toast.error("Select a company");
       return null;
     }
-
-    // if (!serviceData.designation.trim()) {
-    //   toast.error("Designation required");
-    //   return null;
-    // }
 
     if (
       serviceData.fromYear &&
@@ -292,7 +277,6 @@ const AdvisorFormModal = ({
         ? Number(serviceData.numberOfClients)
         : null,
       keyServices: serviceData.keyServices.map((item) => item.trim()),
-      license: licenseNumber.trim(),
       id: Date.now(),
     };
   };
@@ -360,13 +344,8 @@ const AdvisorFormModal = ({
       return false;
     }
 
-    if (!/^\d{7}$/.test(licenseNumber.trim())) {
-      toast.error("IRDAI License No must be exactly 7 digits");
-      return false;
-    }
-
-    if (!file) {
-      toast.error("Upload certificate image");
+    if (!String(formData.bio || "").trim()) {
+      toast.error("Short bio is required");
       return false;
     }
 
@@ -379,32 +358,29 @@ const AdvisorFormModal = ({
 
     playSuccess();
 
-    const cleanServices = formData.services.map(({ id, license, ...rest }) => ({
+    const cleanServices = formData.services.map(({ id, ...rest }) => ({
       ...rest,
-      license: licenseNumber.trim(),
     }));
 
     onContinue({
       ...formData,
       services: cleanServices,
-      certificate_file: file,
+      bio: formData.bio.trim(),
     });
   };
-
-  const isLicenseValid = /^\d{7}$/.test(licenseNumber.trim());
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-      <div className="relative w-full max-w-[600px] bg-white shadow-[0_0_8px_2px_rgba(245,158,11,0.25)] rounded-3xl overflow-hidden flex flex-col max-h-[95vh] no-scrollbar">
-        <div className="bg-[#0D4D4D] p-6 text-white shrink-0 cursor-pointer">
+      <div className="relative flex max-h-[95vh] w-full max-w-[600px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_0_8px_2px_rgba(245,158,11,0.25)] no-scrollbar">
+        <div className="cursor-pointer bg-[#0D4D4D] p-6 text-white shrink-0">
           <button
             onClick={() => {
               resetForm();
               onClose();
             }}
-            className="absolute top-6 right-6 p-2 bg-white/10 rounded-full hover:bg-white/20 cursor-pointer"
+            className="absolute top-6 right-6 cursor-pointer rounded-full bg-white/10 p-2 hover:bg-white/20"
           >
             <IoClose size={20} />
           </button>
@@ -418,25 +394,25 @@ const AdvisorFormModal = ({
             />
           </div>
 
-          <h2 className="text-[32px] font-cormorant font-bold rounded-lg">
+          <h2 className="rounded-lg font-cormorant text-[32px] font-bold">
             Insurance Advisor Profile
           </h2>
-          <p className="text-[A9A9A9] text-[16px] font-poppins rounded-lg">
+          <p className="rounded-lg font-poppins text-[16px] text-[A9A9A9]">
             Fill your advisor details-this is your public profile
           </p>
         </div>
 
-        <div className="overflow-y-auto pl-[45px] pt-[21px] pr-[55px] flex-1 bg-[#F9F8F6] no-scrollbar">
+        <div className="no-scrollbar flex-1 overflow-y-auto bg-[#F9F8F6] pl-[45px] pt-[21px] pr-[55px]">
           {currentStep === 1 ? (
             <div className="space-y-4">
               <button
-                className="flex items-center gap-2 text-gray-500 text-sm cursor-pointer"
+                className="flex cursor-pointer items-center gap-2 text-sm text-gray-500"
                 onClick={() => onBack()}
               >
                 <HiOutlineArrowLeft /> Change role
               </button>
 
-              <div className="bg-[#EBF3F3] border-l-4 border-[#0D4D4D] py-4 pl-[20px] pr-[104px] rounded-lg text-xs text-[#0D4D4D]">
+              <div className="rounded-lg border-l-4 border-[#0D4D4D] bg-[#EBF3F3] py-4 pl-[20px] pr-[104px] text-xs text-[#0D4D4D]">
                 Insurance Advisor profile. This will be your public credibility
                 profile on YVITY.
               </div>
@@ -444,9 +420,9 @@ const AdvisorFormModal = ({
               {formData.services.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white border border-gray-200 rounded-xl shadow-sm relative p-2"
+                  className="relative rounded-xl border border-gray-200 bg-white p-2 shadow-sm"
                 >
-                  <span className="text-[10px] font-bold text-[#0D4D4D] uppercase bg-gray-100 px-2 py-1 rounded mb-2 inline-block">
+                  <span className="mb-2 inline-block rounded bg-gray-100 px-2 py-1 text-[10px] font-bold uppercase text-[#0D4D4D]">
                     Added Service
                   </span>
                   <h3 className="font-bold text-gray-800">{item.service}</h3>
@@ -461,21 +437,21 @@ const AdvisorFormModal = ({
                   </p>
                   <button
                     onClick={() => handleRemoveService(item.id)}
-                    className="absolute top-4 right-4 text-red-400 text-xs hover:underline cursor-pointer"
+                    className="absolute top-4 right-4 cursor-pointer text-xs text-red-400 hover:underline"
                   >
                     Remove
                   </button>
                 </div>
               ))}
 
-              <div className="bg-[#E8F4F4] px-[16px] py-[24px] rounded-2xl space-y-4">
-                <div className="flex justify-between items-center">
+              <div className="space-y-4 rounded-2xl bg-[#E8F4F4] px-[16px] py-[24px]">
+                <div className="flex items-center justify-between">
                   <label className="text-sm font-bold text-gray-700">
                     Service Type <span className="text-red-500">*</span>
                   </label>
                   <button
                     onClick={handleAddService}
-                    className="flex items-center gap-1 text-[#0D4D4D] text-xs font-bold px-3 py-1 rounded-md border border-[#C4C4C4] hover:bg-[#0D4D4D] hover:text-white transition-all cursor-pointer"
+                    className="flex cursor-pointer items-center gap-1 rounded-md border border-[#C4C4C4] px-3 py-1 text-xs font-bold text-[#0D4D4D] transition-all hover:bg-[#0D4D4D] hover:text-white"
                   >
                     <LuPlus /> Add
                   </button>
@@ -524,7 +500,7 @@ const AdvisorFormModal = ({
                           company: e.target.value,
                         }))
                       }
-                      className="w-full p-3 rounded-xl border border-gray-200 bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                      className="w-full rounded-xl border border-gray-200 bg-[#F8F6F1] p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                       placeholder="Enter company name"
                     />
                   ) : (
@@ -550,7 +526,7 @@ const AdvisorFormModal = ({
                           setIsCompanyDropdownOpen(true);
                         }}
                         disabled={!serviceData.service}
-                        className={`w-full p-3 pr-10 rounded-xl border border-gray-200 bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20 ${
+                        className={`w-full rounded-xl border border-gray-200 bg-[#F8F6F1] p-3 pr-10 outline-none focus:ring-2 ring-[#0D4D4D]/20 ${
                           !serviceData.service
                             ? "cursor-not-allowed opacity-60"
                             : ""
@@ -597,7 +573,7 @@ const AdvisorFormModal = ({
                                   setCompanySearchTerm(option);
                                   setIsCompanyDropdownOpen(false);
                                 }}
-                                className="w-full px-5 py-3 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                                className="w-full cursor-pointer px-5 py-3 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50"
                               >
                                 {option}
                               </button>
@@ -613,7 +589,7 @@ const AdvisorFormModal = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                   <div className="space-y-1">
                     <label className="text-sm font-bold text-gray-700">
                       From Year
@@ -627,7 +603,7 @@ const AdvisorFormModal = ({
                           fromYear: e.target.value,
                         }))
                       }
-                      className="w-full p-3 rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                      className="w-full rounded-xl border border-gray-200 bg-white p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                     />
                   </div>
 
@@ -644,7 +620,7 @@ const AdvisorFormModal = ({
                           toYear: e.target.value,
                         }))
                       }
-                      className="w-full p-3 rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                      className="w-full rounded-xl border border-gray-200 bg-white p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                     />
                   </div>
                 </div>
@@ -663,7 +639,7 @@ const AdvisorFormModal = ({
                     }
                     inputMode="numeric"
                     placeholder="e.g. 250"
-                    className="w-full p-3 rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                    className="w-full rounded-xl border border-gray-200 bg-white p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                   />
                 </div>
 
@@ -680,13 +656,13 @@ const AdvisorFormModal = ({
                           onChange={(e) =>
                             handleKeyServiceChange(index, e.target.value)
                           }
-                          className="flex-1 p-3 rounded-xl border border-gray-200 bg-white outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                          className="flex-1 rounded-xl border border-gray-200 bg-white p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                           placeholder="e.g. Term Insurance Plans"
                         />
                         <button
                           type="button"
                           onClick={() => removeKeyServicePoint(index)}
-                          className="p-2 rounded-lg border border-red-100 bg-red-50 text-red-400 hover:text-red-600 transition-all shrink-0 cursor-pointer"
+                          className="shrink-0 cursor-pointer rounded-lg border border-red-100 bg-red-50 p-2 text-red-400 transition-all hover:text-red-600"
                         >
                           <IoClose size={18} />
                         </button>
@@ -697,204 +673,37 @@ const AdvisorFormModal = ({
                   <button
                     type="button"
                     onClick={addKeyServicePoint}
-                    className="flex items-center gap-2 text-[#0D6060] font-bold text-base mt-1 w-fit hover:opacity-80 transition-opacity cursor-pointer"
+                    className="mt-1 flex w-fit cursor-pointer items-center gap-2 text-base font-bold text-[#0D6060] transition-opacity hover:opacity-80"
                   >
                     <LuPlus size={14} />
                     Add Point
                   </button>
                 </div>
               </div>
-                {/* <div className="space-y-1 mb-4">
-                  <label className="text-sm font-bold text-gray-700">
-                    Designation / Title <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Senior LIC Advisor, Chief Life Planner"
-                    value={serviceData.designation}
-                    onChange={(e) =>
-                      setServiceData((prev) => ({
-                        ...prev,
-                        designation: e.target.value,
-                      }))
-                    }
-                    className="w-full p-3 rounded-xl border border-gray-200 bg-[#F8F6F1] outline-none focus:ring-2 ring-[#0D4D4D]/20"
-                  />
-                </div> */}
             </div>
           ) : (
             <div className="space-y-4">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="flex items-center gap-2 text-[#0D4D4D] text-sm font-medium cursor-pointer"
+                className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[#0D4D4D]"
               >
                 <HiOutlineArrowLeft /> Back
               </button>
 
-              <div className="bg-[#E8F4F4] px-[16px] py-[24px] rounded-2xl">
-                <div className="space-y-1">
-                  <label className="text-sm font-bold text-gray-700">
-                    IRDAI License No.
-                  </label>
-
-                  <div className="relative">
-                    <input
-                      value={licenseNumber}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/[^0-9]/g, "");
-                        setLicenseNumber(value);
-                      }}
-                      onKeyPress={(e) => {
-                        if (!/[0-9]/.test(e.key)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      type="text"
-                      placeholder="e.g. 1234567"
-                      inputMode="numeric"
-                      maxLength="7"
-                      className={`w-full p-3 pr-10 rounded-xl border bg-white outline-none transition-all duration-300 ease-in-out ${
-                        isLicenseValid
-                          ? "border-green-500"
-                          : licenseNumber
-                            ? "border-red-400"
-                            : "border-gray-200"
-                      } focus:ring-2 focus:ring-green-400/20`}
-                    />
-
-                    <div
-                      className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transform transition-all duration-300 ease-in-out ${
-                        isLicenseValid
-                          ? "opacity-100 scale-100"
-                          : "opacity-0 scale-75"
-                      }`}
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5 text-green-500"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-[#374151] text-base text-[clamp(12px,1.5vw,16px)] font-normal font-poppins leading-normal">
-                Upload IRDAI Certificate
-              </p>
-
-              <div className="px-3 sm:px-5 pt-6 sm:pt-[29px] pb-6 sm:pb-[23px] flex flex-col gap-4 rounded-lg border border-[#E6E6E6] bg-[#F8F6F1]">
-                <p className="text-[#6B7280] text-[clamp(8px,1vw,12px)] font-normal font-poppins leading-[20px]">
-                  Upload a single screenshot or image of your IRDAI license. It
-                  should show all your registered companies and details.
+              <div className="rounded-2xl bg-[#E8F4F4] px-[16px] py-[24px]">
+                <p className="text-sm font-bold text-[#0D4D4D]">
+                  Public profile summary
                 </p>
-
-                <p className="py-[10px] pr-[14px] pl-[20px] text-[#6B7280] text-[clamp(8px,1vw,12px)] font-normal font-poppins leading-[20px] rounded-lg border-l-[3px] border-l-[#0D6060] bg-[#E8F4F4]">
-                  Take a screenshot from the IRDAI website showing your license
-                  details. One image is sufficient - it will show all companies
-                  registered under your license.
+                <p className="mt-2 text-sm text-[#4B5563]">
+                  Free advisors can continue right away. If you choose the
+                  Silver or Gold plan next, we will ask for your IRDAI
+                  certificate after payment.
                 </p>
-
-                <div
-                  className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition ${
-                    file
-                      ? "border-green-400 bg-green-50"
-                      : "border-gray-300 bg-white"
-                  }`}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    className="hidden"
-                    accept=".png,.jpg,.jpeg,.pdf"
-                    onChange={(e) => {
-                      const selectedFile = e.target.files?.[0];
-                      if (!selectedFile) return;
-
-                      const validTypes = [
-                        "image/jpeg",
-                        "image/png",
-                        "application/pdf",
-                      ];
-
-                      if (!validTypes.includes(selectedFile.type)) {
-                        toast.error("Only JPG, PNG, or PDF files are allowed");
-                        return;
-                      }
-
-                      if (selectedFile.size > 5 * 1024 * 1024) {
-                        toast.error("File size must be under 5MB");
-                        return;
-                      }
-
-                      setFile(selectedFile);
-                      toast.success("Certificate Uploaded Successfully");
-                    }}
-                  />
-
-                  {!file ? (
-                    <>
-                      <IoCloudUploadOutline
-                        size={36}
-                        className="text-gray-400 mb-2"
-                      />
-                      <p className="font-semibold text-gray-700">
-                        Tap to upload certificate
-                      </p>
-                      <p className="text-xs text-gray-400 mt-1">
-                        IRDAI license screenshot • JPG, PNG • Max 5MB
-                      </p>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-2 text-green-600 font-semibold">
-                      Certificate Uploaded Successfully
-                    </div>
-                  )}
-                </div>
-
-                <p className="text-[#6B7280] text-center text-xs sm:text-[14px] font-normal font-poppins leading-[20px] sm:leading-[24px]">
-                  Click to simulate upload
-                </p>
-
-                {file && (
-                  <div className="mt-4 p-4 bg-white border rounded-xl flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700 truncate">
-                        {file.name}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {(file.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setFile(null);
-                        if (fileInputRef.current) {
-                          fileInputRef.current.value = "";
-                        }
-                      }}
-                      className="text-red-500 text-sm font-semibold hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
               </div>
 
               <div className="space-y-1">
-                <label className="text-[#374151] text-[clamp(12px,1.5vw,16px)] font-medium bg-[#F7F4ED] font-poppins leading-normal mb-2">
+                <label className="mb-2 bg-[#F7F4ED] font-poppins text-[clamp(12px,1.5vw,16px)] font-medium leading-normal text-[#374151]">
                   Short Bio
                 </label>
                 <textarea
@@ -906,24 +715,21 @@ const AdvisorFormModal = ({
                     }))
                   }
                   placeholder="e.g. 10+ years helping families secure their future with life and health insurance..."
-                  className="w-full p-3 rounded-xl border border-[#E6E6E6] min-h-[100px] bg-[#FDFCFB] text-[#6B7280] text-[clamp(10px,1vw,14px)] font-normal font-poppins leading-[24px] outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                  className="min-h-[100px] w-full rounded-xl border border-[#E6E6E6] bg-[#FDFCFB] p-3 font-poppins text-[clamp(10px,1vw,14px)] font-normal leading-[24px] text-[#6B7280] outline-none focus:ring-2 ring-[#0D4D4D]/20"
                 />
               </div>
             </div>
           )}
         </div>
 
-        <div className="p-6 bg-white shrink-0 border-t">
+        <div className="shrink-0 border-t bg-white p-6">
           <button
             type="button"
-            disabled={
-              currentStep === 2 &&
-              (!file || !isLicenseValid || isSubmitting)
-            }
-            className={`w-full py-4 rounded-xl flex items-center justify-center gap-2 font-bold transition-all ${
-              currentStep === 1 || (file && isLicenseValid && !isSubmitting)
-                ? "bg-[#F39C12] hover:bg-[#E67E22] text-white cursor-pointer"
-                : "bg-gray-300 text-gray-500 cursor-not-allowed"
+            disabled={currentStep === 2 && isSubmitting}
+            className={`flex w-full items-center justify-center gap-2 rounded-xl py-4 font-bold transition-all ${
+              currentStep === 1 || !isSubmitting
+                ? "cursor-pointer bg-[#F39C12] text-white hover:bg-[#E67E22]"
+                : "cursor-not-allowed bg-gray-300 text-gray-500"
             }`}
             onClick={currentStep === 1 ? handleContinueStep : handleSubmit}
           >
@@ -931,7 +737,7 @@ const AdvisorFormModal = ({
               ? "Continue"
               : isSubmitting
                 ? "Submitting..."
-                : "Submit for Review"}{" "}
+                : "Continue to Plan"}{" "}
             <HiOutlineArrowRight />
           </button>
         </div>

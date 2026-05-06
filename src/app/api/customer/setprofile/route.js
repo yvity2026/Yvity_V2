@@ -11,6 +11,11 @@ const normalizeDateValue = (value) => {
   return null;
 };
 
+const normalizeCertificateUrl = (value) => {
+  const trimmed = String(value || "").trim();
+  return trimmed || "pending";
+};
+
 export async function POST(req) {
   try {
     // 1. Parse body
@@ -22,7 +27,6 @@ export async function POST(req) {
     if (
       !Array.isArray(services) ||
       services.length === 0 ||
-      !certificate_url ||
       !bio ||
       !advisor_role_id
     ) {
@@ -31,7 +35,7 @@ export async function POST(req) {
         false,
         400,
         "",
-        "advisor_role_id, services, certificate_url and bio are required",
+        "advisor_role_id, services and bio are required",
       );
     }
 
@@ -86,7 +90,7 @@ export async function POST(req) {
           advisor_id: user.id,
           advisor_role_id,
           short_bio: bio,
-          iridai_certificate_url: certificate_url,
+          iridai_certificate_url: normalizeCertificateUrl(certificate_url),
           profile_slug: profileSlug,
           designation: profileDesignation,
           services: normalizedServices.map((s) => ({
