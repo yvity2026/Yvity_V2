@@ -13,7 +13,7 @@ const normalizeDateValue = (value) => {
 
 const normalizeCertificateUrl = (value) => {
   const trimmed = String(value || "").trim();
-  return trimmed || "pending";
+  return trimmed || "";
 };
 
 export async function POST(req) {

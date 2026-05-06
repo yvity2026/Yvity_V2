@@ -88,8 +88,11 @@ export async function PATCH(req) {
     const { error: userError } = await supabase
       .from("users")
       .update({
-        account_status: "under_review",
+        // Keep the auth/account record in a valid state; advisor review status
+        // is tracked on advisor_profiles.account_status.
+        account_status: "active",
         account_status_updated_at: now,
+        account_status_reason: null,
       })
       .eq("id", user.id);
 

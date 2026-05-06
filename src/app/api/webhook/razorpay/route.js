@@ -120,8 +120,10 @@ export async function POST(req) {
         .from("users")
         .update({
           roles: nextRoles,
-          account_status: "under_review",
+          // Only advisor_profiles supports the review-state workflow.
+          account_status: "active",
           account_status_updated_at: now,
+          account_status_reason: null,
           is_active: true,
         })
         .eq("id", dbPayment.user_id);

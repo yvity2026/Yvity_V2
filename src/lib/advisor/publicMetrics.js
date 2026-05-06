@@ -64,6 +64,20 @@ export function calculateTotalExperienceYears(services = []) {
   return (totalDays / DAYS_PER_YEAR).toFixed(1);
 }
 
+export function formatExperienceDisplay(value) {
+  const numericValue = Number(value);
+
+  if (!Number.isFinite(numericValue) || numericValue <= 0) {
+    return "0";
+  }
+
+  if (numericValue < 1) {
+    return `${numericValue.toFixed(1)}yrs`;
+  }
+
+  return `${Math.floor(numericValue)}+yrs`;
+}
+
 export function calculateTotalClients(services = []) {
   return services.reduce((sum, service) => {
     const clients = Number(service?.no_of_clients ?? 0);

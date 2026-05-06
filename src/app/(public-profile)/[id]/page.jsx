@@ -67,6 +67,7 @@ import FloatingSaveButton from "@/components/ui/FloatingSaveButton";
 import {
   calculateTotalClients,
   calculateTotalExperienceYears,
+  formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
 
 const getServiceLabels = (services = []) => {
@@ -976,7 +977,7 @@ const PublicProfilePage = () => {
     {
       count:
         canShowServices && serviceExperienceYears
-          ? `${serviceExperienceYears}yrs`
+          ? formatExperienceDisplay(serviceExperienceYears)
           : "0",
       label: "Exp",
     },
@@ -1349,7 +1350,7 @@ const PublicProfilePage = () => {
                         </span>
 
                         {/* label */}
-                        <span className="text-secondaryLabel text-center font-poppins text-xs font-semibold">
+                        <span className="pt-1 text-secondaryLabel text-center font-poppins text-xs font-semibold">
                           {item.label}
                         </span>
                       </div>

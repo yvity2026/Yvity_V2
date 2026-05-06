@@ -13,6 +13,7 @@ const AdvisorIrdaiModal = ({
   onBack,
   onSubmit,
   isSubmitting = false,
+  rejectedReason = "",
 }) => {
   const [licenseNumber, setLicenseNumber] = useState("");
   const [file, setFile] = useState(null);
@@ -105,6 +106,17 @@ const AdvisorIrdaiModal = ({
             >
               <HiOutlineArrowLeft /> Back
             </button>
+
+            {rejectedReason ? (
+              <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#FFF7ED] px-4 py-4">
+                <p className="text-sm font-semibold text-[#B45309]">
+                  Previous submission was rejected
+                </p>
+                <p className="mt-1 text-sm leading-5 text-gray-700">
+                  {rejectedReason}
+                </p>
+              </div>
+            ) : null}
 
             <div className="rounded-2xl bg-[#E8F4F4] px-4 py-6">
               <div className="space-y-1">
