@@ -12,7 +12,7 @@ import { GiHamburgerMenu } from "react-icons/gi";
 import { GrGallery } from "react-icons/gr";
 import { IoSettingsOutline } from "react-icons/io5";
 import { LuCreditCard } from "react-icons/lu";
-import { MdChatBubbleOutline, MdOutlineLogout } from "react-icons/md";
+import { MdChatBubbleOutline, MdOutlineGroups, MdOutlineLogout } from "react-icons/md";
 import { PiEyeBold } from "react-icons/pi";
 import { RiHomeLine, RiTimeLine } from "react-icons/ri";
 import { RxPeople } from "react-icons/rx";
@@ -118,6 +118,12 @@ const menuItems = [
       },
       {
         id: 4,
+        label: "Prospects",
+        icon: <MdOutlineGroups />,
+        link: "/advisor/prospects",
+      },
+      {
+        id: 5,
         label: "Settings",
         icon: <IoSettingsOutline />,
         link: "/advisor/settings",
@@ -184,6 +190,10 @@ export default function AppShell({ children }) {
     "/advisor/settings": {
       title: "Settings",
       actions: [],
+    },
+    "/advisor/prospects": {
+      title: "Prospects",
+      actions: ["Create Prospect"],
     },
   };
 
@@ -563,6 +573,8 @@ export default function AppShell({ children }) {
                         openModal("ADD_PROFESSIONAL_JOURNEY");
                       if (pathname === "/advisor/recommendations")
                         openModal("ADD_RECOMMENDATION");
+                      if (pathname === "/advisor/prospects")
+                        openModal("ADD_PROSPECT");
                     }}
                     className="px-4 py-[10px] bg-[#0A4A4A] text-white font-poppins text-[clamp(10px,1vw,14px)] rounded-md flex gap-2 items-center cursor-pointer"
                   >
