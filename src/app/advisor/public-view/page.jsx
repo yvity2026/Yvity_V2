@@ -1,14 +1,14 @@
 "use client";
 import ProgressBar from "@/app/components/ui/Progressionbar";
 import React, { useEffect, useState } from "react";
-import {FiShield} from "react-icons/fi";
-import {CiCalendar} from "react-icons/ci"
+import { FiShield } from "react-icons/fi";
+import { CiCalendar } from "react-icons/ci"
 import {
   BsChatDots,
   BsChatSquare,
   BsFillInfoSquareFill,
   BsShare,
-  
+
 } from "react-icons/bs";
 import { CiBank } from "react-icons/ci";
 import {
@@ -39,7 +39,7 @@ import { FaRegCirclePlay } from "react-icons/fa6";
 import { BiSolidCapsule } from "react-icons/bi";
 import { PiHospitalBold } from "react-icons/pi";
 import { MdVideoCameraFront } from "react-icons/md";
-import {BsArrowRepeat} from "react-icons/bs"
+import { BsArrowRepeat } from "react-icons/bs"
 import toast from "react-hot-toast";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import JourneySection from "@/components/features/advisor/professional-journey/journey-section";
@@ -708,11 +708,9 @@ const PublicViewPage = () => {
   const credentialSentence = joinWithAnd(credentialHighlights)
     ? ` I am ${joinWithAnd(credentialHighlights)}.`
     : "";
-  const generatedHomeDescription = `I am ${advisorName}, a ${advisorProfession}${
-    advisorLocation ? ` based in ${advisorLocation}` : ""
-  }${
-    maxExperienceYears ? ` with over ${maxExperienceYears} years of experience` : ""
-  }.${credentialSentence} My mission is to provide trusted, transparent advice that genuinely protects my clients' financial future.`;
+  const generatedHomeDescription = `I am ${advisorName}, a ${advisorProfession}${advisorLocation ? ` based in ${advisorLocation}` : ""
+    }${maxExperienceYears ? ` with over ${maxExperienceYears} years of experience` : ""
+    }.${credentialSentence} My mission is to provide trusted, transparent advice that genuinely protects my clients' financial future.`;
   const homeDescription = isMeaningfulProfileText(advisor?.short_bio)
     ? advisor.short_bio.trim()
     : generatedHomeDescription;
@@ -897,33 +895,43 @@ const PublicViewPage = () => {
   };
 
 
-  
+
 
   return (
     <div className="bg-[#F8F6F1]">
-      {/* Header */}
-      {/* <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md">
-        <span
-          className="flex items-center px-4 sm:px-6 md:pl-10 md:py-[18px] cursor-pointer"
-          onClick={() => router.back()}
-        >
-          <MdOutlineChevronLeft />
-          Back
-        </span>
-      </header> */}
-      {/* content */}
+
       <div className="w-full flex flex-col gap-4 p-4 sm:p-6 xl:px-[15px] ">
         <div className="flex flex-col lg:flex-row pt-6 w-full gap-4">
           {/* left Portion */}
+
           <div className="relative rounded-2xl bg-white shadow-sm flex-1">
-            <div className="h-[78px] bg-gradient-to-r from-[#032B2B] to-[#095A5B] mb-[65px] w-full rounded-t-2xl"></div>
+            <div className="h-[230px] mb-[45px] w-full rounded-t-2xl overflow-hidden relative">
+              {user?.banner_image_url ? (
+                <Image
+                  src={user.banner_image_url}
+                  alt="Profile banner"
+                  fill
+                  sizes="(min-width: 1024px) 70vw, 100vw"
+                  className="object-cover"
+                  priority
+                />
+              ) : (
+                <Image
+                  src="/advisor_banner_image.jpg"
+                  alt="Default banner"
+                  fill
+                  sizes="(min-width: 1024px) 70vw, 100vw"
+                  className="object-cover"
+                />
+              )}
+            </div>
             {/* profile circle */}
             {authLoading ? (
-              <span className="absolute top-[39px] left-4 md:left-[30px]">
+              <span className="absolute top-[192px] md:top-[177px] left-4 md:left-[30px]">
                 <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
               </span>
             ) : (
-              <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full top-[39px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden">
+              <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full top-[192px] md:top-[177px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden">
                 {user?.selfie_url ? (
                   <Image
                     src={user.selfie_url}
@@ -1114,11 +1122,10 @@ const PublicViewPage = () => {
                         className={`px-3 py-2 rounded-md 
       flex items-center justify-center 
       text-xs sm:text-sm font-medium 
-      transition flex items-center gap-2 rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] ${
-        item.disabled
-          ? "cursor-not-allowed opacity-60"
-          : "cursor-pointer hover:bg-teal-950 hover:text-white"
-      }`}
+      transition flex items-center gap-2 rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] ${item.disabled
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer hover:bg-teal-950 hover:text-white"
+                          }`}
                         onClick={() => {
                           if (!item.disabled && item.modal) {
                             setActiveModal(item.modal);
@@ -1182,15 +1189,15 @@ const PublicViewPage = () => {
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
                     <IoIosCall size={18} />
-                    
+
                   </button>
 
                   <button
                     onClick={handleWhatsappAdvisor}
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
                   >
-                    <FaWhatsapp  size={18} />
-                   
+                    <FaWhatsapp size={18} />
+
                   </button>
 
                   <button
@@ -1198,7 +1205,7 @@ const PublicViewPage = () => {
                     className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
                   >
                     <TbMail size={18} />
-                    
+
                   </button>
                 </div>
               </div>
@@ -1417,6 +1424,87 @@ const PublicViewPage = () => {
                           ))}
                         </div>
                       </div>
+
+                      {/* Latest Services Preview */}
+                      {advisor?.ispublic_services && publicServices.length > 0 && (
+                        <div className="flex flex-col gap-2 mt-4">
+                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                            Services
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <ServiceSection data={publicServices.slice(0, 2)} ShowActions={false} />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Latest Professional Journey Preview */}
+                      {advisor?.ispublic_professional && journeySections.length > 0 && (
+                        <div className="flex flex-col gap-2 mt-4">
+                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                            Professional Journey
+                          </p>
+                          {journeySections.slice(0, 2).map((section) => (
+                            <JourneySection
+                              key={section.id}
+                              data={{
+                                ...section,
+                                entries: section.entries.slice(0, 2),
+                              }}
+                              showActions={false}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Latest Achievements Preview */}
+                      {advisor?.ispublic_achievements && achievementCards.length > 0 && (
+                        <div className="flex flex-col gap-2 mt-4">
+                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                            Achievements
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {achievementCards.slice(0, 2).map((achievement) => (
+                              <AchievementCard
+                                key={achievement.id}
+                                data={achievement}
+                                ShowActions={false}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Latest Gallery Preview */}
+                      {advisor?.ispublic_gallery && publicGallery.length > 0 && (
+                        <div className="flex flex-col gap-2 mt-4">
+                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                            Gallery
+                          </p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+                            {publicGallery.slice(0, 2).map((item) => (
+                              <GalleryItem
+                                key={item.id}
+                                data={item}
+                                showActions={false}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Latest Testimonials Preview */}
+                      {advisor?.ispublic_testimonials && publicTestimonials.length > 0 && (
+                        <div className="flex flex-col gap-2 mt-4">
+                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
+                            Testimonials
+                          </p>
+                          <Testimonials_filters
+                            showActions={false}
+                            testimonials={publicTestimonials.slice(0, 2)}
+                            allTestimonials={publicTestimonials.slice(0, 2)}
+                          />
+                        </div>
+                      )}
                     </>
                   ) : activeTab === "Service" && advisor?.ispublic_services ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1551,7 +1639,7 @@ const PublicViewPage = () => {
               </button>
             </div>
 
-              {/* Body - Adjusted gap and padding for vertical efficiency */}
+            {/* Body - Adjusted gap and padding for vertical efficiency */}
             <div className="p-7 space-y-5">
               <p className="text-slate-500 text-[1.05rem]">
                 Why do you recommend {user?.name || "this advisor"}?

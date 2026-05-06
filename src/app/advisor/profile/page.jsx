@@ -6,6 +6,7 @@ import { CheckCircle } from "lucide-react";
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { FaImage } from "react-icons/fa";
 import { CgGirl } from "react-icons/cg";
 import { CiGlobe } from "react-icons/ci";
 import {
@@ -34,6 +35,9 @@ const page = () => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [isUpload, setIsUpload] = useState(false);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState(null);
+  const [bannerUploading, setBannerUploading] = useState(false);
   const [formdata, setFormData] = useState({
     name: "",
     email: "",
@@ -352,6 +356,138 @@ const page = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Banner Image Section */}
+      <div className="border flex flex-col p-4 sm:p-6 md:py-[34px] xl:pl-[30px] md:pr-[87px] gap-4 rounded-2xl bg-white shadow-sm">
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4 rounded-full" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+            <Skeleton className="h-[140px] w-full rounded-xl" />
+          </div>
+        ) : (
+          <>
+            <span className="flex items-center justify-center md:justify-start md:text-left gap-2 font-nunito text-[clamp(12px,1.5vw,16px)]">
+              <FaImage />
+              <p className="font-semibold font-poppins">Banner Image</p>
+              <span className="text-gray-400 text-xs font-normal">- Displayed behind your profile photo</span>
+            </span>
+
+            {/* Banner Preview */}
+            <div className="relative w-full h-[140px] sm:h-[160px] rounded-xl overflow-hidden border border-[#DBE1E0]">
+              {bannerPreview ? (
+                <Image
+                  src={bannerPreview}
+                  alt="Banner preview"
+                  fill
+                  className="object-cover"
+                />
+              ) : user?.banner_image_url ? (
+                <Image
+                  src={user.banner_image_url}
+                  alt="Current banner"
+                  fill
+                  className="object-cover"
+                />
+              ) : (
+                <div className="w-full h-full relative">
+                  <Image
+                    src="/advisor_banner_image.jpg"
+                    alt="Default banner"
+                    fill
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <p className="text-white/80 text-sm font-poppins bg-black/30 px-3 py-1 rounded-lg">No banner image set — default image will be used</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              {/* Hidden file input */}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                id="banner-upload-input"
+                onChange={(e) => {
+                  const selected = e.target.files?.[0];
+                  if (!selected) return;
+
+                  if (selected.size > 5 * 1024 * 1024) {
+                    toast.error("File size must be less than 5MB");
+                    return;
+                  }
+
+                  setBannerFile(selected);
+                  setBannerPreview(URL.createObjectURL(selected));
+                }}
+              />
+
+              <button
+                className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-sm text-[#F8F6F1] text-[clamp(10px,1vw,12px)] font-semibold font-poppins cursor-pointer"
+                onClick={() => document.getElementById("banner-upload-input").click()}
+              >
+                <FaImage />
+                {user?.banner_image_url ? "Change Banner" : "Upload Banner"}
+              </button>
+
+              {bannerFile && (
+                <>
+                  <button
+                    disabled={bannerUploading}
+                    className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[clamp(10px,1vw,12px)] font-semibold font-poppins cursor-pointer disabled:opacity-50"
+                    onClick={async () => {
+                      if (!bannerFile) return;
+                      setBannerUploading(true);
+                      const toastId = toast.loading("Uploading banner...");
+                      try {
+                        const fd = new FormData();
+                        fd.append("image", bannerFile);
+                        const res = await fetch("/api/advisor/banner", {
+                          method: "POST",
+                          body: fd,
+                        });
+                        const result = await res.json();
+                        if (!res.ok || !result.success) {
+                          throw new Error(result.message || "Upload failed");
+                        }
+                        toast.success("Banner updated successfully");
+                        setUser((prev) => ({
+                          ...prev,
+                          banner_image_url: result.data.banner_image_url,
+                        }));
+                        setBannerFile(null);
+                        setBannerPreview(null);
+                      } catch (err) {
+                        toast.error(err.message || "Failed to upload banner");
+                      } finally {
+                        toast.dismiss(toastId);
+                        setBannerUploading(false);
+                      }
+                    }}
+                  >
+                    {bannerUploading ? "Saving..." : "Save Banner"}
+                  </button>
+                  <button
+                    className="text-red-500 text-sm font-medium hover:underline cursor-pointer"
+                    onClick={() => {
+                      setBannerFile(null);
+                      setBannerPreview(null);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* stage-2 */}
