@@ -11,7 +11,6 @@ const PricingModal = ({
   userName,
   userMobile,
   onSuccess,
-  onPaymentStart,
   onPaymentSuccess,
   onPaymentError,
   onPlanSelected,
@@ -188,27 +187,19 @@ const handleFreePlan = async () => {
         remember_customer: false,
         handler: async function (response) {
           try {
-            const res = await fetch("/api/payment/verify", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
-
-            const result = await res.json().catch(() => ({}));
-
-            if (!res.ok || !result?.success) {
-              toast.error(result?.error || "Payment verification failed");
+            if (
+              !response?.razorpay_order_id ||
+              !response?.razorpay_payment_id ||
+              !response?.razorpay_signature
+            ) {
+              toast.error("Payment completed, but confirmation details are missing.");
               setIsProcessing(false);
               return;
             }
 
-            toast.success("Payment verified. Your advisor plan is active.");
+            toast.success(
+              "Payment received. Please submit your IRDAI details for review.",
+            );
 
             if (onSuccess) {
               onSuccess({
@@ -219,7 +210,8 @@ const handleFreePlan = async () => {
             onPaymentSuccess?.({
               plan: plan.id,
               success: true,
-              activation: result.activation,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
             });
             if (!onPaymentSuccess) {
               onClose();
@@ -228,7 +220,7 @@ const handleFreePlan = async () => {
           } catch (err) {
             console.error(err);
             onPaymentError?.(err);
-            toast.error("Verification error");
+            toast.error("Payment completed but follow-up failed");
             setIsProcessing(false);
           }
         },
