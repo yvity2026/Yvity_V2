@@ -271,7 +271,7 @@ const PublicViewPage = () => {
     : "Advisor Introduction";
   const introVideoSubtitle = [user?.profession, user?.city]
     .filter(Boolean)
-    .join(" â€¢ ");
+    .join(" • ");
   const advisorProfileSlug = resolveAdvisorProfileSlug(
     advisor?.profile_slug,
     user?.name,
@@ -782,7 +782,7 @@ const PublicViewPage = () => {
     : generatedHomeDescription;
   const achievementCards = publicAchievements.map((achievement) => ({
     id: achievement.id,
-    icon: achievement.icon || "ðŸ†",
+    icon: achievement.icon || "🏆",
     title: achievement.title,
     description:
       achievement.description ||
@@ -824,17 +824,17 @@ const PublicViewPage = () => {
 
   const item = {
     title: "Life Insurance",
-    subtitle: "LIC of India â€¢ 14+ years",
+    subtitle: "LIC of India • 14+ years",
     icon: <ShieldCheck className="w-5 h-5 text-blue-500" />,
     timeline: [
       {
         year: "2024 - PRESENT",
         role: "Senior Development Officer",
-        company: "LIC of India â€¢ Nellore Branch",
+        company: "LIC of India • Nellore Branch",
       },
       {
         year: "2019 - 2024",
-        role: "LIC Advisor â€“ MDRT Qualifier",
+        role: "LIC Advisor – MDRT Qualifier",
         company: "LIC of India",
       },
       {
