@@ -5,39 +5,52 @@ export default function AchievementCard({
   ShowActions,
 }) {
   return (
-    <div className="flex-shrink-0 flex-1 rounded-2xl border border-[#E2E2E2] flex flex-col overflow-hidden bg-white hover:shadow-sm transition-shadow h-full">
-      {/* Top gray section with icon */}
-      <div className="bg-[#F3F4F6] py-6 sm:py-8 flex items-center justify-center relative">
-        <span className="text-4xl">
-          {data?.icon || "🏆"}
-        </span>
+    <div className="w-full bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-t-[4px] border-t-[#0A4A4A] flex items-start gap-4 sm:gap-5 overflow-hidden hover:shadow-sm transition-shadow">
+      
+      {/* Left Icon Box */}
+      <div className="w-[50px] h-[50px] sm:w-[60px] sm:h-[60px] rounded-xl bg-[#FDF4EA] flex items-center justify-center flex-shrink-0 text-xl sm:text-2xl">
+        {data?.icon || "💎"}
       </div>
-      {/* Bottom white section with text */}
-      <div className="p-4 flex flex-col gap-1 border-t border-[#E2E2E2] flex-grow">
-        <p className="text-[13px] sm:text-sm font-semibold text-gray-900 font-poppins leading-tight truncate">
-          {data?.title}
-        </p>
-        <p className="text-xs text-[#6B7280] font-medium">
-          {data?.achievement_year || ""}
-        </p>
+
+      {/* Right Content Section */}
+      <div className="flex flex-col flex-1 min-w-0">
         
+        {/* Title */}
+        <h3 className="text-[16px] sm:text-[18px] font-bold text-gray-900 font-poppins leading-tight truncate">
+          {data?.title}
+        </h3>
+        
+        {/* Subtitle / Description */}
+        {data?.description && (
+          <p className="text-[13px] sm:text-[14px] text-[#6B7280] font-normal mt-1 leading-snug break-words">
+            {data.description}
+          </p>
+        )}
+
+        {/* Year */}
+        <p className="text-[13px] sm:text-[14px] font-bold text-[#0A4A4A] mt-2">
+          {data?.achievement_year || data?.highlightText}
+        </p>
+
+        {/* Action Buttons */}
         {ShowActions && (
-          <div className="flex items-center gap-3 mt-auto pt-4">
+          <div className="flex items-center gap-3 mt-3">
             <button
               onClick={onEditClick}
-              className="px-5 py-1.5 rounded-lg text-[clamp(8px,1vw,12px)] font-bold text-[#0A4A4A] transition-all border border-[#D5D5D5] bg-[#E8F4F4] cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[#0A4A4A] bg-[#E8F4F4] border border-[#D5D5D5] transition-all hover:bg-teal-50 cursor-pointer"
             >
               Edit
             </button>
             <button
               onClick={onDeleteClick}
-              className="px-5 py-1.5 rounded-lg text-[clamp(8px,1vw,12px)] font-bold text-[#D32323] bg-[#FFF2F2] transition-all border border-[#F7C6C6] cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[#D32323] bg-[#FFF2F2] border border-[#F7C6C6] transition-all hover:bg-red-50 cursor-pointer"
             >
               Delete
             </button>
           </div>
         )}
       </div>
+      
     </div>
   );
 }
