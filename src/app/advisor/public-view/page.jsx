@@ -905,49 +905,52 @@ const PublicViewPage = () => {
           {/* left Portion */}
 
           <div className="relative rounded-2xl bg-white shadow-sm flex-1">
-            <div className="h-[230px] mb-[45px] w-full rounded-t-2xl overflow-hidden relative">
-              {user?.banner_image_url ? (
-                <Image
-                  src={user.banner_image_url}
-                  alt="Profile banner"
-                  fill
-                  sizes="(min-width: 1024px) 70vw, 100vw"
-                  className="object-cover"
-                  priority
-                />
-              ) : (
-                <Image
-                  src="/advisor_banner_image.jpg"
-                  alt="Default banner"
-                  fill
-                  sizes="(min-width: 1024px) 70vw, 100vw"
-                  className="object-cover"
-                />
-              )}
-            </div>
-            {/* profile circle */}
-            {authLoading ? (
-              <span className="absolute top-[192px] md:top-[177px] left-4 md:left-[30px]">
-                <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
-              </span>
-            ) : (
-              <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full top-[192px] md:top-[177px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden">
-                {user?.selfie_url ? (
+            <div className="mb-[45px] w-full rounded-t-2xl overflow-visible relative">
+              <div className="w-full h-[180px] sm:h-[220px] md:h-[250px] lg:h-[280px] rounded-t-2xl overflow-hidden relative">
+                {user?.banner_image_url ? (
                   <Image
-                    src={user.selfie_url}
-                    alt="User profile"
+                    src={user.banner_image_url}
+                    alt="Profile banner"
                     fill
-                    sizes="(min-width: 768px) 88px, (min-width: 640px) 80px, 64px"
-                    className="object-cover"
+                    sizes="(min-width: 1024px) 70vw, 100vw"
+                    className="object-cover rounded-t-2xl"
+                    priority
                   />
                 ) : (
-                  <span className="flex items-center justify-center w-full h-full text-2xl">
-                    {/* fallback (initial or icon) */}
-                    {user?.name?.charAt(0) || "U"}
-                  </span>
+                  <Image
+                    src="/advisor_banner_image.jpg"
+                    alt="Default banner"
+                    fill
+                    unoptimized
+                    sizes="(min-width: 1024px) 70vw, 100vw"
+                    className="object-cover rounded-t-2xl"
+                  />
                 )}
-              </span>
-            )}
+              </div>
+              {/* profile circle */}
+              {authLoading ? (
+                <span className="absolute bottom-[-30px] md:bottom-[-35px] left-4 md:left-[30px] z-10">
+                  <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
+                </span>
+              ) : (
+                <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full bottom-[-30px] md:bottom-[-35px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden z-10">
+                  {user?.selfie_url ? (
+                    <Image
+                      src={user.selfie_url}
+                      alt="User profile"
+                      fill
+                      sizes="(min-width: 768px) 88px, (min-width: 640px) 80px, 64px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="flex items-center justify-center w-full h-full text-2xl">
+                      {/* fallback (initial or icon) */}
+                      {user?.name?.charAt(0) || "U"}
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
             {/* Advisor Details */}
             {authLoading ? (
               <div className="px-4 md:px-6">
@@ -1386,64 +1389,191 @@ const PublicViewPage = () => {
                   transition={{ duration: 0.25, ease: "easeInOut" }}
                 >
                   {activeTab === "Home" ? (
-                    <>
-                      <p className="text-[#6B7280] font-nunito text-sm font-normal leading-6 text-[clamp(10px,1vw,14px)]">
-                        {homeDescription}
-                      </p>
-
-                      <div className="flex flex-col gap-2">
-                        <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                          Companies Associated
+                    <div className="flex flex-col gap-5">
+                      {/* === About Section === */}
+                      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-2">
+                        <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                          About
+                        </h3>
+                        <p className="text-[#6B7280] font-nunito text-sm font-normal leading-6">
+                          {homeDescription}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {(companyNames.length ? companyNames : ["No companies added"]).map((company, index) => (
-                            <span
-                              key={index}
-                              className="p-[10px] flex gap-2 items-center text-[clamp(8px,1vw,12px)] font-semibold font-poppins leading-normal rounded-2xl bg-[#E8F4F4]"
-                            >
-                              <span>{companies[index % companies.length]?.icon || <CiBank />}</span>
-                              {company}
-                            </span>
-                          ))}
-                        </div>
                       </div>
 
-                      <div className="flex flex-col gap-2">
-                        <p className="text-[12px] sm:text-[14px] font-bold leading-normal">
-                          Specialization
-                        </p>
-
-                        <div className="flex flex-wrap gap-2">
-                          {(specializationNames.length ? specializationNames : serviceLabels).map((specialization, index) => (
-                            <span
-                              key={index}
-                              className="px-3 py-1 w-full sm:w-auto flex items-center justify-center sm:justify-start sm:text-[12px] font-semibold rounded-2xl bg-[#E0F4F3] text-[clamp(8px,1vw,12px)]"
-                            >
-                              {specialization}
-                            </span>
-                          ))}
+                      {/* === Companies Associated Section === */}
+                      {companyNames.length > 0 && (
+                        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
+                          <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                            Companies Associated
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                            {(companyNames.length ? companyNames : ["No companies added"]).map((company, index) => (
+                              <span
+                                key={index}
+                                className="px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold font-poppins text-gray-800 rounded-xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
+                              >
+                                {company}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
-                      {/* Latest Services Preview */}
+                      {/* === Latest Achievements Section === */}
+                      {advisor?.ispublic_achievements && achievementCards.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Latest Achievements
+                            </h3>
+                            {achievementCards.length > 3 && (
+                              <button
+                                onClick={() => setActiveTab("Achievements")}
+                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                            {achievementCards.slice(0, 3).map((achievement) => (
+                              <div key={achievement.id} className="min-w-[180px] sm:min-w-[220px]">
+                                <AchievementCard
+                                  data={achievement}
+                                  ShowActions={false}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* === Latest Testimonials Section === */}
+                      {advisor?.ispublic_testimonials && publicTestimonials.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Latest Testimonials
+                            </h3>
+                            {publicTestimonials.length > 3 && (
+                              <button
+                                onClick={() => setActiveTab("Testimonials")}
+                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                            {publicTestimonials.slice(0, 3).map((testimonial, idx) => (
+                              <div
+                                key={testimonial.id || idx}
+                                className="min-w-[180px] sm:min-w-[200px] flex-shrink-0 flex-1 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2"
+                              >
+                                {(testimonial.testimonial_type || testimonial.type) === "audio" ? (
+                                  <>
+                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Audio</span>
+                                    {testimonial.media_url ? (
+                                      <audio controls className="w-full h-8 my-auto" src={testimonial.media_url} />
+                                    ) : (
+                                      <div className="flex flex-col items-center my-auto gap-1">
+                                        <span className="text-2xl text-[#0A4A4A]">&#9654;</span>
+                                        <span className="text-xs text-gray-400">No audio provided</span>
+                                      </div>
+                                    )}
+                                  </>
+                                ) : (testimonial.testimonial_type || testimonial.type) === "video" ? (
+                                  <>
+                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Video</span>
+                                    {testimonial.media_url ? (
+                                      <video controls className="w-full h-[100px] rounded-md object-cover bg-black mt-1">
+                                        <source src={testimonial.media_url} type="video/mp4" />
+                                      </video>
+                                    ) : (
+                                      <div className="flex flex-col items-center my-auto gap-1">
+                                        <FaPlayCircle className="text-2xl text-[#0A4A4A]" />
+                                        <span className="text-xs text-gray-400">No video provided</span>
+                                      </div>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Text</span>
+                                    <p className="text-gray-600 text-xs leading-5 line-clamp-3 font-nunito my-auto">
+                                      {testimonial.content || testimonial.message || ""}
+                                    </p>
+                                  </>
+                                )}
+                                <div className="flex items-center gap-1 mt-auto">
+                                  <span className="text-yellow-500 text-sm">{"★".repeat(testimonial.testimonial_rating || testimonial.rating || 5)}</span>
+                                  <span className="text-xs text-gray-500 ml-1">
+                                    - {testimonial.name || ""}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* === Latest Services Section === */}
                       {advisor?.ispublic_services && publicServices.length > 0 && (
-                        <div className="flex flex-col gap-2 mt-4">
-                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                            Services
-                          </p>
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Services
+                            </h3>
+                            {publicServices.length > 2 && (
+                              <button
+                                onClick={() => setActiveTab("Service")}
+                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <ServiceSection data={publicServices.slice(0, 2)} ShowActions={false} />
                           </div>
                         </div>
                       )}
 
-                      {/* Latest Professional Journey Preview */}
+                      {/* === Specialization Section === */}
+                      {(specializationNames.length > 0 || serviceLabels.length > 0) && (
+                        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
+                          <h3 className="text-[14px] sm:text-[16px] font-bold text-gray-900 font-poppins">
+                            Specialization
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                            {(specializationNames.length ? specializationNames : serviceLabels).map((specialization, index) => (
+                              <span
+                                key={index}
+                                className="px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold font-poppins text-gray-800 rounded-xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
+                              >
+                                {specialization}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* === Latest Journey Section === */}
                       {advisor?.ispublic_professional && journeySections.length > 0 && (
-                        <div className="flex flex-col gap-2 mt-4">
-                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                            Professional Journey
-                          </p>
-                          {journeySections.slice(0, 2).map((section) => (
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Professional Journey
+                            </h3>
+                            {journeySections.length > 1 && (
+                              <button
+                                onClick={() => setActiveTab("Journey")}
+                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
+                          {journeySections.slice(0, 1).map((section) => (
                             <JourneySection
                               key={section.id}
                               data={{
@@ -1456,32 +1586,24 @@ const PublicViewPage = () => {
                         </div>
                       )}
 
-                      {/* Latest Achievements Preview */}
-                      {advisor?.ispublic_achievements && achievementCards.length > 0 && (
-                        <div className="flex flex-col gap-2 mt-4">
-                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                            Achievements
-                          </p>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {achievementCards.slice(0, 2).map((achievement) => (
-                              <AchievementCard
-                                key={achievement.id}
-                                data={achievement}
-                                ShowActions={false}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Latest Gallery Preview */}
+                      {/* === Latest Gallery Section === */}
                       {advisor?.ispublic_gallery && publicGallery.length > 0 && (
-                        <div className="flex flex-col gap-2 mt-4">
-                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                            Gallery
-                          </p>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
-                            {publicGallery.slice(0, 2).map((item) => (
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Gallery
+                            </h3>
+                            {publicGallery.length > 3 && (
+                              <button
+                                onClick={() => setActiveTab("Gallery")}
+                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                            {publicGallery.slice(0, 3).map((item) => (
                               <GalleryItem
                                 key={item.id}
                                 data={item}
@@ -1491,21 +1613,7 @@ const PublicViewPage = () => {
                           </div>
                         </div>
                       )}
-
-                      {/* Latest Testimonials Preview */}
-                      {advisor?.ispublic_testimonials && publicTestimonials.length > 0 && (
-                        <div className="flex flex-col gap-2 mt-4">
-                          <p className="text-[var(--headings-important-text)] text-[14px] font-bold font-poppins leading-normal self-stretch">
-                            Testimonials
-                          </p>
-                          <Testimonials_filters
-                            showActions={false}
-                            testimonials={publicTestimonials.slice(0, 2)}
-                            allTestimonials={publicTestimonials.slice(0, 2)}
-                          />
-                        </div>
-                      )}
-                    </>
+                    </div>
                   ) : activeTab === "Service" && advisor?.ispublic_services ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Life Insurance Card */}
