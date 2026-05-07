@@ -76,6 +76,7 @@ import {
   calculateTotalExperienceYears,
   formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
+import LatestAchievementCard from "@/components/features/advisor/achievements/latest-achievement-card";
 
 const getServiceLabels = (services = []) => {
   return [
@@ -986,7 +987,7 @@ const PublicProfilePage = () => {
   const isLongText = descriptionText.length > maxLength;
 
   const aboutData = [
-    ...serviceLabels.slice(0, 2),
+    
     advisor?.is_verified ? "Licence verified" : "Verified Advisor",
   ].filter(Boolean);
 
@@ -1904,7 +1905,7 @@ const PublicProfilePage = () => {
                           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
                             {publicAchievements.slice(0, 3).map((achievement) => (
                               <div key={achievement.id} className="min-w-[180px] sm:min-w-[220px]">
-                                <AchievementCard
+                                <LatestAchievementCard
                                   data={achievement}
                                   ShowActions={false}
                                 />
@@ -1915,72 +1916,84 @@ const PublicProfilePage = () => {
                       )}
 
                       {/* === Latest Testimonials Section === */}
-                      {canShowTestimonials && publicTestimonials.length > 0 && (
-                        <div className="flex flex-col gap-3">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-                              Latest Testimonials
-                            </h3>
-                            {publicTestimonials.length > 3 && (
-                              <button
-                                onClick={() => setActiveTab("Testimonials")}
-                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                              >
-                                View All &rarr;
-                              </button>
-                            )}
-                          </div>
-                          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                            {publicTestimonials.slice(0, 3).map((testimonial, idx) => (
-                              <div
-                                key={testimonial.id || idx}
-                                className="min-w-[180px] sm:min-w-[200px] flex-shrink-0 flex-1 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2"
-                              >
-                                {(testimonial.testimonial_type || testimonial.type) === "audio" ? (
-                                  <>
-                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Audio</span>
-                                    {testimonial.media_url ? (
-                                      <audio controls className="w-full h-8 my-auto" src={testimonial.media_url} />
-                                    ) : (
-                                      <div className="flex flex-col items-center my-auto gap-1">
-                                        <span className="text-2xl text-[#0A4A4A]">&#9654;</span>
-                                        <span className="text-xs text-gray-400">No audio provided</span>
-                                      </div>
-                                    )}
-                                  </>
-                                ) : (testimonial.testimonial_type || testimonial.type) === "video" ? (
-                                  <>
-                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Video</span>
-                                    {testimonial.media_url ? (
-                                      <video controls className="w-full h-[100px] rounded-md object-cover bg-black mt-1">
-                                        <source src={testimonial.media_url} type="video/mp4" />
-                                      </video>
-                                    ) : (
-                                      <div className="flex flex-col items-center my-auto gap-1">
-                                        <FaPlayCircle className="text-2xl text-[#0A4A4A]" />
-                                        <span className="text-xs text-gray-400">No video provided</span>
-                                      </div>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Text</span>
-                                    <p className="text-gray-600 text-xs leading-5 line-clamp-3 font-nunito my-auto">
-                                      {testimonial.content || testimonial.message || ""}
-                                    </p>
-                                  </>
-                                )}
-                                <div className="flex items-center gap-1 mt-auto">
-                                  <span className="text-yellow-500 text-sm">{"★".repeat(testimonial.testimonial_rating || testimonial.rating || 5)}</span>
-                                  <span className="text-xs text-gray-500 ml-1">
-                                    - {testimonial.name || ""}
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                      {/* === Latest Testimonials Section === */}
+{canShowTestimonials && publicTestimonials.length > 0 && (
+  <div className="flex flex-col gap-3">
+    
+    {/* Header & View All Button */}
+    <div className="flex items-center justify-between">
+      <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+        Latest Testimonials
+      </h3>
+      {/* Only show "View All" if there are more than 2 testimonials */}
+      {publicTestimonials.length > 2 && (
+        <button
+          onClick={() => setActiveTab("Testimonials")}
+          className="text-[#E8A317] hover:text-[#C58B12] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap transition-colors"
+        >
+          View All &rarr;
+        </button>
+      )}
+    </div>
+
+    {/* Scrollable Container (Shows max 2) */}
+    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+      {/* slice(0, 2) ensures only the first 2 are rendered */}
+      {publicTestimonials.slice(0, 2).map((testimonial, idx) => (
+        <div
+          key={testimonial.id || idx}
+          className="min-w-[240px] sm:min-w-[280px] max-w-[320px] flex-shrink-0 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2 shadow-sm"
+        >
+          {/* Media Type Tag */}
+          {(testimonial.testimonial_type || testimonial.type) === "audio" ? (
+            <>
+              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Audio</span>
+              {testimonial.media_url ? (
+                <audio controls className="w-full h-8 my-auto" src={testimonial.media_url} />
+              ) : (
+                <div className="flex flex-col items-center my-auto gap-1">
+                  <span className="text-2xl text-[#0A4A4A]">&#9654;</span>
+                  <span className="text-xs text-gray-400">No audio provided</span>
+                </div>
+              )}
+            </>
+          ) : (testimonial.testimonial_type || testimonial.type) === "video" ? (
+            <>
+              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Video</span>
+              {testimonial.media_url ? (
+                <video controls className="w-full h-[100px] rounded-md object-cover bg-black mt-1">
+                  <source src={testimonial.media_url} type="video/mp4" />
+                </video>
+              ) : (
+                <div className="flex flex-col items-center my-auto gap-1">
+                  <FaPlayCircle className="text-2xl text-[#0A4A4A]" />
+                  <span className="text-xs text-gray-400">No video provided</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Text</span>
+              <p className="text-gray-600 text-sm leading-5 line-clamp-3 font-nunito my-auto">
+                {testimonial.content || testimonial.message || ""}
+              </p>
+            </>
+          )}
+
+          {/* Rating and Name Footer */}
+          <div className="flex items-center gap-1 mt-auto pt-2 border-t border-gray-100">
+            <span className="text-yellow-500 text-sm">
+              {"★".repeat(testimonial.testimonial_rating || testimonial.rating || 5)}
+            </span>
+            <span className="text-xs font-semibold text-gray-700 ml-1 truncate">
+              - {testimonial.name || "Anonymous"}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
 
                       {/* === Latest Services Section === */}
                       {canShowServices && publicServices.length > 0 && (

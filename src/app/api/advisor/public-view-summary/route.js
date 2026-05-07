@@ -44,7 +44,8 @@ export async function GET() {
       supabase
         .from("advisor_testimonials")
         .select("id", { count: "exact", head: true })
-        .eq("advisor_id", advisor.id),
+        .eq("advisor_id", advisor.id)
+        .eq("status", "approved"),
       supabase
         .from("advisor_recommendations")
         .select("id", { count: "exact", head: true })

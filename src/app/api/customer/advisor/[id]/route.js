@@ -84,7 +84,8 @@ export async function GET(req, context) {
       supabase
         .from("advisor_testimonials")
         .select("id", { count: "exact", head: true })
-        .eq("advisor_id", data.id),
+        .eq("advisor_id", data.id)
+        .eq("status", "approved"),
       supabase
         .from("advisor_recommendations")
         .select("id", { count: "exact", head: true })
