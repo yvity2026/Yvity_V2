@@ -106,8 +106,9 @@ export async function GET(req, context) {
     ] = await Promise.all([
       supabase
         .from("advisor_testimonials")
-        .select("testimonial_type,status")
-        .eq("advisor_id", data.id),
+        .select("id,testimonial_type,status", { count: "exact", head: true })
+        .eq("advisor_id", data.id)
+        .eq("status", "approved"),
       supabase
         .from("advisor_recommendations")
         .select("status")
