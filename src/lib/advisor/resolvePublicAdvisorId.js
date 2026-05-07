@@ -95,7 +95,9 @@ export async function resolvePublicAdvisorProfile(supabase, advisorKey) {
       ispublic_services,
       ispublic_achievements,
       ispublic_gallery,
-      ispublic_testimonials
+      ispublic_testimonials,
+      subscription_plan,
+      account_status
     `)
     .eq("advisor_id", advisorId)
     .maybeSingle();

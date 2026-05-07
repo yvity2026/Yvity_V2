@@ -21,7 +21,7 @@ export default function FilterTabs({
         All ({allCount})
       </button>
 
-      <button
+      {/* <button
         type="button"
         aria-pressed={activeFilter === "verified"}
         onClick={() => onFilterChange?.("verified")}
@@ -29,7 +29,7 @@ export default function FilterTabs({
       >
         <MdVerifiedUser className="w-4 h-4" />
         Verified ({verifiedCount})
-      </button>
+      </button> */}
 
       <button
         type="button"

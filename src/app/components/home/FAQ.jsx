@@ -16,7 +16,7 @@ const advisorFaqs = [
   {
     question: "Is YVITY free?",
     answer:
-      "Yes. The Forever Free plan lets you create a basic profile. Paid plans (Silver ₹999/yr, Gold ₹2,999/yr) unlock advanced features like video reviews, QR code, and priority listing.",
+      "Yes. The Forever Free plan includes search visibility, the identity verified badge, and up to 5 text reviews. Silver (₹999/yr) adds IRDAI verification, audio reviews, and recommendations. Gold (₹2,999/yr) adds video reviews, intro video, QR download, priority listing, and premium badges.",
   },
   {
     question: "What is the YVITY Score?",
