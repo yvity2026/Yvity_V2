@@ -7,6 +7,11 @@ import {
   calculateTotalClients,
   calculateTotalExperienceYears,
 } from "@/lib/advisor/publicMetrics";
+import {
+  getEffectivePlan,
+  hasFoundingAdvisorBadge,
+  hasVerifiedTick,
+} from "@/lib/advisor/planFeatures";
 
 const DEFAULT_CARD_METRICS = {
   exp: "0",
@@ -107,10 +112,19 @@ function mapAdvisorToCard(
   const score = Number(scoresByAdvisorId.get(profile.advisor_id)?.total_score ?? 0);
   const services = servicesByAdvisorId.get(profile.advisor_id) ?? [];
   const achievements = achievementsByAdvisorId.get(profile.advisor_id) ?? [];
+  const effectivePlan = getEffectivePlan(
+    profile.subscription_plan,
+    profile.account_status,
+  );
   const exp = calculateTotalExperienceYears(services);
   const clients = calculateTotalClients(services);
   const recs = recommendationsCountByAdvisorId.get(profile.advisor_id) ?? 0;
   const reviews = testimonialsCountByAdvisorId.get(profile.advisor_id) ?? 0;
+  const tags = deriveTags(services, achievements);
+
+  if (hasFoundingAdvisorBadge(profile.subscription_plan, profile.account_status)) {
+    tags.unshift("Founding Advisor");
+  }
 
   return {
     id: profile.advisor_id,
@@ -119,15 +133,23 @@ function mapAdvisorToCard(
     location: user.city || "Location not available",
     // state: extractStateFromLocation(user.city || ""),
     avatarUrl: user.selfie_url || null,
-    showVerifiedBadge: true,
+    showVerifiedBadge: hasVerifiedTick(
+      profile.subscription_plan,
+      profile.account_status,
+    ),
+    showFoundingAdvisorBadge: hasFoundingAdvisorBadge(
+      profile.subscription_plan,
+      profile.account_status,
+    ),
     score: Math.max(0, Math.min(100, score)),
     scoreLabel: "Verified Advisor",
     profileUrl: buildProfileUrl(profile.profile_slug),
-    tags: deriveTags(services, achievements),
+    tags,
     serviceTypes: services
       .map((service) => service.service_type)
       .filter((serviceType) => SEARCHABLE_SERVICE_TAGS.includes(serviceType)),
-    subscription_plan: profile.subscription_plan || "free",
+    subscription_plan: effectivePlan,
+    account_status: profile.account_status || "active",
     ...DEFAULT_CARD_METRICS,
     exp: exp,
     reviews: String(reviews),
@@ -178,7 +200,7 @@ export async function getPublicAdvisors() {
 
   const { data: profiles, error: profilesError } = await supabase
     .from("advisor_profiles")
-    .select("advisor_id, profile_slug, designation, subscription_plan")
+    .select("advisor_id, profile_slug, designation, subscription_plan, account_status")
     .eq("ispublic_profile", true)
     .not("profile_slug", "is", null);
 

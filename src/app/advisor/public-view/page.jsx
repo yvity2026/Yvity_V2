@@ -66,6 +66,13 @@ import {
   calculateTotalExperienceYears,
   formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
+import FoundingAdvisorBadge from "@/components/ui/FoundingAdvisorBadge";
+import {
+  hasFoundingAdvisorBadge,
+  hasGoldPlan,
+  hasQrDownloadAccess,
+  hasVerifiedTick,
+} from "@/lib/advisor/planFeatures";
 import { openSmsShare } from "@/lib/share/openSmsShare";
 import { recordProfileShare } from "@/lib/share/recordProfileShare";
 
@@ -241,14 +248,30 @@ const PublicViewPage = () => {
   const [publicAchievements, setPublicAchievements] = useState([]);
   const [publicGallery, setPublicGallery] = useState([]);
   const [publicJourney, setPublicJourney] = useState([]);
+  const hasGoldAccess = hasGoldPlan(
+    advisor?.subscription_plan,
+    advisor?.account_status,
+  );
+  const showVerifiedTick = hasVerifiedTick(
+    advisor?.subscription_plan,
+    advisor?.account_status,
+  );
+  const showFoundingAdvisorBadge = hasFoundingAdvisorBadge(
+    advisor?.subscription_plan,
+    advisor?.account_status,
+  );
+  const canDownloadQr = hasQrDownloadAccess(
+    advisor?.subscription_plan,
+    advisor?.account_status,
+  );
   const introVideoUrl =
-    advisor?.subscription_plan === "gold" ? advisor?.intro_url?.trim() || "" : "";
+    hasGoldAccess ? advisor?.intro_url?.trim() || "" : "";
   const introVideoTitle = user?.name
     ? `${user.name} Introduction`
     : "Advisor Introduction";
   const introVideoSubtitle = [user?.profession, user?.city]
     .filter(Boolean)
-    .join(" • ");
+    .join(" â€¢ ");
   const advisorProfileSlug = resolveAdvisorProfileSlug(
     advisor?.profile_slug,
     user?.name,
@@ -500,6 +523,11 @@ const PublicViewPage = () => {
   };
 
   const downloadQR = () => {
+    if (!canDownloadQr) {
+      toast.error("QR download is available on the Gold plan");
+      return;
+    }
+
     const canvas = qrRef.current?.querySelector("canvas");
     if (!canvas) return;
 
@@ -674,7 +702,11 @@ const PublicViewPage = () => {
   const aboutData = [
     advisorProfession,
     advisorLocation,
-    advisor?.profile_status ? "Licence verified" : "Verified Advisor",
+    showVerifiedTick
+      ? advisor?.profile_status
+        ? "Licence verified"
+        : "Verified Advisor"
+      : "",
   ].filter(Boolean);
   const summaryData = [
     {
@@ -735,7 +767,9 @@ const PublicViewPage = () => {
     .join(" ");
   const credentialHighlights = [
     /mdrt/i.test(achievementText) ? "an MDRT qualifier" : "",
-    advisor?.profile_status ? "a YVITY Verified Professional" : "",
+    showVerifiedTick && advisor?.profile_status
+      ? "a YVITY Verified Professional"
+      : "",
   ];
   const credentialSentence = joinWithAnd(credentialHighlights)
     ? ` I am ${joinWithAnd(credentialHighlights)}.`
@@ -748,7 +782,7 @@ const PublicViewPage = () => {
     : generatedHomeDescription;
   const achievementCards = publicAchievements.map((achievement) => ({
     id: achievement.id,
-    icon: achievement.icon || "🏆",
+    icon: achievement.icon || "ðŸ†",
     title: achievement.title,
     description:
       achievement.description ||
@@ -790,17 +824,17 @@ const PublicViewPage = () => {
 
   const item = {
     title: "Life Insurance",
-    subtitle: "LIC of India • 14+ years",
+    subtitle: "LIC of India â€¢ 14+ years",
     icon: <ShieldCheck className="w-5 h-5 text-blue-500" />,
     timeline: [
       {
         year: "2024 - PRESENT",
         role: "Senior Development Officer",
-        company: "LIC of India • Nellore Branch",
+        company: "LIC of India â€¢ Nellore Branch",
       },
       {
         year: "2019 - 2024",
-        role: "LIC Advisor – MDRT Qualifier",
+        role: "LIC Advisor â€“ MDRT Qualifier",
         company: "LIC of India",
       },
       {
@@ -841,7 +875,13 @@ const PublicViewPage = () => {
       disabled: true,
     },
     { label: "Share", icon: <BsShare />, modal: MODALS.SHARE },
-    { label: "QR Code", icon: <IoQrCode />, modal: MODALS.QR },
+    {
+      label: "QR Code",
+      icon: <IoQrCode />,
+      modal: MODALS.QR,
+      disabled: !canDownloadQr,
+      title: "Gold plan required for QR download",
+    },
   ];
 
 
@@ -965,21 +1005,26 @@ const PublicViewPage = () => {
                   <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
                 </span>
               ) : (
-                <span className="absolute h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full bottom-[-30px] md:bottom-[-35px] left-4 md:left-[30px] ring-[3px] ring-white bg-[#0A4A4A] text-white overflow-hidden z-10">
-                  {user?.selfie_url ? (
-                    <Image
-                      src={user.selfie_url}
-                      alt="User profile"
-                      fill
-                      sizes="(min-width: 768px) 88px, (min-width: 640px) 80px, 64px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <span className="flex items-center justify-center w-full h-full text-2xl">
-                      {/* fallback (initial or icon) */}
-                      {user?.name?.charAt(0) || "U"}
-                    </span>
-                  )}
+                <span className="absolute bottom-[-30px] left-4 z-10 h-16 w-16 rounded-full md:bottom-[-35px] md:left-[30px] sm:h-20 sm:w-20 md:h-22 md:w-22">
+                  <span className="relative block h-full w-full overflow-hidden rounded-full bg-[#0A4A4A] text-white ring-[3px] ring-white">
+                    {user?.selfie_url ? (
+                      <Image
+                        src={user.selfie_url}
+                        alt="User profile"
+                        fill
+                        sizes="(min-width: 768px) 88px, (min-width: 640px) 80px, 64px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-2xl">
+                        {/* fallback (initial or icon) */}
+                        {user?.name?.charAt(0) || "U"}
+                      </span>
+                    )}
+                  </span>
+                  {showFoundingAdvisorBadge ? (
+                    <FoundingAdvisorBadge variant="avatar" />
+                  ) : null}
                 </span>
               )}
             </div>
@@ -1093,7 +1138,10 @@ const PublicViewPage = () => {
                 </div>
                 {/* verified fields */}
                 <div className="pl-[29px] pr-4 md:pr-[40px] mt-[16px]">
-                  <div className="flex gap-2 items-center">
+                  <div className="flex gap-2 items-center flex-wrap">
+                    {showFoundingAdvisorBadge ? (
+                        <FoundingAdvisorBadge className="shrink-0" />
+                      ) : null}
                     {aboutData.map((data, index) => (
                       <span
                         key={index}
@@ -1748,8 +1796,13 @@ const PublicViewPage = () => {
               {/* Button */}
               <button
                 onClick={downloadQR}
-                className="w-full sm:w-[80%] bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
-              >
+disabled={!canDownloadQr}
+                className={`w-full sm:w-[80%] py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] ${
+                  canDownloadQr
+                    ? "bg-[#0a4d4a] hover:bg-[#073a38] text-white cursor-pointer"
+                    : "bg-[#D1D5DB] text-[#6B7280] cursor-not-allowed"
+                }`}
+                >
                 Download QR →
               </button>
             </div>

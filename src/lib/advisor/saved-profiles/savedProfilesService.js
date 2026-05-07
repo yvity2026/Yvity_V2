@@ -5,6 +5,11 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/server";
+import {
+  getEffectivePlan,
+  hasFoundingAdvisorBadge,
+  hasVerifiedTick,
+} from "@/lib/advisor/planFeatures";
 
 const DEFAULT_CARD_METRICS = {
   exp: "0",
@@ -53,6 +58,15 @@ function mapAdvisorToCard(
   const score = Number(scoresByAdvisorId.get(profile.advisor_id)?.total_score ?? 0);
   const services = servicesByAdvisorId.get(profile.advisor_id) ?? [];
   const achievements = achievementsByAdvisorId.get(profile.advisor_id) ?? [];
+  const effectivePlan = getEffectivePlan(
+    profile.subscription_plan,
+    profile.account_status,
+  );
+  const tags = deriveTags(services, achievements);
+
+  if (hasFoundingAdvisorBadge(profile.subscription_plan, profile.account_status)) {
+    tags.unshift("Founding Advisor");
+  }
 
   return {
     id: profile.advisor_id,
@@ -60,14 +74,22 @@ function mapAdvisorToCard(
     title: user.profession || profile.designation || "Insurance Advisor",
     location: user.city || "Location not available",
     avatarUrl: user.selfie_url || null,
-    showVerifiedBadge: profile.subscription_plan === "gold",
+    showVerifiedBadge: hasVerifiedTick(
+      profile.subscription_plan,
+      profile.account_status,
+    ),
+    showFoundingAdvisorBadge: hasFoundingAdvisorBadge(
+      profile.subscription_plan,
+      profile.account_status,
+    ),
     score: Math.max(0, Math.min(100, score)),
     scoreLabel: `${score}/100`,
     profileUrl: buildProfileUrl(profile.profile_slug),
-    tags: deriveTags(services, achievements),
+    tags,
     serviceTypes: services
       .map((service) => service.service_type)
       .filter((serviceType) => SEARCHABLE_SERVICE_TAGS.includes(serviceType)),
+    subscription_plan: effectivePlan,
     ...DEFAULT_CARD_METRICS,
   };
 }
@@ -105,7 +127,8 @@ export async function getSavedProfiles(supabase, userId, page = 1, limit = 10) {
           advisor_id,
           profile_slug,
           designation,
-          subscription_plan
+          subscription_plan,
+          account_status
         )
       `
       )
