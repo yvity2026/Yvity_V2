@@ -23,13 +23,26 @@ export async function GET() {
 
     const { data: profile, error: profileError } = await supabase
       .from("advisor_profiles")
-      .select("id")
+      .select("id,subscription_plan,account_status")
       .eq("advisor_id", advisor.id)
       .maybeSingle();
 
     if (profileError) {
       throw profileError;
     }
+
+    const plan = String(profile?.subscription_plan || "free").toLowerCase();
+    const accountStatus = String(profile?.account_status || "active").toLowerCase();
+    const effectivePlan =
+      accountStatus === "active" && (plan === "silver" || plan === "gold")
+        ? plan
+        : "free";
+    const allowedTestimonialTypes =
+      effectivePlan === "gold"
+        ? ["text", "audio", "video"]
+        : effectivePlan === "silver"
+          ? ["text", "audio"]
+          : ["text"];
 
     const [
       servicesResult,
@@ -43,12 +56,12 @@ export async function GET() {
         .eq("advisor_id", advisor.id),
       supabase
         .from("advisor_testimonials")
-        .select("id", { count: "exact", head: true })
+        .select("id,testimonial_type,status", { count: "exact", head: true })
         .eq("advisor_id", advisor.id)
         .eq("status", "approved"),
       supabase
         .from("advisor_recommendations")
-        .select("id", { count: "exact", head: true })
+        .select("status")
         .eq("advisor_id", advisor.id),
       profile?.id
         ? supabase
@@ -71,13 +84,20 @@ export async function GET() {
     }
 
     const services = servicesResult.data ?? [];
+    const testimonialCount = (testimonialsResult.data ?? []).filter(
+      (item) =>
+        item?.status === "approved" &&
+        allowedTestimonialTypes.includes(item?.testimonial_type),
+    ).length;
+    const recommendationCount =
+      effectivePlan === "free" ? 0 : (recommendationsResult.data ?? []).length;
 
     return NextResponse.json({
       success: true,
       data: {
         exp: calculateTotalExperienceYears(services),
-        testimonials: testimonialsResult.count ?? 0,
-        recommendations: recommendationsResult.count ?? 0,
+        testimonials: testimonialCount,
+        recommendations: recommendationCount,
         clients: calculateTotalClients(services),
         profile_views: viewsResult.count ?? 0,
         member_since_year: advisor?.created_at?.slice(0, 4) || "",

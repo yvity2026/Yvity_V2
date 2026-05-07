@@ -67,6 +67,8 @@ import {
   formatExperienceDisplay,
 } from "@/lib/advisor/publicMetrics";
 import LatestAchievementCard from "@/components/features/advisor/achievements/latest-achievement-card";
+import { openSmsShare } from "@/lib/share/openSmsShare";
+import { recordProfileShare } from "@/lib/share/recordProfileShare";
 
 const getServiceLabels = (services = []) =>
   [
@@ -244,7 +246,8 @@ const PublicViewPage = () => {
   const [publicAchievements, setPublicAchievements] = useState([]);
   const [publicGallery, setPublicGallery] = useState([]);
   const [publicJourney, setPublicJourney] = useState([]);
-  const introVideoUrl = advisor?.intro_url?.trim() || "";
+  const introVideoUrl =
+    advisor?.subscription_plan === "gold" ? advisor?.intro_url?.trim() || "" : "";
   const introVideoTitle = user?.name
     ? `${user.name} Introduction`
     : "Advisor Introduction";
@@ -273,6 +276,12 @@ const PublicViewPage = () => {
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
   const qrDownloadFileName = `${advisorProfileSlug || "advisor"}-qr.png`;
+  const shareTrackingPayload = {
+    profileId: advisor?.id,
+    advisorId: advisorProfileId,
+    pageSource: "advisor-public-view",
+    shareType: "self",
+  };
   const galleryData = [
 
   ]
@@ -546,6 +555,10 @@ const PublicViewPage = () => {
       return;
     }
 
+    recordProfileShare({
+      ...shareTrackingPayload,
+      shareChannel: "whatsapp",
+    });
     window.open(
       `https://wa.me/?text=${encodeURIComponent(publicProfileUrl)}`,
       "_blank",
@@ -558,9 +571,16 @@ const PublicViewPage = () => {
       return;
     }
 
-    const subject = encodeURIComponent("Advisor Profile");
-    const body = encodeURIComponent(publicProfileUrl);
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    recordProfileShare({
+      ...shareTrackingPayload,
+      shareChannel: "email",
+    });
+    window.open(
+      `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
+        "Advisor Profile",
+      )}&body=${encodeURIComponent(publicProfileUrl)}`,
+      "_blank",
+    );
   };
 
   const handleShareBySms = () => {
@@ -569,7 +589,11 @@ const PublicViewPage = () => {
       return;
     }
 
-    window.location.href = `sms:?&body=${encodeURIComponent(publicProfileUrl)}`;
+    recordProfileShare({
+      ...shareTrackingPayload,
+      shareChannel: "sms",
+    });
+    openSmsShare(publicProfileUrl);
   };
 
   const handleShareOnFacebook = () => {
@@ -578,6 +602,10 @@ const PublicViewPage = () => {
       return;
     }
 
+    recordProfileShare({
+      ...shareTrackingPayload,
+      shareChannel: "facebook",
+    });
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicProfileUrl)}`,
       "_blank",
@@ -590,6 +618,10 @@ const PublicViewPage = () => {
       return;
     }
 
+    recordProfileShare({
+      ...shareTrackingPayload,
+      shareChannel: "copy",
+    });
     try {
       await navigator.clipboard.writeText(publicProfileUrl);
       toast.success("Profile link copied");

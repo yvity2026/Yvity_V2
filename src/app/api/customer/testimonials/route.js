@@ -65,7 +65,7 @@ export async function POST(req) {
 
     const { data: advisorData, error: advisorError } = await supabase
       .from("advisor_profiles")
-      .select("subscription_plan")
+      .select("subscription_plan,account_status")
       .eq("advisor_id", advisor_id)
       .maybeSingle();
 
@@ -77,8 +77,15 @@ export async function POST(req) {
     }
 
     const plan = String(advisorData.subscription_plan || "free").toLowerCase();
+    const accountStatus = String(
+      advisorData.account_status || "active",
+    ).toLowerCase();
+    const effectivePlan =
+      accountStatus === "active" && (plan === "silver" || plan === "gold")
+        ? plan
+        : "free";
 
-    if (plan === "free") {
+    if (effectivePlan === "free") {
       if (testimonial_type !== "text") {
         return NextResponse.json(
           {
@@ -114,7 +121,7 @@ export async function POST(req) {
       }
     }
 
-    if (plan === "silver" && testimonial_type === "video") {
+    if (effectivePlan === "silver" && testimonial_type === "video") {
       return NextResponse.json(
         {
           error:

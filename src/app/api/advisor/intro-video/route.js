@@ -21,7 +21,7 @@ export async function POST(request) {
     const { data: existingProfile, error: existingProfileError } =
       await supabase
         .from("advisor_profiles")
-        .select("id")
+        .select("id,subscription_plan,account_status")
         .eq("advisor_id", advisor.id)
         .maybeSingle();
 
@@ -36,6 +36,21 @@ export async function POST(request) {
           message: "Complete your advisor profile before uploading intro video",
         },
         { status: 400 },
+      );
+    }
+
+    const plan = String(existingProfile.subscription_plan || "free").toLowerCase();
+    const accountStatus = String(
+      existingProfile.account_status || "active",
+    ).toLowerCase();
+
+    if (!(plan === "gold" && accountStatus === "active")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Intro video upload is available only for active Gold advisors",
+        },
+        { status: 403 },
       );
     }
 

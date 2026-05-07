@@ -24,6 +24,13 @@ const normalizeTestimonialType = (value) => {
   return "text";
 };
 
+const normalizeStatus = (value) => String(value || "").trim().toLowerCase();
+
+const isPendingStatus = (value) => {
+  const status = normalizeStatus(value);
+  return status !== "approved" && status !== "rejected";
+};
+
 const getAverageRating = (items) => {
   const ratings = items
     .map((item) => Number(item?.testimonial_rating ?? 0))
@@ -43,13 +50,13 @@ const buildStats = (items) => [
     style: "text-[#111827]",
   },
   {
-    count: items.filter((item) => item.status === "pending").length,
+    count: items.filter((item) => isPendingStatus(item?.status)).length,
     label: "Pending",
     icon: "",
     style: "text-[#F59E0B]",
   },
   {
-    count: items.filter((item) => item.status === "approved").length,
+    count: items.filter((item) => normalizeStatus(item?.status) === "approved").length,
     label: "Approval",
     icon: "",
     style: "text-[#0A4A4A]",

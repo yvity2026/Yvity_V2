@@ -67,12 +67,35 @@ export async function GET(req, context) {
     const profile = Array.isArray(data.advisor_profiles)
       ? data.advisor_profiles[0]
       : data.advisor_profiles;
-    const score = Array.isArray(data.advisor_scores)
-      ? data.advisor_scores[0]
-      : data.advisor_scores;
+    const plan = String(profile?.subscription_plan || "free").toLowerCase();
+    const accountStatus = String(profile?.account_status || "active").toLowerCase();
+    const effectivePlan =
+      accountStatus === "active" && (plan === "silver" || plan === "gold")
+        ? plan
+        : "free";
+    const allowedTestimonialTypes =
+      effectivePlan === "gold"
+        ? ["text", "audio", "video"]
+        : effectivePlan === "silver"
+          ? ["text", "audio"]
+          : ["text"];
 
     if (!profile?.ispublic_profile) {
       return NextResponse.json({ error: "Advisor profile is private" }, { status: 403 });
+    }
+
+    await supabase.rpc("recalculate_advisor_score", {
+      p_advisor: data.id,
+    });
+
+    const { data: freshScore, error: freshScoreError } = await supabase
+      .from("advisor_scores")
+      .select("total_score")
+      .eq("advisor_id", data.id)
+      .maybeSingle();
+
+    if (freshScoreError) {
+      console.error("Failed to fetch fresh advisor score:", freshScoreError);
     }
 
     const [
@@ -83,12 +106,12 @@ export async function GET(req, context) {
     ] = await Promise.all([
       supabase
         .from("advisor_testimonials")
-        .select("id", { count: "exact", head: true })
+        .select("id,testimonial_type,status", { count: "exact", head: true })
         .eq("advisor_id", data.id)
         .eq("status", "approved"),
       supabase
         .from("advisor_recommendations")
-        .select("id", { count: "exact", head: true })
+        .select("status")
         .eq("advisor_id", data.id),
       supabase
         .from("advisor_services")
@@ -103,17 +126,27 @@ export async function GET(req, context) {
         : Promise.resolve({ count: 0, error: null }),
     ]);
 
+    const testimonialCount = (testimonialCountResult.data ?? []).filter(
+      (item) =>
+        item?.status === "approved" &&
+        allowedTestimonialTypes.includes(item?.testimonial_type),
+    ).length;
+    const recommendationCount =
+      effectivePlan === "free"
+        ? 0
+        : (recommendationCountResult.data ?? []).length;
+
     return NextResponse.json({
       success: true,
       data: {
         ...data,
         advisor_score: {
-          total: score?.total_score ?? 0,
+          total: freshScore?.total_score ?? 0,
           max: 100,
         },
         profile_summary: {
-          testimonials: testimonialCountResult.count ?? 0,
-          recommendations: recommendationCountResult.count ?? 0,
+          testimonials: testimonialCount,
+          recommendations: recommendationCount,
           profile_views: viewCountResult.count ?? 0,
           clients: calculateTotalClients(servicesResult.data ?? []),
           member_since_year: data?.created_at?.slice(0, 4) || "",

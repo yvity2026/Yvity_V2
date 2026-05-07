@@ -36,17 +36,27 @@ export default function IdentitySection({ identity }) {
 
       {(
         identity.missingIntroVideoPoints > 0 ||
+        identity.introVideoUpgradeRequired ||
         identity.irdaUpgradeRequired ||
         identity.irdaPendingVerification
       ) && (
         <div className="pl-8 pr-2 mt-4 space-y-3">
-          {identity.missingIntroVideoPoints > 0 && (
+          {identity.introVideoUpgradeRequired ? (
+            <InfoBox
+              title="Upgrade to Gold to unlock intro video points"
+              subtitle="Intro video is available only on the Gold plan. Upgrade to earn these 10 identity points."
+              badge="+10 pts available"
+            />
+          ) : null}
+
+          {!identity.introVideoUpgradeRequired &&
+            identity.missingIntroVideoPoints > 0 && (
             <InfoBox
               title="Add intro video to earn full points"
               subtitle="Upload a short intro video on your profile to unlock the remaining identity score."
               badge={`+${identity.missingIntroVideoPoints} pts available`}
             />
-          )}
+            )}
 
           {identity.irdaUpgradeRequired && (
             <InfoBox
