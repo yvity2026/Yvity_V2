@@ -13,8 +13,6 @@ import {
   advisorQrCodeLevel,
 } from "@/lib/advisor/qrBranding";
 import { resolveAdvisorProfileSlug } from "@/lib/advisor/profileSlug";
-import { openSmsShare } from "@/lib/share/openSmsShare";
-import { recordProfileShare } from "@/lib/share/recordProfileShare";
 
 const actionCardClassName =
   "bg-white py-6 px-4 rounded-2xl hover:border-[#124B48] hover:shadow-md transition-all flex flex-col items-center justify-center gap-3 group cursor-pointer border border-[#E2E1DC] shadow-none";
@@ -46,7 +44,9 @@ export default function QuickActions() {
   const [copied, setCopied] = useState(false);
   const hasIntroVideo = Boolean(advisor?.intro_url);
   const subscriptionPlan = advisor?.subscription_plan?.toLowerCase() || "";
-  const hasIntroVideoAccess = subscriptionPlan === "gold";
+  const isFreeMember = subscriptionPlan === "free";
+  const hasIntroVideoAccess =
+    subscriptionPlan === "silver" || subscriptionPlan === "gold";
 
   useEffect(() => {
     let isMounted = true;
@@ -97,16 +97,10 @@ export default function QuickActions() {
       : publicProfilePath;
   const qrDownloadFileName = `${advisorProfileSlug || "advisor"}-qr.png`;
   const canShareProfile = Boolean(publicProfileUrl || publicProfilePath);
-  const canDownloadQr =
-    hasIntroVideoAccess && Boolean(publicProfileUrl || publicProfilePath);
+  const canDownloadQr = Boolean(publicProfileUrl || publicProfilePath);
+
   const profileLink = publicProfileUrl || publicProfilePath;
   const shareText = "Check out my profile on Yvity!";
-  const shareTrackingPayload = {
-    profileId: advisor?.id,
-    advisorId: advisorProfileId,
-    pageSource: "advisor-dashboard",
-    shareType: "self",
-  };
 
   const handleCopyLink = async () => {
     if (profileLink) {
@@ -127,18 +121,13 @@ export default function QuickActions() {
       description: "Helpful & Honest",
       icon: FaWhatsapp,
       bgColor: "bg-[#EAF5ED]",
-      onClick: () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "whatsapp",
-        });
+      onClick: () =>
         window.open(
           `https://wa.me/?text=${encodeURIComponent(
             shareText + " " + profileLink
           )}`,
           "_blank"
-        );
-      },
+        ),
     },
     {
       id: "email",
@@ -146,18 +135,10 @@ export default function QuickActions() {
       description: "Share via Email",
       icon: Mail,
       bgColor: "bg-[#EFF2F9]",
-      onClick: () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "email",
-        });
-        window.open(
-          `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(
-            shareText,
-          )}&body=${encodeURIComponent(profileLink)}`,
-          "_blank",
-        );
-      },
+      onClick: () =>
+      (window.location.href = `mailto:?subject=${encodeURIComponent(
+        shareText
+      )}&body=${encodeURIComponent(profileLink)}`),
     },
     {
       id: "sms",
@@ -165,13 +146,10 @@ export default function QuickActions() {
       description: "Share via SMS",
       icon: MessageCircle,
       bgColor: "bg-[#EAF5ED]",
-      onClick: () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "sms",
-        });
-        openSmsShare(shareText + " " + profileLink);
-      },
+      onClick: () =>
+      (window.location.href = `sms:?body=${encodeURIComponent(
+        shareText + " " + profileLink
+      )}`),
     },
     {
       id: "facebook",
@@ -179,18 +157,13 @@ export default function QuickActions() {
       description: "Share on Facebook",
       icon: FaFacebook,
       bgColor: "bg-[#EFF2F9]",
-      onClick: () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "facebook",
-        });
+      onClick: () =>
         window.open(
           `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
             profileLink
           )}`,
           "_blank"
-        );
-      },
+        ),
     },
     {
       id: "twitter",
@@ -198,18 +171,13 @@ export default function QuickActions() {
       description: "Share on Twitter",
       icon: FaTwitter,
       bgColor: "bg-[#EAF5ED]",
-      onClick: () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "twitter",
-        });
+      onClick: () =>
         window.open(
           `https://twitter.com/intent/tweet?url=${encodeURIComponent(
             profileLink
           )}&text=${encodeURIComponent(shareText)}`,
           "_blank"
-        );
-      },
+        ),
     },
     // {
     //   id: "linkedin",
@@ -231,13 +199,7 @@ export default function QuickActions() {
       description: copied ? "Copied!" : profileLink?.replace(/^https?:\/\//, ''),
       icon: LinkIcon,
       bgColor: "bg-[#EAF5ED]",
-      onClick: async () => {
-        recordProfileShare({
-          ...shareTrackingPayload,
-          shareChannel: "copy",
-        });
-        await handleCopyLink();
-      },
+      onClick: handleCopyLink,
     },
   ];
 
@@ -297,7 +259,7 @@ export default function QuickActions() {
               <AddIntroVideoButton
                 key={action.label}
                 className={actionCardClassName}
-                disabled={!hasIntroVideoAccess}
+                disabled={isFreeMember}
                 plan={hasIntroVideoAccess}
                 uploadingLabel="Uploading..."
               >
@@ -308,38 +270,15 @@ export default function QuickActions() {
 
           if (action.action === "download-qr") {
             return (
-              <div key={action.label} className="relative group h-full w-full">
-                <button
-                  type="button"
-                  className={`${actionCardClassName} h-full w-full ${
-                    !canDownloadQr
-                      ? "group-hover:opacity-50 group-hover:blur-sm group-hover:pointer-events-none"
-                      : ""
-                  }`}
-                  onClick={downloadQR}
-                  disabled={!canDownloadQr}
-                >
-                  <ActionContent action={action} />
-                </button>
-                {!canDownloadQr ? (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-black/0 backdrop-blur-sm opacity-0 group-hover:opacity-100 group-hover:bg-black/40 group-hover:backdrop-blur-sm transition-all duration-300 rounded-2xl">
-                    <svg
-                      className="w-6 h-6 text-white"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M5 8a5 5 0 0110 0v2h1a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4a2 2 0 012-2h1V8zm2 2h6V8a3 3 0 10-6 0v2z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                    <span className="text-white text-xs font-medium tracking-wide">
-                      Upgrade plan
-                    </span>
-                  </div>
-                ) : null}
-              </div>
+              <button
+                key={action.label}
+                type="button"
+                className={actionCardClassName}
+                onClick={downloadQR}
+                disabled={!canDownloadQr}
+              >
+                <ActionContent action={action} />
+              </button>
             );
           }
 

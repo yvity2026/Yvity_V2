@@ -41,30 +41,13 @@ export async function GET(_request, { params }) {
     return NextResponse.json({ success: true, data: [] });
   }
 
-  const plan = String(
-    resolvedProfile.profile.subscription_plan || "free",
-  ).toLowerCase();
-  const accountStatus = String(
-    resolvedProfile.profile.account_status || "active",
-  ).toLowerCase();
-  const effectivePlan =
-    accountStatus === "active" && (plan === "silver" || plan === "gold")
-      ? plan
-      : "free";
   const { advisorId } = resolvedProfile;
-  const allowedTypes =
-    effectivePlan === "gold"
-      ? ["text", "audio", "video"]
-      : effectivePlan === "silver"
-        ? ["text", "audio"]
-        : ["text"];
 
   const { data, error } = await supabase
     .from("advisor_testimonials")
     .select("*")
     .eq("advisor_id", advisorId)
     .eq("status", "approved")
-    .in("testimonial_type", allowedTypes)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -130,66 +113,7 @@ export async function POST(request, { params }) {
     );
   }
 
-  const plan = String(
-    resolvedProfile.profile.subscription_plan || "free",
-  ).toLowerCase();
-  const accountStatus = String(
-    resolvedProfile.profile.account_status || "active",
-  ).toLowerCase();
-  const effectivePlan =
-    accountStatus === "active" && (plan === "silver" || plan === "gold")
-      ? plan
-      : "free";
-
-  if (effectivePlan === "free" && testimonialType !== "text") {
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          "Free plan advisors can only receive text testimonials. Audio and video testimonials are not allowed.",
-      },
-      { status: 403 },
-    );
-  }
-
-  if (effectivePlan === "silver" && testimonialType === "video") {
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          "Silver plan advisors can receive text and audio testimonials only. Video testimonials are not allowed.",
-      },
-      { status: 403 },
-    );
-  }
-
   const { advisorId } = resolvedProfile;
-
-  if (effectivePlan === "free") {
-    const { count: textCount, error: countError } = await supabase
-      .from("advisor_testimonials")
-      .select("id", { count: "exact", head: true })
-      .eq("advisor_id", advisorId)
-      .eq("testimonial_type", "text");
-
-    if (countError) {
-      return NextResponse.json(
-        { success: false, error: "Unable to validate testimonial quota" },
-        { status: 500 },
-      );
-    }
-
-    if ((textCount ?? 0) >= 5) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "Free plan advisors can only receive up to 5 text testimonials. Please upgrade the advisor plan to accept more testimonials.",
-        },
-        { status: 403 },
-      );
-    }
-  }
 
   const { data, error } = await supabase
     .from("advisor_testimonials")

@@ -54,7 +54,7 @@ export async function GET() {
 
     const { data: profile, error: profileError } = await supabase
       .from("advisor_profiles")
-      .select("id,subscription_plan,account_status")
+      .select("id")
       .eq("advisor_id", advisor.id)
       .maybeSingle();
 
@@ -101,12 +101,6 @@ export async function GET() {
 
     const currentMonth = getMonthRange(0);
     const previousMonth = getMonthRange(-1);
-    const plan = String(profile?.subscription_plan || "free").toLowerCase();
-    const accountStatus = String(profile?.account_status || "active").toLowerCase();
-    const effectivePlan =
-      accountStatus === "active" && (plan === "silver" || plan === "gold")
-        ? plan
-        : "free";
 
     const viewEvents = (profileStatsResult.data ?? []).filter(
       (item) => item.stats_type === "view",
@@ -114,8 +108,9 @@ export async function GET() {
     const approvedTestimonials = (testimonialsResult.data ?? []).filter(
       (item) => item.status === "approved",
     );
-    const countedRecommendations =
-      effectivePlan === "free" ? [] : recommendationsResult.data ?? [];
+    const approvedRecommendations = (recommendationsResult.data ?? []).filter(
+      (item) => item.status === "approved",
+    );
     const shareEvents = shareEventsResult.data ?? [];
 
     const stats = [
@@ -137,10 +132,10 @@ export async function GET() {
       },
       {
         label: "Recommendations",
-        value: String(countedRecommendations.length),
+        value: String(approvedRecommendations.length),
         growth: getNumberGrowth(
-          getCountInRange(countedRecommendations, "created_at", currentMonth),
-          getCountInRange(countedRecommendations, "created_at", previousMonth),
+          getCountInRange(approvedRecommendations, "created_at", currentMonth),
+          getCountInRange(approvedRecommendations, "created_at", previousMonth),
         ),
       },
       {

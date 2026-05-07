@@ -17,28 +17,22 @@ export default function ImproveScore() {
   const { advisor, loading } = useAuth();
   const hasIntroVideo = Boolean(advisor?.intro_url);
   const subscriptionPlan = advisor?.subscription_plan?.toLowerCase() || "";
-  const hasIntroVideoAccess = subscriptionPlan === "gold";
+  const isFreeMember = subscriptionPlan === "free";
+  const hasIntroVideoAccess =
+    subscriptionPlan === "silver" || subscriptionPlan === "gold";
   const items = [
-    ...(subscriptionPlan === "gold"
-      ? [
-          {
-            icon: Video,
-            title: "Add 1 Video testimonial",
-            pts: "+3 pts",
-            href: "/advisor/testimonials",
-          },
-        ]
-      : []),
-    ...((subscriptionPlan === "silver" || subscriptionPlan === "gold")
-      ? [
-          {
-            icon: ThumbsUp,
-            title: "Get 2 more recommendations",
-            pts: "+4 pts",
-            href: "/advisor/recommendations",
-          },
-        ]
-      : []),
+    {
+      icon: Video,
+      title: "Add 1 Video testimonial",
+      pts: "+3 pts",
+      href: "/advisor/testimonials",
+    },
+    {
+      icon: ThumbsUp,
+      title: "Get 2 more recommendations",
+      pts: "+4 pts",
+      href: "/advisor/recommendations",
+    },
     {
       icon: Clapperboard,
       title:
@@ -80,7 +74,7 @@ export default function ImproveScore() {
               {/* Conditional rendering for item action */}
               <div
                 className={
-                  item.action === "intro-video" && !hasIntroVideoAccess
+                  item.action === "intro-video" && isFreeMember
                     ? "group-hover:opacity-50 group-hover:blur-sm group-hover:pointer-events-none transition-all"
                     : ""
                 }
@@ -88,7 +82,7 @@ export default function ImproveScore() {
                 {item.action === "intro-video" ? (
                   <AddIntroVideoButton
                     className="bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] transition-colors text-[#F59E0B] px-4 py-2 rounded-lg text-[clamp(10px,1vw,14px)] font-semibold flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
-                    disabled={!hasIntroVideoAccess}
+                    disabled={isFreeMember}
                     plan={hasIntroVideoAccess}
                     uploadingLabel="Uploading..."
                   >
@@ -117,7 +111,7 @@ export default function ImproveScore() {
             </div>
 
             {/* Hover effect: "Locked" text */}
-            {item.action === "intro-video" && !hasIntroVideoAccess ? (
+            {item.action === "intro-video" && isFreeMember ? (
               <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 backdrop-blur-sm opacity-0 group-hover:opacity-100 group-hover:bg-black/40 group-hover:backdrop-blur-sm transition-all duration-300 rounded-xl">
                 <svg
                   className="w-6 h-6 text-white"

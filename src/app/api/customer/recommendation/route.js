@@ -37,38 +37,6 @@ export async function POST(req) {
       );
     }
 
-    const { data: advisorData, error: advisorError } = await supabase
-      .from("advisor_profiles")
-      .select("subscription_plan,account_status")
-      .eq("advisor_id", advisor_id)
-      .maybeSingle();
-
-    if (advisorError || !advisorData) {
-      return NextResponse.json(
-        { error: "Advisor not found" },
-        { status: 404 }
-      );
-    }
-
-    const plan = String(advisorData.subscription_plan || "free").toLowerCase();
-    const accountStatus = String(
-      advisorData.account_status || "active"
-    ).toLowerCase();
-    const effectivePlan =
-      accountStatus === "active" && (plan === "silver" || plan === "gold")
-        ? plan
-        : "free";
-
-    if (effectivePlan === "free") {
-      return NextResponse.json(
-        {
-          error:
-            "Recommendations are available only for Silver and Gold advisors.",
-        },
-        { status: 403 }
-      );
-    }
-
     // 🔐 Auth check
     let user_id = null;
     let is_mobile_verified = false;
@@ -133,6 +101,7 @@ export async function POST(req) {
         status: "pending",
         // is_verified: is_mobile_verified,
         is_mobile_verified: true,
+        points : 2
       })
       .select()
       .single();

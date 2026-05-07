@@ -100,32 +100,6 @@ export async function POST(request) {
   }
 
   const supabase = createAdminClient();
-  const { data: profile, error: profileError } = await supabase
-    .from("advisor_profiles")
-    .select("subscription_plan,account_status")
-    .eq("advisor_id", user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    return NextResponse.json({ error: profileError.message }, { status: 500 });
-  }
-
-  const plan = String(profile?.subscription_plan || "free").toLowerCase();
-  const accountStatus = String(profile?.account_status || "active").toLowerCase();
-  const effectivePlan =
-    accountStatus === "active" && (plan === "silver" || plan === "gold")
-      ? plan
-      : "free";
-
-  if (effectivePlan === "free") {
-    return NextResponse.json(
-      {
-        error: "Recommendations are available only for Silver and Gold advisors",
-      },
-      { status: 403 },
-    );
-  }
-
   const { data, error } = await supabase
     .from("advisor_recommendations")
     .insert({

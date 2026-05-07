@@ -4,30 +4,25 @@ import { createAdminClient } from "@/lib/supabase/server";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 
-const ALLOWED_SHARE_TYPES = new Set(["self", "client"]);
-
-function normalizeText(value) {
-  return String(value || "").trim().toLowerCase();
-}
-
-function buildChannel(pageSource, shareChannel) {
-  const source = normalizeText(pageSource) || "unknown";
-  const channel = normalizeText(shareChannel) || "unknown";
-  return `${source}:${channel}`;
-}
-
 export async function POST(req) {
   try {
-    const {
-      profileId,
-      advisorId,
-      pageSource,
-      shareChannel,
-      shareType: explicitShareType,
-    } = await req.json();
+    const { profileId } = await req.json();
     const user = await getUser();
     const supabase = createAdminClient();
-    const viewerId = user?.id || null;
+
+    let viewerId = null;
+
+    if (user?.token) {
+      const { data: viewer } = await supabase
+        .from("users")
+        .select("id")
+        .filter("device_tokens", "cs", JSON.stringify([{ token: user.token }]))
+        .maybeSingle();
+
+      if (viewer) {
+        viewerId = viewer.id;
+      }
+    }
 
     const ip =
       req.headers.get("x-forwarded-for") ||
@@ -39,23 +34,11 @@ export async function POST(req) {
       .update(ip + userAgent + "share")
       .digest("hex");
 
-    let profileQuery = supabase
+    const { data: advisorProfile, error: profileError } = await supabase
       .from("advisor_profiles")
-      .select("id,advisor_id");
-
-    if (profileId) {
-      profileQuery = profileQuery.eq("id", profileId);
-    } else if (advisorId) {
-      profileQuery = profileQuery.eq("advisor_id", advisorId);
-    } else {
-      return NextResponse.json(
-        { error: "profileId or advisorId is required" },
-        { status: 400 }
-      );
-    }
-
-    const { data: advisorProfile, error: profileError } =
-      await profileQuery.maybeSingle();
+      .select("id,advisor_id")
+      .eq("id", profileId)
+      .maybeSingle();
 
     if (profileError || !advisorProfile?.advisor_id) {
       return NextResponse.json(
@@ -64,18 +47,13 @@ export async function POST(req) {
       );
     }
 
-    const requestedShareType = normalizeText(explicitShareType);
-    const shareType = ALLOWED_SHARE_TYPES.has(requestedShareType)
-      ? requestedShareType
-      : viewerId && viewerId === advisorProfile.advisor_id
-        ? "self"
-        : "client";
-    const channel = buildChannel(pageSource, shareChannel);
+    const shareType =
+      viewerId && viewerId === advisorProfile.advisor_id ? "self" : "client";
 
     const { data: existing } = await supabase
       .from("advisor_profile_stats")
       .select("id")
-      .eq("profile_id", advisorProfile.id)
+      .eq("profile_id", profileId)
       .eq("stats_type", "share")
       .or(
         viewerId
@@ -88,23 +66,21 @@ export async function POST(req) {
       )
       .maybeSingle();
 
-    let createdStats = false;
+    if (existing) {
+      return apiResponse({ message: "Already shared recently" });
+    }
 
-    if (!existing) {
-      const { error: statsError } = await supabase
-        .from("advisor_profile_stats")
-        .insert({
-          profile_id: advisorProfile.id,
-          viewer_id: viewerId,
-          anonymous_id: viewerId ? null : anonymousId,
-          stats_type: "share",
-        });
+    const { error: statsError } = await supabase
+      .from("advisor_profile_stats")
+      .insert({
+        profile_id: profileId,
+        viewer_id: viewerId,
+        anonymous_id: viewerId ? null : anonymousId,
+        stats_type: "share",
+      });
 
-      if (statsError) {
-        throw statsError;
-      }
-
-      createdStats = true;
+    if (statsError) {
+      throw statsError;
     }
 
     const { error: shareEventError } = await supabase
@@ -113,7 +89,7 @@ export async function POST(req) {
         advisor_id: advisorProfile.advisor_id,
         user_id: viewerId,
         share_type: shareType,
-        channel,
+        channel: "public-profile",
       });
 
     if (shareEventError) {
@@ -131,14 +107,7 @@ export async function POST(req) {
       );
     }
 
-    return apiResponse({
-      success: true,
-      data: {
-        createdStats,
-        shareType,
-        channel,
-      },
-    });
+    return apiResponse({ success: true });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

@@ -17,11 +17,6 @@ const DEFAULT_CARD_METRICS = {
 
 const PUBLIC_PROFILE_PATH_PREFIX = "/";
 const SEARCHABLE_SERVICE_TAGS = ["Life Insurance", "Health Insurance"];
-const PLAN_PRIORITY = {
-  gold: 2,
-  silver: 1,
-  free: 0,
-};
 function normalizeValue(value) {
   return (value ?? "").trim().toLowerCase();
 }
@@ -119,7 +114,7 @@ function mapAdvisorToCard(
     location: user.city || "Location not available",
     // state: extractStateFromLocation(user.city || ""),
     avatarUrl: user.selfie_url || null,
-    showVerifiedBadge: true,
+    showVerifiedBadge: profile.subscription_plan === "gold",
     score: Math.max(0, Math.min(100, score)),
     scoreLabel: "Verified Advisor",
     profileUrl: buildProfileUrl(profile.profile_slug),
@@ -127,26 +122,12 @@ function mapAdvisorToCard(
     serviceTypes: services
       .map((service) => service.service_type)
       .filter((serviceType) => SEARCHABLE_SERVICE_TAGS.includes(serviceType)),
-    subscription_plan: profile.subscription_plan || "free",
     ...DEFAULT_CARD_METRICS,
     exp: exp,
     reviews: String(reviews),
     recs: String(recs),
     clients: String(clients),
   };
-}
-
-function compareAdvisors(left, right) {
-  const leftPlanPriority =
-    PLAN_PRIORITY[String(left?.subscription_plan || "free").toLowerCase()] ?? 0;
-  const rightPlanPriority =
-    PLAN_PRIORITY[String(right?.subscription_plan || "free").toLowerCase()] ?? 0;
-
-  if (rightPlanPriority !== leftPlanPriority) {
-    return rightPlanPriority - leftPlanPriority;
-  }
-
-  return Number(right?.score || 0) - Number(left?.score || 0);
 }
 
 function filterAdvisors(advisors, filters = {}) {
@@ -289,13 +270,13 @@ export async function getPublicAdvisors() {
       )
     )
     .filter(Boolean)
-    .sort(compareAdvisors);
+    .sort((a, b) => b.score - a.score);
 
     const filteredAdvisors = user?.id
        ? advisors.filter((advisor) => advisor.id !== user.id)
        : advisors;
     
-     return filteredAdvisors.sort(compareAdvisors);
+     return filteredAdvisors.sort((a, b) => b.score - a.score);
 }
 
 export async function searchPublicAdvisors(filters = {}) {

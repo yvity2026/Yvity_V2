@@ -41,7 +41,6 @@ const PricingModal = ({
         "QR Code Download": "No",
         "Founding Advisor Badge": "No",
         "Priority Directory Listing": "No",
-        "Most Popular Badge": "No",
       },
     },
     silver: {
@@ -64,7 +63,6 @@ const PricingModal = ({
         "QR Code Download": "No",
         "Founding Advisor Badge": "No",
         "Priority Directory Listing": "No",
-        "Most Popular Badge": "No",
       },
     },
     gold: {
@@ -87,7 +85,6 @@ const PricingModal = ({
         "QR Code Download": "Yes",
         "Founding Advisor Badge": "Yes",
         "Priority Directory Listing": "Yes",
-        "Most Popular Badge": "Yes",
       },
     },
   };
