@@ -7,6 +7,7 @@ import { formatExperienceDisplay } from "@/lib/advisor/publicMetrics";
 import ShieldIcon from "../../../../public/svgs/home/advisor_card/twemoji_shield.svg";
 import CapsuleIcon from "../../../../public/svgs/home/advisor_card/bi_capsule.svg";
 import TrophyIcon from "../../../../public/svgs/home/advisor_card/noto_trophy.svg";
+import StarIcon from "../../../../public/svgs/home/advisor_card/noto_star.svg";
 
 const tagConfig = {
   "Life Insurance": {
@@ -33,6 +34,11 @@ const tagConfig = {
     bg: "bg-[rgba(232,244,244,0.60)]",
     text: "text-[#0A4A4A]",
     icon: TrophyIcon,
+  },
+  "Founding Advisor": {
+    bg: "bg-[rgba(255,249,232,1)]",
+    text: "text-[#DB8400]",
+    icon: StarIcon,
   },
 };
 
