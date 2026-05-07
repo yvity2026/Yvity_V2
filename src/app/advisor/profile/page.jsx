@@ -45,6 +45,7 @@ const page = () => {
     gender: "",
     city: "",
     mobile: "",
+    profession: "",
     irdai_number: "",
   });
 
@@ -237,6 +238,7 @@ const page = () => {
       gender: user.gender || "",
       city: user.city || "",
       mobile: user.mobile || "",
+      profession: user.profession || "",
       irdai_number: advisor?.services?.[0]?.license || "",
     });
   }, [user, advisor]);
@@ -520,9 +522,12 @@ const page = () => {
               </div>
             </div>
 
-            {/* Full width field (IRDAI) */}
-            <div className="flex flex-col gap-2 lg:col-span-2">
+            <div className="flex flex-col gap-2">
               <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-11 w-full rounded-lg" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-32" />
               <Skeleton className="h-11 w-full rounded-lg" />
             </div>
           </div>
@@ -716,12 +721,17 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
                 <p className="text-red-500 text-xs">{errors.mobile}</p>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:col-span-2">
+            <div className="flex flex-col gap-2">
               <label className="font-poppins flex items-center gap-1 text-[#111827] text-sm font-semibold leading-normal">
                 IRDAI License Number <p className="text-[#D11717]">*</p>
-                <p className="text-primary-900 font-nunito text-xs font-semiboldame hover:underline cursor-pointer">
+                <a
+                  href="https://irdai.gov.in/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary-900 font-nunito text-xs font-semibold hover:underline cursor-pointer"
+                >
                   What is this?
-                </p>
+                </a>
               </label>
               <input
                 type="text"
@@ -740,6 +750,23 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
               {errors.irdai_number && (
                 <p className="text-red-500 text-xs">{errors.irdai_number}</p>
               )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="font-poppins flex items-center gap-1 text-[#111827] text-sm font-semibold leading-normal">
+                Profession
+              </label>
+              <input
+                type="text"
+                value={formdata.profession}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    profession: e.target.value,
+                  }))
+                }
+                placeholder="Insurance Advisor"
+                className="w-full rounded-lg border border-[#DBE1E0] bg-[#FAFCFB] py-3 md:py-[13px] px-4 sm:px-5 text-sm md:text-base font-nunito focus:border-blue-500 focus:outline-none transition-all"
+              />
             </div>
           </div>
         </div>

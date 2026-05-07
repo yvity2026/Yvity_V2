@@ -1041,7 +1041,7 @@ const PublicProfilePage = () => {
   const isLongText = descriptionText.length > maxLength;
 
   const aboutData = [
-    ...serviceLabels.slice(0, 2),
+    // ...serviceLabels.slice(0, 2),
     showVerifiedTick
       ? advisor?.is_verified
         ? "Licence verified"
@@ -1222,27 +1222,30 @@ const PublicProfilePage = () => {
           {/* left Portion */}
           <div className="relative rounded-2xl bg-white shadow-sm flex-1">
             <div className="mb-[45px] w-full rounded-t-2xl overflow-visible relative">
-              <div className="w-full h-[180px] sm:h-[220px] md:h-[250px] lg:h-[280px] rounded-t-2xl overflow-hidden relative">
-                {user?.banner_image_url ? (
-                  <Image
-                    src={user.banner_image_url}
-                    alt="Profile banner"
-                    fill
-                    sizes="(min-width: 1024px) 70vw, 100vw"
-                    className="object-cover rounded-t-2xl"
-                    priority
-                  />
-                ) : (
-                  <Image
-                    src="/advisor_banner_image.jpg"
-                    alt="Default banner"
-                    fill
-                    unoptimized
-                    sizes="(min-width: 1024px) 70vw, 100vw"
-                    className="object-cover rounded-t-2xl"
-                  />
-                )}
-              </div>
+             <div className="w-full h-[180px] sm:h-[220px] md:h-[250px] lg:h-[280px] rounded-t-2xl overflow-hidden relative">
+    {user?.banner_image_url ? (
+      <Image
+        src={user.banner_image_url}
+        alt="Profile banner"
+        fill
+        sizes="(min-width: 1024px) 70vw, 100vw"
+        className="object-cover rounded-t-2xl"
+        priority
+      />
+    ) : (
+      <Image
+        src="/advisor_banner_image.jpg"
+        alt="Default banner"
+        fill
+        unoptimized
+        sizes="(min-width: 1024px) 70vw, 100vw"
+        className="object-cover rounded-t-2xl"
+      />
+    )}
+    
+    {/* ===== This new line adds the gradient overlay effect ===== */}
+    <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" />
+  </div>
               {/* profile circle */}
               {loading ? (
                 <span className="absolute bottom-[-30px] md:bottom-[-35px] left-4 md:left-[30px] z-10">
