@@ -1,11 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
 import { ShareModal } from "./recommendation-modals";
+import { useAuth } from "@/context/AuthUserContext";
+import { resolveAdvisorProfileSlug } from "@/lib/advisor/profileSlug";
 
 export default function PageHeader() {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [serverBaseUrl, setServerBaseUrl] = useState("");
+  const { user, advisor } = useAuth();
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchPublicBaseUrl() {
+      try {
+        const response = await fetch("/api/config/public-base-url", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result?.baseUrl || !isMounted) {
+          return;
+        }
+
+        setServerBaseUrl(result.baseUrl);
+      } catch (error) {
+        console.error("Failed to load public base URL:", error);
+      }
+    }
+
+    fetchPublicBaseUrl();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const advisorProfileSlug = resolveAdvisorProfileSlug(
+    advisor?.profile_slug,
+    user?.name,
+  );
+  const advisorProfileId = advisor?.advisor_id || user?.id || "";
+  const publicProfilePath = advisorProfileSlug
+    ? `/${advisorProfileSlug}`
+    : advisorProfileId
+      ? `/${advisorProfileId}`
+      : "";
+  const appOrigin =
+    typeof window !== "undefined" ? window.location.origin : "";
+  const publicBaseUrl = serverBaseUrl || appOrigin;
+  const normalizedBaseUrl = publicBaseUrl
+    ? publicBaseUrl.replace(/\/+$/, "")
+    : "";
+  const profileLink =
+    normalizedBaseUrl && publicProfilePath
+      ? `${normalizedBaseUrl}${publicProfilePath}`
+      : publicProfilePath || "yvity.in";
 
   return (
     <div className="bg-white border-b border-gray-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-10">
@@ -23,6 +77,7 @@ export default function PageHeader() {
       <ShareModal 
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
+        profileLink={profileLink}
       />
     </div>
   );

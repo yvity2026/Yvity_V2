@@ -24,6 +24,21 @@ export async function GET(_request, context) {
     );
   }
 
+  const plan = String(
+    resolvedProfile.profile.subscription_plan || "free",
+  ).toLowerCase();
+  const accountStatus = String(
+    resolvedProfile.profile.account_status || "active",
+  ).toLowerCase();
+  const effectivePlan =
+    accountStatus === "active" && (plan === "silver" || plan === "gold")
+      ? plan
+      : "free";
+
+  if (effectivePlan === "free") {
+    return NextResponse.json({ success: true, data: [] });
+  }
+
   const { advisorId } = resolvedProfile;
 
   const { data, error } = await supabase
@@ -64,6 +79,27 @@ export async function POST(request, context) {
   if (!resolvedProfile.profile.ispublic_profile) {
     return NextResponse.json(
       { success: false, error: "Advisor profile is private" },
+      { status: 403 },
+    );
+  }
+
+  const plan = String(
+    resolvedProfile.profile.subscription_plan || "free",
+  ).toLowerCase();
+  const accountStatus = String(
+    resolvedProfile.profile.account_status || "active",
+  ).toLowerCase();
+  const effectivePlan =
+    accountStatus === "active" && (plan === "silver" || plan === "gold")
+      ? plan
+      : "free";
+
+  if (effectivePlan === "free") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Recommendations are available only for Silver and Gold advisors.",
+      },
       { status: 403 },
     );
   }

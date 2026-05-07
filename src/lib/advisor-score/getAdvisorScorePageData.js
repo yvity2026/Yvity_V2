@@ -52,6 +52,7 @@ function createEmptyState() {
       irda: 0,
       introVideo: 0,
       missingIntroVideoPoints: SCORE_LIMITS.introVideo,
+      introVideoUpgradeRequired: false,
       irdaUpgradeRequired: false,
       irdaPendingVerification: false,
     },
@@ -224,9 +225,21 @@ function buildPageData({
   achievements,
   galleryItems,
   shareEvents,
-  profileStats,
   loginActivity,
 }) {
+  const normalizedSubscriptionPlan = String(
+    profile?.subscription_plan || "free",
+  ).toLowerCase();
+  const isPaidActive =
+    profile?.account_status === "active" &&
+    ["silver", "gold"].includes(normalizedSubscriptionPlan);
+  const effectivePlan = isPaidActive ? normalizedSubscriptionPlan : "free";
+  const hasAudioTestimonialAccess =
+    effectivePlan === "silver" || effectivePlan === "gold";
+  const hasVideoTestimonialAccess = effectivePlan === "gold";
+  const hasRecommendationAccess =
+    effectivePlan === "silver" || effectivePlan === "gold";
+  const hasIntroVideoAccess = effectivePlan === "gold";
   const approvedTestimonials = testimonials.filter(
     (item) => item.status === "approved"
   );
@@ -243,8 +256,12 @@ function buildPageData({
   ).length;
 
   const textPoints = Math.min(textCount, SCORE_LIMITS.textTestimonials);
-  const audioPoints = Math.min(audioCount * 2, SCORE_LIMITS.audioTestimonials);
-  const videoPoints = Math.min(videoCount * 3, SCORE_LIMITS.videoTestimonials);
+  const audioPoints = hasAudioTestimonialAccess
+    ? Math.min(audioCount * 2, SCORE_LIMITS.audioTestimonials)
+    : 0;
+  const videoPoints = hasVideoTestimonialAccess
+    ? Math.min(videoCount * 3, SCORE_LIMITS.videoTestimonials)
+    : 0;
 
   const recommendationBasePoints = getRecommendationBasePoints(
     recommendationCount,
@@ -284,21 +301,24 @@ function buildPageData({
     },
   ];
 
-  const calculatedIdentity = {
-    selfie: advisor?.selfie_url ? SCORE_LIMITS.selfie : 0,
-    mobile:
-      (advisor?.mobile_verified ? 3 : 0) + (advisor?.email_verified ? 2 : 0),
-    irda: profile?.profile_status ? SCORE_LIMITS.irda : 0,
-    introVideo:
-      typeof profile?.intro_url === "string" && profile.intro_url.trim()
-        ? SCORE_LIMITS.introVideo
-        : 0,
-  };
   const hasIrdaCertificate = Boolean(
     typeof profile?.iridai_certificate_url === "string"
       ? profile.iridai_certificate_url.trim()
       : profile?.iridai_certificate_url
   );
+  const calculatedIdentity = {
+    selfie: advisor?.selfie_url ? SCORE_LIMITS.selfie : 0,
+    mobile:
+      (advisor?.mobile_verified ? 3 : 0) + (advisor?.email_verified ? 2 : 0),
+    irda:
+      hasIrdaCertificate && isPaidActive ? SCORE_LIMITS.irda : 0,
+    introVideo:
+      hasIntroVideoAccess &&
+      typeof profile?.intro_url === "string" &&
+      profile.intro_url.trim()
+        ? SCORE_LIMITS.introVideo
+        : 0,
+  };
 
   const rawSelfShareCount = shareEvents.filter(
     (item) => item.share_type === "self"
@@ -306,16 +326,12 @@ function buildPageData({
   const rawClientShareCount = shareEvents.filter(
     (item) => item.share_type === "client"
   ).length;
-  const fallbackClientShareCount = profileStats.filter(
-    (item) => item.stats_type === "share"
-  ).length;
   const calculatedSelfShareCount = Math.max(
     rawSelfShareCount,
     (scoreRow?.self_share_pts ?? 0) * 5
   );
   const calculatedClientShareCount = Math.max(
     rawClientShareCount,
-    fallbackClientShareCount,
     scoreRow?.client_share_pts ?? 0
   );
 
@@ -335,10 +351,12 @@ function buildPageData({
 
   const calculatedTrust = {
     testimonials: textPoints + audioPoints + videoPoints,
-    recommendations: Math.min(
-      recommendationBasePoints + recommendationBonusPoints,
-      SCORE_LIMITS.recommendations
-    ),
+    recommendations: hasRecommendationAccess
+      ? Math.min(
+          recommendationBasePoints + recommendationBonusPoints,
+          SCORE_LIMITS.recommendations
+        )
+      : 0,
     achievements: achievementPoints,
   };
 
@@ -350,13 +368,12 @@ function buildPageData({
   const identityIrda = scoreRow?.irda_pts ?? calculatedIdentity.irda;
   const identityIntroVideo =
     scoreRow?.intro_video_pts ?? calculatedIdentity.introVideo;
-  const normalizedSubscriptionPlan = String(
-    profile?.subscription_plan || "free"
-  ).toLowerCase();
   const irdaUpgradeRequired =
     hasIrdaCertificate &&
     identityIrda === 0 &&
     normalizedSubscriptionPlan === "free";
+  const introVideoUpgradeRequired =
+    !hasIntroVideoAccess && identityIntroVideo === 0;
 
   const identity = {
     total:
@@ -371,6 +388,7 @@ function buildPageData({
       SCORE_LIMITS.introVideo - identityIntroVideo,
       0
     ),
+    introVideoUpgradeRequired,
     irdaUpgradeRequired,
     irdaPendingVerification:
       hasIrdaCertificate && identityIrda === 0 && !irdaUpgradeRequired,
@@ -451,17 +469,22 @@ function buildPageData({
   if (trust.testimonialBreakdown.video.points < SCORE_LIMITS.videoTestimonials) {
     const missingPoints =
       SCORE_LIMITS.videoTestimonials - trust.testimonialBreakdown.video.points;
-    improvements.push({
-      key: "video-testimonials",
-      title: `Add ${Math.ceil(missingPoints / 3)} video testimonial${
-        Math.ceil(missingPoints / 3) > 1 ? "s" : ""
-      }`,
-      points: missingPoints,
-      cta: "Request",
-    });
+    if (hasVideoTestimonialAccess) {
+      improvements.push({
+        key: "video-testimonials",
+        title: `Add ${Math.ceil(missingPoints / 3)} video testimonial${
+          Math.ceil(missingPoints / 3) > 1 ? "s" : ""
+        }`,
+        points: missingPoints,
+        cta: "Request",
+      });
+    }
   }
 
-  if (trust.recommendationBasePoints < MAX_RECOMMENDATION_BASE_POINTS) {
+  if (
+    hasRecommendationAccess &&
+    trust.recommendationBasePoints < MAX_RECOMMENDATION_BASE_POINTS
+  ) {
     const missingPoints =
       MAX_RECOMMENDATION_BASE_POINTS - trust.recommendationBasePoints;
     improvements.push({
@@ -474,7 +497,7 @@ function buildPageData({
     });
   }
 
-  if (!trust.hasRecommendationBonus) {
+  if (hasRecommendationAccess && !trust.hasRecommendationBonus) {
     improvements.push({
       key: "recommendation-bonus",
       title: `Reach ${RECOMMENDATION_BONUS_THRESHOLD} recommendations to unlock the final bonus point`,
@@ -483,7 +506,7 @@ function buildPageData({
     });
   }
 
-  if (identity.introVideo < SCORE_LIMITS.introVideo) {
+  if (hasIntroVideoAccess && identity.introVideo < SCORE_LIMITS.introVideo) {
     improvements.push({
       key: "intro-video",
       title: "Add intro video to your profile",
@@ -574,7 +597,7 @@ export async function getAdvisorScorePageData() {
   const { data: profile, error: profileError } = await supabase
     .from("advisor_profiles")
     .select(
-      "id,advisor_id,intro_url,iridai_certificate_url,profile_status,ispublic_profile,subscription_plan,score_last_recalculated_at"
+      "id,advisor_id,intro_url,iridai_certificate_url,profile_status,ispublic_profile,subscription_plan,account_status,score_last_recalculated_at"
     )
     .eq("advisor_id", advisor.id)
     .maybeSingle();
@@ -599,7 +622,6 @@ export async function getAdvisorScorePageData() {
     achievementsResult,
     galleryResult,
     shareEventsResult,
-    profileStatsResult,
     loginActivityResult,
   ] = await Promise.all([
     supabase
@@ -635,12 +657,6 @@ export async function getAdvisorScorePageData() {
       .from("advisor_share_events")
       .select("share_type,created_at")
       .eq("advisor_id", advisor.id),
-    profile?.id
-      ? supabase
-          .from("advisor_profile_stats")
-          .select("stats_type,created_at")
-          .eq("profile_id", profile.id)
-      : Promise.resolve({ data: [], error: null }),
     supabase
       .from("advisor_login_activity")
       .select("login_date")
@@ -659,7 +675,6 @@ export async function getAdvisorScorePageData() {
     achievements: achievementsResult.data ?? [],
     galleryItems: galleryResult.data ?? [],
     shareEvents: shareEventsResult.data ?? [],
-    profileStats: profileStatsResult.data ?? [],
     loginActivity: loginActivityResult.data ?? [],
   });
 }
