@@ -73,6 +73,7 @@ import {
   hasQrDownloadAccess,
   hasVerifiedTick,
 } from "@/lib/advisor/planFeatures";
+import LatestAchievementCard from "@/components/features/advisor/achievements/latest-achievement-card";
 import { openSmsShare } from "@/lib/share/openSmsShare";
 import { recordProfileShare } from "@/lib/share/recordProfileShare";
 
@@ -223,6 +224,10 @@ const buildJourneySections = (entries = []) => {
     };
   });
 };
+
+const getApprovedTestimonials = (items = []) =>
+  items.filter((item) => item?.status === "approved");
+
 const PublicViewPage = () => {
   const qrRef = React.useRef(null);
   const { user, advisor, loading: authLoading } = useAuth();
@@ -473,7 +478,7 @@ const PublicViewPage = () => {
         );
         setPublicTestimonials(
           testimonialsResponse.ok && Array.isArray(testimonialsResult?.data)
-            ? testimonialsResult.data
+            ? getApprovedTestimonials(testimonialsResult.data)
             : [],
         );
         setPublicAchievements(
@@ -1518,7 +1523,7 @@ const PublicViewPage = () => {
                           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
                             {achievementCards.slice(0, 3).map((achievement) => (
                               <div key={achievement.id} className="min-w-[180px] sm:min-w-[220px]">
-                                <AchievementCard
+                                <LatestAchievementCard
                                   data={achievement}
                                   ShowActions={false}
                                 />
@@ -1545,7 +1550,7 @@ const PublicViewPage = () => {
                             )}
                           </div>
                           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                            {publicTestimonials.slice(0, 3).map((testimonial, idx) => (
+                            {publicTestimonials.slice(0, 2).map((testimonial, idx) => (
                               <div
                                 key={testimonial.id || idx}
                                 className="min-w-[180px] sm:min-w-[200px] flex-shrink-0 flex-1 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2"
