@@ -44,6 +44,7 @@ export async function PATCH(request) {
     const gender = trimString(body.gender);
     const city = trimString(body.city);
     const mobile = trimString(body.mobile);
+    const profession = trimString(body.profession);
 
     if (!name || !email || !dob || !gender || !city || !mobile) {
       return NextResponse.json(
@@ -133,6 +134,7 @@ export async function PATCH(request) {
         gender,
         city,
         mobile,
+        profession,
         updated_at: new Date().toISOString(),
       })
       .eq("id", advisor.id)
