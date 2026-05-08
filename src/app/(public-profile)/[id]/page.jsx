@@ -1737,7 +1737,6 @@ const PublicProfilePage = () => {
             )}
 
             {/* R3 */}
-<<<<<<< Anil-service-modal
             {pageStatus === "ready" && (
               <div className="hidden sm:flex w-full flex-col gap-6 rounded-[32px] border border-[#D9E0E5] bg-white px-6 py-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)]">
                 <div className="mx-auto max-w-[260px] space-y-3 text-center">
@@ -1777,8 +1776,6 @@ const PublicProfilePage = () => {
                 </div>
               </div>
             )}
-=======
->>>>>>> main
           </div>
         </div>
         {/* second layer */}
@@ -2566,10 +2563,9 @@ const PublicProfilePage = () => {
         </ModalWrapper>
       )}
 
-<<<<<<< Anil-service-modal
-      {
-        contact && <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
-      }
+      {contact && (
+        <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
+      )}
 
       {pageStatus === "ready" && (
         <div className="sm:hidden px-4 pb-4">
@@ -2604,12 +2600,6 @@ const PublicProfilePage = () => {
           </div>
         </div>
       )}
-
-=======
-      {contact && (
-        <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
-      )}
->>>>>>> main
     </div>
   );
 };
