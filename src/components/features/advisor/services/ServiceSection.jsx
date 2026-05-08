@@ -157,7 +157,7 @@ const ServiceSection = ({
   <p className="mt-2 text-center font-poppins text-base font-bold leading-none text-[#0A4A4A]">
     {service.no_of_clients ?? 0}+
   </p>
-</div>
+</div> 
 
                       <div className="flex flex-col items-center justify-center rounded-[20px] border border-[#ECE7DC] bg-white px-4 py-3">
   <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.04em] text-[#7B8794]">
