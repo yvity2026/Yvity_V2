@@ -159,7 +159,7 @@ const ServiceSection = ({
   </p>
 </div> 
 
-                      <div className="flex flex-col items-center justify-center rounded-[20px] border border-[#ECE7DC] bg-white px-4 py-3">
+  <div className="flex flex-col items-center justify-center rounded-[20px] border border-[#ECE7DC] bg-white px-4 py-3">
   <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.04em] text-[#7B8794]">
     <HiOutlineDocumentText className="text-sm" />
     Claims
