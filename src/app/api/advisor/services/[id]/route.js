@@ -26,7 +26,10 @@ export async function PUT(request, context) {
   const fromYear = normalizeDateValue(body.fromYear);
   const toYear = normalizeDateValue(body.toYear);
   const numberOfClients = String(body.numberOfClients || "").trim();
+  const numberOfClimes = String(body.numberOfClimes || "").trim();
   const experience = String(body.experience || "").trim();
+  const shortSummary = String(body.shortSummary || "").trim();
+  const companyLogoUrl = String(body.companyLogoUrl || "").trim();
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("advisor_services")
@@ -37,7 +40,10 @@ export async function PUT(request, context) {
       from_year: fromYear,
       to_year: toYear,
       no_of_clients: numberOfClients ? Number(numberOfClients) : null,
+      number_of_climes: numberOfClimes ? Number(numberOfClimes) : null,
       key_services: body.services,
+      short_summary: shortSummary || null,
+      company_logo_url: companyLogoUrl || null,
     })
     .eq("id", id)
     .eq("advisor_id", user.id)
