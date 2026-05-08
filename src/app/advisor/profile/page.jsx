@@ -728,7 +728,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
                   href="https://irdai.gov.in/"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary-900 font-nunito text-xs font-semibold hover:underline cursor-pointer"
+                  className="text-primary-900 font-nunito text-xs font-semibold hover:text-blue-700 underline cursor-pointer"
                 >
                   What is this?
                 </a>
@@ -1188,4 +1188,3 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
 };
 
 export default page;
-
