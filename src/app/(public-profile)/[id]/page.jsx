@@ -96,6 +96,10 @@ import LatestAchievementCard from "@/components/features/advisor/achievements/la
 import { openSmsShare } from "@/lib/share/openSmsShare";
 import { recordProfileShare } from "@/lib/share/recordProfileShare";
 import ContactModal from "@/components/features/user/landing/modals/ContactfromModal";
+import Footer from "@/components/public-view/Footer";
+import YvityLanding from "@/components/public-view/Footer";
+import YvityHero from "@/components/public-view/Footer";
+import YvityPremiumHero from "@/components/public-view/Footer";
 
 const getServiceLabels = (services = []) => {
   return [
@@ -1234,14 +1238,27 @@ const PublicProfilePage = () => {
       )}
       {/* Header */}
       <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md flex justify-between items-center px-6">
-        <span
+        {/* <span
           className="flex items-center px-4 sm:px-6 md:pl-10 md:py-[18px] cursor-pointer text-gray-200 hover:text-white"
           onClick={() => router.back()}
         >
           <MdOutlineChevronLeft />
           Back
-        </span>
-        <button className="px-3 py-1 flex gap-2 items-center ring-1 ring-yellow-500 rounded-full text-yellow-500 font-poppins cursor-pointer" onClick={() => setContact(true)}>
+        </span> */}
+        <div className="p-2 flex items-center h-full">
+          <Image
+            src="/Landing/Navbarlogo.png"
+            alt="Yvity Logo"
+            width={120}
+            height={30}
+            priority
+            className="w-[90px] sm:w-[110px] md:w-[120px] lg:w-[130px] h-auto object-contain cursor-pointer"
+          />
+        </div>
+        <button
+          className="px-3 py-1 flex gap-2 items-center ring-1 ring-yellow-500 rounded-full text-yellow-500 font-poppins cursor-pointer"
+          onClick={() => setContact(true)}
+        >
           <IoCallOutline className="" />
           contact
         </button>
@@ -1389,8 +1406,8 @@ const PublicProfilePage = () => {
 
                   <div className="flex gap-2 items-center flex-wrap mt-2 md:mt-0">
                     {showFoundingAdvisorBadge ? (
-                        <FoundingAdvisorBadge className="shrink-0" />
-                      ) : null}
+                      <FoundingAdvisorBadge className="shrink-0" />
+                    ) : null}
                     {aboutData.map((data, index) => (
                       <span
                         key={index}
@@ -1402,7 +1419,7 @@ const PublicProfilePage = () => {
                     ))}
                   </div>
                 </div>
-                
+
                 {/* intro video */}
                 <div className="pr-[30px] pl-[29px]">
                   <div
@@ -1425,8 +1442,6 @@ const PublicProfilePage = () => {
                       role="button"
                       tabIndex={0}
                     >
-
-                      
                       <div
                         className={`
       flex gap-5 w-full transition-all duration-300
@@ -1459,13 +1474,13 @@ const PublicProfilePage = () => {
                 <div className="pl-[29px] pr-4 md:pr-[40px] mt-[16px]">
                   <div className="rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] py-[12px] pl-[18px] pr-[34px] mt-[16px] ">
                     <span className="flex items-center gap-[11px] ">
-                       <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs mr-8 font-semibold leading-normal font-poppins">
+                      <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs mr-8 font-semibold leading-normal font-poppins">
                         YVITY Credibility Score
                       </p>
                       <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
-                        {advisorScore.total}/ <span className="font-normal">{advisorScore.max}</span>
+                        {advisorScore.total}/{" "}
+                        <span className="font-normal">{advisorScore.max}</span>
                       </h2>
-                      
                     </span>
                     <span>
                       <ProgressBar
@@ -1721,7 +1736,6 @@ const PublicProfilePage = () => {
             )}
 
             {/* R3 */}
-            
           </div>
         </div>
         {/* second layer */}
@@ -1997,8 +2011,6 @@ const PublicProfilePage = () => {
                         </div>
                       )}
 
-                      
-
                       {/* === Specialization Section === */}
                       {canShowServices &&
                         displaySpecializationItems.length > 0 && (
@@ -2029,7 +2041,6 @@ const PublicProfilePage = () => {
                         )}
 
                       {/* === Latest Journey Section === */}
-                      
 
                       {/* === Latest Gallery Section === */}
                       {canShowGallery && publicGallery.length > 0 && (
@@ -2160,6 +2171,8 @@ const PublicProfilePage = () => {
             )}
           </div>
         </div>
+        {/* Footer */}
+        <YvityPremiumHero />
       </div>
 
       {activeModal === MODALS.TESTIMONIAL && (
@@ -2561,9 +2574,9 @@ const PublicProfilePage = () => {
         </ModalWrapper>
       )}
 
-      {
-        contact && <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
-      }
+      {contact && (
+        <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
+      )}
     </div>
   );
 };
