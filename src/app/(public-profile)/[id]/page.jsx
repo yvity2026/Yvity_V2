@@ -131,6 +131,17 @@ const isMeaningfulProfileText = (value) => {
   return text.length >= 20 || text.split(/\s+/).length >= 4;
 };
 
+const getAverageRating = (items = []) => {
+  const ratings = items
+    .map((item) => Number(item?.testimonial_rating ?? 0))
+    .filter((rating) => Number.isFinite(rating) && rating > 0);
+
+  if (!ratings.length) return 0;
+
+  const total = ratings.reduce((sum, rating) => sum + rating, 0);
+  return Number((total / ratings.length).toFixed(1));
+};
+
 const formatAdvisorLocation = (city) => {
   const value = String(city || "").trim();
   if (!value) return "";
@@ -299,6 +310,7 @@ const PublicProfilePage = () => {
   const profileSummary = profile?.profile_summary || {
     testimonials: 0,
     recommendations: 0,
+    profile_shares: 0,
     profile_views: 0,
     clients: 0,
     member_since_year: "",
@@ -599,13 +611,16 @@ const PublicProfilePage = () => {
   const canShowAchievements = Boolean(advisor?.ispublic_achievements);
   const canShowGallery = Boolean(advisor?.ispublic_gallery);
   const canShowTestimonials = Boolean(advisor?.ispublic_testimonials);
+  const averageRating = canShowTestimonials
+    ? getAverageRating(publicTestimonials)
+    : 0;
 
   const statsData = [
     {
-      label: "Testimonials",
-      value: canShowTestimonials ? profileSummary.testimonials || 0 : 0,
+      label: "Profile Shares",
+      value: profileSummary.profile_shares || 0,
     },
-    { label: "Recommendations", value: profileSummary.recommendations || 0 },
+    { label: "Avg Rating", value: averageRating },
     { label: "Profile Views", value: profileSummary.profile_views || 0 },
     {
       label: "Member Since",
@@ -668,12 +683,12 @@ const PublicProfilePage = () => {
 
   const actions = [
     {
-      label: "Recommendations",
+      label: "Recommend",
       icon: <AiOutlineLike />,
       modal: MODALS.RECOMMEND,
     },
     {
-      label: "Testimonials",
+      label: "Give Testimonials",
       icon: <BsChatSquare />,
       modal: MODALS.TESTIMONIAL,
     },
@@ -1064,10 +1079,10 @@ const PublicProfilePage = () => {
     {
       count:
         canShowServices && serviceExperienceYears
-          ? formatExperienceDisplay(serviceExperienceYears)
+          ? formatExperienceDisplay(serviceExperienceYears).replace(/yrs$/i, "")
           : "0",
       icon: <MdOutlineWorkOutline />,
-      label: "Exp",
+      label: "Yrs Exp",
     },
     {
       count: `${canShowTestimonials ? profileSummary.testimonials || 0 : 0}`,
@@ -1076,7 +1091,7 @@ const PublicProfilePage = () => {
     },
     {
       count: `${profileSummary.recommendations || 0}`,
-      label: "Recommendations",
+      label: "Recomnds",
       icon: <MdOutlineThumbUp />,
     },
     {
@@ -1259,7 +1274,7 @@ const PublicProfilePage = () => {
                 )}
 
                 {/* ===== This new line adds the gradient overlay effect ===== */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" />
+                {/* <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" /> */}
               </div>
               {/* profile circle */}
               {loading ? (
@@ -1267,7 +1282,7 @@ const PublicProfilePage = () => {
                   <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
                 </span>
               ) : (
-                <span className="absolute bottom-[-30px] left-4 z-10 h-16 w-16 rounded-full md:bottom-[-35px] md:left-[30px] sm:h-20 sm:w-20 md:h-22 md:w-22">
+                <span className="absolute bottom-[-30px] left-4 z-10 h-25  w-25 rounded-full md:bottom-[-35px] md:left-[30px] sm:h-20 sm:w-20 md:h-22 md:w-22">
                   <span className="relative block h-full w-full overflow-hidden rounded-full bg-[#0A4A4A] text-white ring-[3px] ring-white">
                     {user?.selfie_url ? (
                       <Image
@@ -1349,19 +1364,16 @@ const PublicProfilePage = () => {
               <>
                 <div className="px-4 md:px-6 md:flex justify-between">
                   <span className="flex flex-col gap-1">
-                    <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-cormorant">
+                    <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-poppins">
                       {user?.name}
                     </p>
-                    <span className="flex gap-2 items-center">
-                      <FiCheckCircle className="text-[#0A4A4A]" />
-                      <p className="">Identity Verified</p>
-                    </span>
-                    <p className="text-gray-700 text-[10px] sm:text-xs md:text-xs font-normal leading-4 font-poppins">
+
+                    <p className="text-gray-700 text-xs font-normal leading-4 font-poppins">
                       {`${user?.profession} • ${user?.city}`}
                     </p>
                   </span>
 
-                  <div className="text-teal-950 text-[clamp(8px,1vw,12px)] font-medium leading-4  font-poppins pr-6 flex gap-3 mt-3">
+                  <div className="text-teal-950 text-sm font-medium leading-4  font-poppins pr-6 flex gap-3 mt-3">
                     {topServiceItems.map((item, index) => (
                       <span
                         key={index}
@@ -1374,7 +1386,23 @@ const PublicProfilePage = () => {
                       </span>
                     ))}
                   </div>
+
+                  <div className="flex gap-2 items-center flex-wrap mt-2 md:mt-0">
+                    {showFoundingAdvisorBadge ? (
+                        <FoundingAdvisorBadge className="shrink-0" />
+                      ) : null}
+                    {aboutData.map((data, index) => (
+                      <span
+                        key={index}
+                        className="h-[28px] md:gap-[8px] flex items-center text-[12px] p-[10px] text-teal-950 leading-normal font-poppins rounded-2xl bg-[#E8F1EE] border"
+                      >
+                        <CiBank />
+                        {data}
+                      </span>
+                    ))}
+                  </div>
                 </div>
+                
                 {/* intro video */}
                 <div className="pr-[30px] pl-[29px]">
                   <div
@@ -1397,6 +1425,8 @@ const PublicProfilePage = () => {
                       role="button"
                       tabIndex={0}
                     >
+
+                      
                       <div
                         className={`
       flex gap-5 w-full transition-all duration-300
@@ -1425,30 +1455,17 @@ const PublicProfilePage = () => {
                   </div>
                 </div>
                 {/* verified fields */}
+
                 <div className="pl-[29px] pr-4 md:pr-[40px] mt-[16px]">
-                  <div className="flex gap-2 items-center flex-wrap">
-                    {showFoundingAdvisorBadge ? (
-                      <FoundingAdvisorBadge className="shrink-0" />
-                    ) : null}
-                    {aboutData.map((data, index) => (
-                      <span
-                        key={index}
-                        className="h-[28px] md:gap-[8px] flex items-center text-[clamp(8px,1vw,12px)] p-[10px] text-teal-950 font-semibold leading-normal font-poppins rounded-2xl bg-[#E8F1EE]"
-                      >
-                        <CiBank />
-                        {data}
-                      </span>
-                    ))}
-                  </div>
                   <div className="rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] py-[12px] pl-[18px] pr-[34px] mt-[16px] ">
                     <span className="flex items-center gap-[11px] ">
-                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
-                        {advisorScore.total}/{advisorScore.max}
-                      </h2>
-                      <span>⭐⭐⭐⭐</span>
-                      <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs font-semibold leading-normal font-poppins">
+                       <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs mr-8 font-semibold leading-normal font-poppins">
                         YVITY Credibility Score
                       </p>
+                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
+                        {advisorScore.total}/ <span className="font-normal">{advisorScore.max}</span>
+                      </h2>
+                      
                     </span>
                     <span>
                       <ProgressBar
@@ -1465,13 +1482,8 @@ const PublicProfilePage = () => {
                     {summaryData.map((item, index) => (
                       <div
                         key={index}
-                        className="w-full h-full min-h-[90px] sm:min-h-[110px] p-2 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-1.5 border border-[#E2E2E2] rounded-2xl bg-[#F0F8F8] cursor-pointer"
+                        className="w-full h-full min-h-[70px] sm:min-h-[110px] p-2 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-1.5 border border-[#E2E2E2] rounded-2xl bg-[#F0F8F8] cursor-pointer"
                       >
-                        {/* Icon */}
-                        <span className="text-lg sm:text-xl text-heading shrink-0 mb-0.5 sm:mb-1">
-                          {item.icon}
-                        </span>
-
                         {/* count */}
                         <span className="text-heading text-center font-poppins text-sm sm:text-base md:text-xl font-bold leading-none shrink-0">
                           {item.count}
@@ -1485,7 +1497,7 @@ const PublicProfilePage = () => {
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 mt-4">
+                  <div className="grid grid-cols-2 gap-2 mt-4">
                     {actions.map((item, index) => {
                       // Different conditions for each action f
                       const getLockStatus = () => {
@@ -1506,9 +1518,9 @@ const PublicProfilePage = () => {
                       const isLocked = getLockStatus();
 
                       return (
-                        <div key={index} className="relative group h-full">
+                        <div key={index} className="relative group w-full">
                           <button
-                            className="w-full h-full min-h-[80px] sm:min-h-[90px] p-2 sm:p-3 md:p-4 flex flex-col items-center justify-center text-[10px] sm:text-xs md:text-sm font-medium hover:bg-teal-950 hover:text-white transition gap-1 sm:gap-2 cursor-pointer rounded-2xl border border-[#E2E2E2] bg-[#F0F8F8]"
+                            className="w-full py-3 px-4 flex flex-row items-center justify-center text-sm font-medium text-gray-800 hover:bg-gray-100 transition gap-2 cursor-pointer rounded-md border border-gray-200 bg-[#F0F8F8]"
                             onClick={() =>
                               !isLocked &&
                               item.modal &&
@@ -1516,7 +1528,7 @@ const PublicProfilePage = () => {
                             }
                           >
                             {isLocked && (
-                              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
+                              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
                                 <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300 max-w-[90%]">
                                   <svg
                                     className="w-3.5 h-3.5 text-white shrink-0"
@@ -1541,16 +1553,16 @@ const PublicProfilePage = () => {
                             )}
 
                             <span
-                              className={`flex flex-col items-center justify-center gap-1 sm:gap-2 transition-all duration-300 w-full px-1 ${
+                              className={`flex flex-row items-center justify-center gap-2 transition-all duration-300 w-full ${
                                 isLocked
                                   ? "blur-[1.5px] group-hover:blur-[2.5px]"
                                   : ""
                               }`}
                             >
-                              <span className="text-base sm:text-lg md:text-xl shrink-0">
+                              <span className="text-sm sm:text-base shrink-0 flex items-center text-gray-500">
                                 {item.icon}
                               </span>
-                              <span className="text-center leading-tight whitespace-normal break-words w-full">
+                              <span className="leading-tight whitespace-nowrap">
                                 {item.label}
                               </span>
                             </span>
@@ -1657,6 +1669,8 @@ const PublicProfilePage = () => {
                     let Icon = MdOutlineRemoveRedEye; // Default icon
                     if (item.label.toLowerCase().includes("member"))
                       Icon = MdOutlinePeople;
+                    if (item.label.toLowerCase().includes("rating"))
+                      Icon = MdOutlineStarBorder;
                     if (item.label.toLowerCase().includes("share"))
                       Icon = MdOutlineShare;
 
@@ -1707,48 +1721,7 @@ const PublicProfilePage = () => {
             )}
 
             {/* R3 */}
-            {loading ? (
-              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-5 w-5 rounded-full" />
-                  <Skeleton className="h-4 w-28 rounded-md" />
-                </div>
-
-                {/* Details */}
-                <div className="flex flex-col gap-2 mt-1">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <Skeleton className="h-4 w-4 rounded-full" />
-                      <Skeleton className="h-3 w-40 rounded-md" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <span className="text-[var(--headings-important-text)] text-[16px] font-bold font-poppins leading-normal flex items-center gap-2">
-                  <span>
-                    <TbAlertSquareFilled className="text-[#57A5F4]" />
-                  </span>
-                  Profile Info
-                </span>
-
-                {/* Details */}
-                <div className="flex flex-col gap-2">
-                  {stats.map((item, index) => (
-                    <span
-                      key={index}
-                      className="flex flex-wrap gap-2 items-center text-[12px] font-normal text-[#6B7280] font-nunito leading-[16px]"
-                    >
-                      <span>{item.icon}</span>
-                      {item.data}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+            
           </div>
         </div>
         {/* second layer */}
