@@ -103,6 +103,7 @@ export async function GET(req, context) {
       recommendationCountResult,
       servicesResult,
       viewCountResult,
+      shareCountResult,
     ] = await Promise.all([
       supabase
         .from("advisor_testimonials")
@@ -124,6 +125,10 @@ export async function GET(req, context) {
             .eq("profile_id", profile.id)
             .eq("stats_type", "view")
         : Promise.resolve({ count: 0, error: null }),
+      supabase
+        .from("advisor_share_events")
+        .select("id", { count: "exact", head: true })
+        .eq("advisor_id", data.id),
     ]);
 
     const testimonialCount = (testimonialCountResult.data ?? []).filter(
@@ -147,6 +152,7 @@ export async function GET(req, context) {
         profile_summary: {
           testimonials: testimonialCount,
           recommendations: recommendationCount,
+          profile_shares: shareCountResult.count ?? 0,
           profile_views: viewCountResult.count ?? 0,
           clients: calculateTotalClients(servicesResult.data ?? []),
           member_since_year: data?.created_at?.slice(0, 4) || "",

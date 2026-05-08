@@ -29,10 +29,10 @@ export default function FoundingAdvisorBadge({
     <div
       className={`inline-flex items-center gap-1.5 rounded-full border border-[#F6E6BE] bg-[#FFF7E8] px-3 py-1.5 text-[#D88700] shadow-[0_2px_8px_rgba(219,132,0,0.08)] ${className}`}
     >
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFF2BF] text-[#F3B316]">
+      <span className="flex h-3 w-3 items-center justify-center rounded-full bg-[#FFF2BF] text-[#F3B316]">
         <Star className="h-3 w-3 fill-current" />
       </span>
-      <span className="font-poppins text-xs font-medium leading-none sm:text-sm">
+      <span className="font-poppins text-[12px] font-medium leading-none ">
         Founding Advisor
       </span>
     </div>

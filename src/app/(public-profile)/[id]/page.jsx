@@ -1,6 +1,11 @@
 "use client";
 import ProgressBar from "@/app/components/ui/Progressionbar";
-import { MdBarChart, MdOutlineRemoveRedEye, MdOutlinePeople, MdOutlineShare } from "react-icons/md";
+import {
+  MdBarChart,
+  MdOutlineRemoveRedEye,
+  MdOutlinePeople,
+  MdOutlineShare,
+} from "react-icons/md";
 import React, { useEffect, useState } from "react";
 import {
   BsArrowRepeat,
@@ -13,7 +18,7 @@ import {
 import {
   MdOutlineStarBorder,
   MdOutlineThumbUp,
-  MdOutlineWorkOutline
+  MdOutlineWorkOutline,
 } from "react-icons/md";
 
 import { CiBank, CiCalendar } from "react-icons/ci";
@@ -29,7 +34,6 @@ import {
 import { IoIosCall, IoIosPlay, IoMdCheckmarkCircle } from "react-icons/io";
 import {
   MdAccessTime,
-
   MdCall,
   MdLocationPin,
   MdOutlineChevronLeft,
@@ -37,7 +41,12 @@ import {
   MdSms,
   MdVerified,
 } from "react-icons/md";
-import { TbAlertSquareFilled, TbDownload, TbMail, TbPillFilled } from "react-icons/tb";
+import {
+  TbAlertSquareFilled,
+  TbDownload,
+  TbMail,
+  TbPillFilled,
+} from "react-icons/tb";
 import { useRouter } from "next/navigation";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import { IoClose, IoQrCode } from "react-icons/io5";
@@ -121,6 +130,17 @@ const isMeaningfulProfileText = (value) => {
   return text.length >= 20 || text.split(/\s+/).length >= 4;
 };
 
+const getAverageRating = (items = []) => {
+  const ratings = items
+    .map((item) => Number(item?.testimonial_rating ?? 0))
+    .filter((rating) => Number.isFinite(rating) && rating > 0);
+
+  if (!ratings.length) return 0;
+
+  const total = ratings.reduce((sum, rating) => sum + rating, 0);
+  return Number((total / ratings.length).toFixed(1));
+};
+
 const formatAdvisorLocation = (city) => {
   const value = String(city || "").trim();
   if (!value) return "";
@@ -195,8 +215,9 @@ const buildJourneySections = (entries = []) => {
       icon: meta.icon,
       themeColor: meta.themeColor,
       textColor: meta.textColor,
-      count: `${groupedEntries.length} entr${groupedEntries.length === 1 ? "y" : "ies"
-        }`,
+      count: `${groupedEntries.length} entr${
+        groupedEntries.length === 1 ? "y" : "ies"
+      }`,
       entries: groupedEntries.map((entry) => {
         const startYear = entry?.from_year;
         const endYear = entry?.is_ongoing
@@ -275,8 +296,6 @@ const PublicProfilePage = () => {
     journey: false,
   });
 
-
-
   const MODALS = {
     TESTIMONIAL: "testimonial",
     RECOMMEND: "recommend",
@@ -290,6 +309,7 @@ const PublicProfilePage = () => {
   const profileSummary = profile?.profile_summary || {
     testimonials: 0,
     recommendations: 0,
+    profile_shares: 0,
     profile_views: 0,
     clients: 0,
     member_since_year: "",
@@ -316,8 +336,7 @@ const PublicProfilePage = () => {
     advisor?.subscription_plan,
     advisor?.account_status,
   );
-  const introVideoUrl =
-    hasGoldAccess ? advisor?.intro_url?.trim() || "" : "";
+  const introVideoUrl = hasGoldAccess ? advisor?.intro_url?.trim() || "" : "";
   const introVideoTitle = user?.name
     ? `${user.name} Introduction`
     : "Advisor Introduction";
@@ -591,13 +610,16 @@ const PublicProfilePage = () => {
   const canShowAchievements = Boolean(advisor?.ispublic_achievements);
   const canShowGallery = Boolean(advisor?.ispublic_gallery);
   const canShowTestimonials = Boolean(advisor?.ispublic_testimonials);
+  const averageRating = canShowTestimonials
+    ? getAverageRating(publicTestimonials)
+    : 0;
 
   const statsData = [
     {
-      label: "Testimonials",
-      value: canShowTestimonials ? profileSummary.testimonials || 0 : 0,
+      label: "Profile Shares",
+      value: profileSummary.profile_shares || 0,
     },
-    { label: "Recommendations", value: profileSummary.recommendations || 0 },
+    { label: "Avg Rating", value: averageRating },
     { label: "Profile Views", value: profileSummary.profile_views || 0 },
     {
       label: "Member Since",
@@ -660,12 +682,12 @@ const PublicProfilePage = () => {
 
   const actions = [
     {
-      label: "Recommendations",
+      label: "Recommend",
       icon: <AiOutlineLike />,
       modal: MODALS.RECOMMEND,
     },
     {
-      label: "Testimonials",
+      label: "Give Testimonials",
       icon: <BsChatSquare />,
       modal: MODALS.TESTIMONIAL,
     },
@@ -1024,11 +1046,13 @@ const PublicProfilePage = () => {
   const credentialSentence = joinWithAnd(credentialHighlights)
     ? ` I am ${joinWithAnd(credentialHighlights)}.`
     : "";
-  const generatedHomeDescription = `I am ${advisorName}, a ${advisorProfession}${advisorLocation ? ` based in ${advisorLocation}` : ""
-    }${serviceExperienceYears
+  const generatedHomeDescription = `I am ${advisorName}, a ${advisorProfession}${
+    advisorLocation ? ` based in ${advisorLocation}` : ""
+  }${
+    serviceExperienceYears
       ? ` with over ${serviceExperienceYears} years of experience`
       : ""
-    }.${credentialSentence} My mission is to provide trusted, transparent advice that genuinely protects my clients' financial future.`;
+  }.${credentialSentence} My mission is to provide trusted, transparent advice that genuinely protects my clients' financial future.`;
   const homeDescription = isMeaningfulProfileText(advisor?.short_bio)
     ? advisor.short_bio.trim()
     : isMeaningfulProfileText(user?.bio)
@@ -1053,25 +1077,25 @@ const PublicProfilePage = () => {
     {
       count:
         canShowServices && serviceExperienceYears
-          ? formatExperienceDisplay(serviceExperienceYears)
+          ? formatExperienceDisplay(serviceExperienceYears).replace(/yrs$/i, "")
           : "0",
       icon: <MdOutlineWorkOutline />,
-      label: "Exp",
+      label: "Yrs Exp",
     },
     {
       count: `${canShowTestimonials ? profileSummary.testimonials || 0 : 0}`,
       label: "Reviews",
-      icon: <MdOutlineStarBorder />
+      icon: <MdOutlineStarBorder />,
     },
     {
       count: `${profileSummary.recommendations || 0}`,
-      label: "Recommendations",
-      icon: <MdOutlineThumbUp />
+      label: "Recomnds",
+      icon: <MdOutlineThumbUp />,
     },
     {
       count: `${canShowServices ? serviceClientCount : 0}`,
       label: "Happy Clients",
-      icon: <MdOutlinePeople />
+      icon: <MdOutlinePeople />,
     },
   ];
 
@@ -1222,37 +1246,37 @@ const PublicProfilePage = () => {
           {/* left Portion */}
           <div className="relative rounded-2xl bg-white shadow-sm flex-1">
             <div className="mb-[45px] w-full rounded-t-2xl overflow-visible relative">
-             <div className="w-full h-[180px] sm:h-[220px] md:h-[250px] lg:h-[280px] rounded-t-2xl overflow-hidden relative">
-    {user?.banner_image_url ? (
-      <Image
-        src={user.banner_image_url}
-        alt="Profile banner"
-        fill
-        sizes="(min-width: 1024px) 70vw, 100vw"
-        className="object-cover rounded-t-2xl"
-        priority
-      />
-    ) : (
-      <Image
-        src="/advisor_banner_image.jpg"
-        alt="Default banner"
-        fill
-        unoptimized
-        sizes="(min-width: 1024px) 70vw, 100vw"
-        className="object-cover rounded-t-2xl"
-      />
-    )}
-    
-    {/* ===== This new line adds the gradient overlay effect ===== */}
-    <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" />
-  </div>
+              <div className="w-full h-[180px] sm:h-[220px] md:h-[250px] lg:h-[280px] rounded-t-2xl overflow-hidden relative">
+                {user?.banner_image_url ? (
+                  <Image
+                    src={user.banner_image_url}
+                    alt="Profile banner"
+                    fill
+                    sizes="(min-width: 1024px) 70vw, 100vw"
+                    className="object-cover rounded-t-2xl"
+                    priority
+                  />
+                ) : (
+                  <Image
+                    src="/advisor_banner_image.jpg"
+                    alt="Default banner"
+                    fill
+                    unoptimized
+                    sizes="(min-width: 1024px) 70vw, 100vw"
+                    className="object-cover rounded-t-2xl"
+                  />
+                )}
+
+                {/* ===== This new line adds the gradient overlay effect ===== */}
+                {/* <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" /> */}
+              </div>
               {/* profile circle */}
               {loading ? (
                 <span className="absolute bottom-[-30px] md:bottom-[-35px] left-4 md:left-[30px] z-10">
                   <Skeleton className="h-16 w-16 sm:h-20 sm:w-20 md:h-22 md:w-22 rounded-full" />
                 </span>
               ) : (
-                <span className="absolute bottom-[-30px] left-4 z-10 h-16 w-16 rounded-full md:bottom-[-35px] md:left-[30px] sm:h-20 sm:w-20 md:h-22 md:w-22">
+                <span className="absolute bottom-[-30px] left-4 z-10 h-25  w-25 rounded-full md:bottom-[-35px] md:left-[30px] sm:h-20 sm:w-20 md:h-22 md:w-22">
                   <span className="relative block h-full w-full overflow-hidden rounded-full bg-[#0A4A4A] text-white ring-[3px] ring-white">
                     {user?.selfie_url ? (
                       <Image
@@ -1334,20 +1358,16 @@ const PublicProfilePage = () => {
               <>
                 <div className="px-4 md:px-6 md:flex justify-between">
                   <span className="flex flex-col gap-1">
-                    <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-cormorant">
+                    <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-poppins">
                       {user?.name}
                     </p>
-                    <span className="flex gap-2 items-center">
-                      <FiCheckCircle className="text-[#0A4A4A]" />
-                      <p className="">Identity Verified</p>
-                    </span>
-                    <p className="text-gray-700 text-[10px] sm:text-xs md:text-xs font-normal leading-4 font-poppins">
-                      {`${user?.profession} • ${user?.city}`}
 
+                    <p className="text-gray-700 text-xs font-normal leading-4 font-poppins">
+                      {`${user?.profession} • ${user?.city}`}
                     </p>
                   </span>
 
-                  <div className="text-teal-950 text-[clamp(8px,1vw,12px)] font-medium leading-4  font-poppins pr-6 flex gap-3 mt-3">
+                  <div className="text-teal-950 text-sm font-medium leading-4  font-poppins pr-6 flex gap-3 mt-3">
                     {topServiceItems.map((item, index) => (
                       <span
                         key={index}
@@ -1360,7 +1380,23 @@ const PublicProfilePage = () => {
                       </span>
                     ))}
                   </div>
+
+                  <div className="flex gap-2 items-center flex-wrap mt-2 md:mt-0">
+                    {showFoundingAdvisorBadge ? (
+                        <FoundingAdvisorBadge className="shrink-0" />
+                      ) : null}
+                    {aboutData.map((data, index) => (
+                      <span
+                        key={index}
+                        className="h-[28px] md:gap-[8px] flex items-center text-[12px] p-[10px] text-teal-950 leading-normal font-poppins rounded-2xl bg-[#E8F1EE] border"
+                      >
+                        <CiBank />
+                        {data}
+                      </span>
+                    ))}
+                  </div>
                 </div>
+                
                 {/* intro video */}
                 <div className="pr-[30px] pl-[29px]">
                   <div
@@ -1383,6 +1419,8 @@ const PublicProfilePage = () => {
                       role="button"
                       tabIndex={0}
                     >
+
+                      
                       <div
                         className={`
       flex gap-5 w-full transition-all duration-300
@@ -1411,30 +1449,17 @@ const PublicProfilePage = () => {
                   </div>
                 </div>
                 {/* verified fields */}
+
                 <div className="pl-[29px] pr-4 md:pr-[40px] mt-[16px]">
-                  <div className="flex gap-2 items-center flex-wrap">
-                    {showFoundingAdvisorBadge ? (
-                        <FoundingAdvisorBadge className="shrink-0" />
-                      ) : null}
-                    {aboutData.map((data, index) => (
-                      <span
-                        key={index}
-                        className="h-[28px] md:gap-[8px] flex items-center text-[clamp(8px,1vw,12px)] p-[10px] text-teal-950 font-semibold leading-normal font-poppins rounded-2xl bg-[#E8F1EE]"
-                      >
-                        <CiBank />
-                        {data}
-                      </span>
-                    ))}
-                  </div>
                   <div className="rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] py-[12px] pl-[18px] pr-[34px] mt-[16px] ">
                     <span className="flex items-center gap-[11px] ">
-                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
-                        {advisorScore.total}/{advisorScore.max}
-                      </h2>
-                      <span>⭐⭐⭐⭐</span>
-                      <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs font-semibold leading-normal font-poppins">
+                       <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs mr-8 font-semibold leading-normal font-poppins">
                         YVITY Credibility Score
                       </p>
+                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
+                        {advisorScore.total}/ <span className="font-normal">{advisorScore.max}</span>
+                      </h2>
+                      
                     </span>
                     <span>
                       <ProgressBar
@@ -1451,13 +1476,8 @@ const PublicProfilePage = () => {
                     {summaryData.map((item, index) => (
                       <div
                         key={index}
-                        className="w-full h-full min-h-[90px] sm:min-h-[110px] p-2 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-1.5 border border-[#E2E2E2] rounded-2xl bg-[#F0F8F8] cursor-pointer"
+                        className="w-full h-full min-h-[70px] sm:min-h-[110px] p-2 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-1.5 border border-[#E2E2E2] rounded-2xl bg-[#F0F8F8] cursor-pointer"
                       >
-                        {/* Icon */}
-                        <span className="text-lg sm:text-xl text-heading shrink-0 mb-0.5 sm:mb-1">
-                          {item.icon}
-                        </span>
-
                         {/* count */}
                         <span className="text-heading text-center font-poppins text-sm sm:text-base md:text-xl font-bold leading-none shrink-0">
                           {item.count}
@@ -1471,7 +1491,7 @@ const PublicProfilePage = () => {
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 mt-4">
+                  <div className="grid grid-cols-2 gap-2 mt-4">
                     {actions.map((item, index) => {
                       // Different conditions for each action f
                       const getLockStatus = () => {
@@ -1492,9 +1512,9 @@ const PublicProfilePage = () => {
                       const isLocked = getLockStatus();
 
                       return (
-                        <div key={index} className="relative group h-full">
+                        <div key={index} className="relative group w-full">
                           <button
-                            className="w-full h-full min-h-[80px] sm:min-h-[90px] p-2 sm:p-3 md:p-4 flex flex-col items-center justify-center text-[10px] sm:text-xs md:text-sm font-medium hover:bg-teal-950 hover:text-white transition gap-1 sm:gap-2 cursor-pointer rounded-2xl border border-[#E2E2E2] bg-[#F0F8F8]"
+                            className="w-full py-3 px-4 flex flex-row items-center justify-center text-sm font-medium text-gray-800 hover:bg-gray-100 transition gap-2 cursor-pointer rounded-md border border-gray-200 bg-[#F0F8F8]"
                             onClick={() =>
                               !isLocked &&
                               item.modal &&
@@ -1502,7 +1522,7 @@ const PublicProfilePage = () => {
                             }
                           >
                             {isLocked && (
-                              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
+                              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
                                 <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300 max-w-[90%]">
                                   <svg
                                     className="w-3.5 h-3.5 text-white shrink-0"
@@ -1527,11 +1547,16 @@ const PublicProfilePage = () => {
                             )}
 
                             <span
-                              className={`flex flex-col items-center justify-center gap-1 sm:gap-2 transition-all duration-300 w-full px-1 ${isLocked ? "blur-[1.5px] group-hover:blur-[2.5px]" : ""
-                                }`}
+                              className={`flex flex-row items-center justify-center gap-2 transition-all duration-300 w-full ${
+                                isLocked
+                                  ? "blur-[1.5px] group-hover:blur-[2.5px]"
+                                  : ""
+                              }`}
                             >
-                              <span className="text-base sm:text-lg md:text-xl shrink-0">{item.icon}</span>
-                              <span className="text-center leading-tight whitespace-normal break-words w-full">
+                              <span className="text-sm sm:text-base shrink-0 flex items-center text-gray-500">
+                                {item.icon}
+                              </span>
+                              <span className="leading-tight whitespace-nowrap">
                                 {item.label}
                               </span>
                             </span>
@@ -1539,8 +1564,6 @@ const PublicProfilePage = () => {
                         </div>
                       );
                     })}
-
-
                   </div>
                   {/* Full width button */}
                   <div className="relative group col-span-1 sm:col-span-2 mt-3">
@@ -1717,8 +1740,6 @@ const PublicProfilePage = () => {
                 </div>
               </div>
             ) : (
-
-
               <div className="w-full px-[17px] py-[23px] flex flex-col gap-[15px] rounded-2xl bg-white shadow-soft">
                 {/* Heading */}
                 <span className="text-[var(--headings-important-text)] text-[16px] font-bold font-poppins leading-normal flex items-center gap-[15px]">
@@ -1736,8 +1757,12 @@ const PublicProfilePage = () => {
                   {statsData.map((item, index) => {
                     // Dynamic icon selection based on the label text
                     let Icon = MdOutlineRemoveRedEye; // Default icon
-                    if (item.label.toLowerCase().includes("member")) Icon = MdOutlinePeople;
-                    if (item.label.toLowerCase().includes("share")) Icon = MdOutlineShare;
+                    if (item.label.toLowerCase().includes("member"))
+                      Icon = MdOutlinePeople;
+                    if (item.label.toLowerCase().includes("rating"))
+                      Icon = MdOutlineStarBorder;
+                    if (item.label.toLowerCase().includes("share"))
+                      Icon = MdOutlineShare;
 
                     return (
                       <div
@@ -1786,48 +1811,7 @@ const PublicProfilePage = () => {
             )}
 
             {/* R3 */}
-            {loading ? (
-              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-5 w-5 rounded-full" />
-                  <Skeleton className="h-4 w-28 rounded-md" />
-                </div>
-
-                {/* Details */}
-                <div className="flex flex-col gap-2 mt-1">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <Skeleton className="h-4 w-4 rounded-full" />
-                      <Skeleton className="h-3 w-40 rounded-md" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="w-full py-[23px] pl-[20px] pr-[53px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <span className="text-[var(--headings-important-text)] text-[16px] font-bold font-poppins leading-normal flex items-center gap-2">
-                  <span>
-                    <TbAlertSquareFilled className="text-[#57A5F4]" />
-                  </span>
-                  Profile Info
-                </span>
-
-                {/* Details */}
-                <div className="flex flex-col gap-2">
-                  {stats.map((item, index) => (
-                    <span
-                      key={index}
-                      className="flex flex-wrap gap-2 items-center text-[12px] font-normal text-[#6B7280] font-nunito leading-[16px]"
-                    >
-                      <span>{item.icon}</span>
-                      {item.data}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+            
           </div>
         </div>
         {/* second layer */}
@@ -1835,42 +1819,43 @@ const PublicProfilePage = () => {
           <div className="border-b border-[#E8F4F4] border-highlights rounded-t-2xl flex overflow-x-auto no-scrollbar md:pl-10">
             {loading
               ? [1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="p-[10px]">
-                  <Skeleton className="h-4 w-20 rounded-md" />
-                </div>
-              ))
+                  <div key={i} className="p-[10px]">
+                    <Skeleton className="h-4 w-20 rounded-md" />
+                  </div>
+                ))
               : footerheadings.map(
-                (heading, index) =>
-                  heading.isvisible && (
-                    <button
-                      key={index}
-                      onClick={() => setActiveTab(heading.name)}
-                      className="relative font-poppins p-[10px] text-center text-[clamp(10px,1vw,14px)] cursor-pointer text-sm font-bold"
-                    >
-                      <span
-                        className={`${activeTab === heading.name
-                          ? "text-primary-900"
-                          : "text-gray-400"
-                          }`}
+                  (heading, index) =>
+                    heading.isvisible && (
+                      <button
+                        key={index}
+                        onClick={() => setActiveTab(heading.name)}
+                        className="relative font-poppins p-[10px] text-center text-[clamp(10px,1vw,14px)] cursor-pointer text-sm font-bold"
                       >
-                        {heading.name}
-                      </span>
+                        <span
+                          className={`${
+                            activeTab === heading.name
+                              ? "text-primary-900"
+                              : "text-gray-400"
+                          }`}
+                        >
+                          {heading.name}
+                        </span>
 
-                      {/* Animated underline */}
-                      {activeTab === heading.name && (
-                        <motion.div
-                          layoutId="footerTabUnderline"
-                          className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-primary-900 rounded-full"
-                          transition={{
-                            type: "spring",
-                            stiffness: 500,
-                            damping: 35,
-                          }}
-                        />
-                      )}
-                    </button>
-                  ),
-              )}
+                        {/* Animated underline */}
+                        {activeTab === heading.name && (
+                          <motion.div
+                            layoutId="footerTabUnderline"
+                            className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-primary-900 rounded-full"
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 35,
+                            }}
+                          />
+                        )}
+                      </button>
+                    ),
+                )}
           </div>
 
           {/* Dynamic content */}
@@ -1934,24 +1919,27 @@ const PublicProfilePage = () => {
 
                       {/* === Companies Associated Section === */}
                       {canShowServices && displayCompanyItems.length > 0 && (
-                       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
-  <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-    Companies Associated
-  </h3>
-  
-  {/* Added overflow-x-auto and increased gap */}
-  <div className="flex overflow-x-auto items-center gap-3 sm:gap-4 pb-2">
-    {(companyNames.length ? companyNames : ["No companies added"]).map((company, index) => (
-      <span
-        key={index}
-        /* Added shrink-0, whitespace-nowrap, larger padding, and rounded-2xl */
-        className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
-      >
-        {company}
-      </span>
-    ))}
-  </div>
-</div>
+                        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
+                          <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                            Companies Associated
+                          </h3>
+
+                          {/* Added overflow-x-auto and increased gap */}
+                          <div className="flex overflow-x-auto items-center gap-3 sm:gap-4 pb-2">
+                            {(companyNames.length
+                              ? companyNames
+                              : ["No companies added"]
+                            ).map((company, index) => (
+                              <span
+                                key={index}
+                                /* Added shrink-0, whitespace-nowrap, larger padding, and rounded-2xl */
+                                className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
+                              >
+                                {company}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       )}
 
                       {/* === Latest Achievements Section === */}
@@ -1971,97 +1959,133 @@ const PublicProfilePage = () => {
                             )}
                           </div>
                           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                            {publicAchievements.slice(0, 3).map((achievement) => (
-                              <div key={achievement.id} className="min-w-[180px] sm:min-w-[220px]">
-                                <LatestAchievementCard
-                                  data={achievement}
-                                  ShowActions={false}
-                                />
-                              </div>
-                            ))}
+                            {publicAchievements
+                              .slice(0, 3)
+                              .map((achievement) => (
+                                <div
+                                  key={achievement.id}
+                                  className="min-w-[180px] sm:min-w-[220px]"
+                                >
+                                  <LatestAchievementCard
+                                    data={achievement}
+                                    ShowActions={false}
+                                  />
+                                </div>
+                              ))}
                           </div>
                         </div>
                       )}
 
                       {/* === Latest Testimonials Section === */}
                       {/* === Latest Testimonials Section === */}
-{canShowTestimonials && publicTestimonials.length > 0 && (
-  <div className="flex flex-col gap-3">
-    
-    {/* Header & View All Button */}
-    <div className="flex items-center justify-between">
-      <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-        Latest Testimonials
-      </h3>
-      {/* Only show "View All" if there are more than 2 testimonials */}
-      {publicTestimonials.length > 2 && (
-        <button
-          onClick={() => setActiveTab("Testimonials")}
-          className="text-[#E8A317] hover:text-[#C58B12] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap transition-colors"
-        >
-          View All &rarr;
-        </button>
-      )}
-    </div>
+                      {canShowTestimonials && publicTestimonials.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                          {/* Header & View All Button */}
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                              Latest Testimonials
+                            </h3>
+                            {/* Only show "View All" if there are more than 2 testimonials */}
+                            {publicTestimonials.length > 2 && (
+                              <button
+                                onClick={() => setActiveTab("Testimonials")}
+                                className="text-[#E8A317] hover:text-[#C58B12] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap transition-colors"
+                              >
+                                View All &rarr;
+                              </button>
+                            )}
+                          </div>
 
-    {/* Scrollable Container (Shows max 2) */}
-    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-      {/* slice(0, 2) ensures only the first 2 are rendered */}
-      {publicTestimonials.slice(0, 2).map((testimonial, idx) => (
-        <div
-          key={testimonial.id || idx}
-          className="min-w-[240px] sm:min-w-[280px] max-w-[320px] flex-shrink-0 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2 shadow-sm"
-        >
-          {/* Media Type Tag */}
-          {(testimonial.testimonial_type || testimonial.type) === "audio" ? (
-            <>
-              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Audio</span>
-              {testimonial.media_url ? (
-                <audio controls className="w-full h-8 my-auto" src={testimonial.media_url} />
-              ) : (
-                <div className="flex flex-col items-center my-auto gap-1">
-                  <span className="text-2xl text-[#0A4A4A]">&#9654;</span>
-                  <span className="text-xs text-gray-400">No audio provided</span>
-                </div>
-              )}
-            </>
-          ) : (testimonial.testimonial_type || testimonial.type) === "video" ? (
-            <>
-              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Video</span>
-              {testimonial.media_url ? (
-                <video controls className="w-full h-[100px] rounded-md object-cover bg-black mt-1">
-                  <source src={testimonial.media_url} type="video/mp4" />
-                </video>
-              ) : (
-                <div className="flex flex-col items-center my-auto gap-1">
-                  <FaPlayCircle className="text-2xl text-[#0A4A4A]" />
-                  <span className="text-xs text-gray-400">No video provided</span>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">Text</span>
-              <p className="text-gray-600 text-sm leading-5 line-clamp-3 font-nunito my-auto">
-                {testimonial.content || testimonial.message || ""}
-              </p>
-            </>
-          )}
+                          {/* Scrollable Container (Shows max 2) */}
+                          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                            {/* slice(0, 2) ensures only the first 2 are rendered */}
+                            {publicTestimonials
+                              .slice(0, 2)
+                              .map((testimonial, idx) => (
+                                <div
+                                  key={testimonial.id || idx}
+                                  className="min-w-[240px] sm:min-w-[280px] max-w-[320px] flex-shrink-0 bg-white p-4 rounded-2xl border border-[#E2E2E2] flex flex-col gap-2 shadow-sm"
+                                >
+                                  {/* Media Type Tag */}
+                                  {(testimonial.testimonial_type ||
+                                    testimonial.type) === "audio" ? (
+                                    <>
+                                      <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">
+                                        Audio
+                                      </span>
+                                      {testimonial.media_url ? (
+                                        <audio
+                                          controls
+                                          className="w-full h-8 my-auto"
+                                          src={testimonial.media_url}
+                                        />
+                                      ) : (
+                                        <div className="flex flex-col items-center my-auto gap-1">
+                                          <span className="text-2xl text-[#0A4A4A]">
+                                            &#9654;
+                                          </span>
+                                          <span className="text-xs text-gray-400">
+                                            No audio provided
+                                          </span>
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (testimonial.testimonial_type ||
+                                      testimonial.type) === "video" ? (
+                                    <>
+                                      <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">
+                                        Video
+                                      </span>
+                                      {testimonial.media_url ? (
+                                        <video
+                                          controls
+                                          className="w-full h-[100px] rounded-md object-cover bg-black mt-1"
+                                        >
+                                          <source
+                                            src={testimonial.media_url}
+                                            type="video/mp4"
+                                          />
+                                        </video>
+                                      ) : (
+                                        <div className="flex flex-col items-center my-auto gap-1">
+                                          <FaPlayCircle className="text-2xl text-[#0A4A4A]" />
+                                          <span className="text-xs text-gray-400">
+                                            No video provided
+                                          </span>
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="text-xs font-medium text-[#0A4A4A] bg-[#E8F4F4] px-2 py-0.5 rounded-full self-end">
+                                        Text
+                                      </span>
+                                      <p className="text-gray-600 text-sm leading-5 line-clamp-3 font-nunito my-auto">
+                                        {testimonial.content ||
+                                          testimonial.message ||
+                                          ""}
+                                      </p>
+                                    </>
+                                  )}
 
-          {/* Rating and Name Footer */}
-          <div className="flex items-center gap-1 mt-auto pt-2 border-t border-gray-100">
-            <span className="text-yellow-500 text-sm">
-              {"★".repeat(testimonial.testimonial_rating || testimonial.rating || 5)}
-            </span>
-            <span className="text-xs font-semibold text-gray-700 ml-1 truncate">
-              - {testimonial.name || "Anonymous"}
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
+                                  {/* Rating and Name Footer */}
+                                  <div className="flex items-center gap-1 mt-auto pt-2 border-t border-gray-100">
+                                    <span className="text-yellow-500 text-sm">
+                                      {"★".repeat(
+                                        testimonial.testimonial_rating ||
+                                          testimonial.rating ||
+                                          5,
+                                      )}
+                                    </span>
+                                    <span className="text-xs font-semibold text-gray-700 ml-1 truncate">
+                                      - {testimonial.name || "Anonymous"}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
 
                       {/* === Latest Services Section === */}
                       {canShowServices && publicServices.length > 0 && (
@@ -2080,65 +2104,74 @@ const PublicProfilePage = () => {
                             )}
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <ServiceSection data={publicServices.slice(0, 2)} ShowActions={false} />
+                            <ServiceSection
+                              data={publicServices.slice(0, 2)}
+                              ShowActions={false}
+                            />
                           </div>
                         </div>
                       )}
 
                       {/* === Specialization Section === */}
-                      {canShowServices && displaySpecializationItems.length > 0 && (
-                        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
-  <h3 className="text-[14px] sm:text-[16px] font-bold text-gray-900 font-poppins">
-    Specialization
-  </h3>
-  
-  {/* 1. Removed 'flex-wrap' */}
-  {/* 2. Added 'overflow-x-auto' to enable horizontal scrolling */}
-  {/* 3. Added 'pb-2' (optional) to give the scrollbar some breathing room */}
-  <div className="flex overflow-x-auto items-center gap-2 sm:gap-3 pb-2">
-    {displaySpecializationItems.map((specialization, index) => (
-      <span
-        key={index}
-        /* 1. Increased padding to px-6 py-4 (mobile) and px-8 py-6 (desktop) */
-        /* 2. Increased border radius to rounded-2xl to match the softer look */
-        /* 3. Bumped text size slightly to balance the larger box */
-        className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
-      >
-        {specialization}
-      </span>
-    ))}
-  </div>
-</div>
-                      )}
+                      {canShowServices &&
+                        displaySpecializationItems.length > 0 && (
+                          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
+                            <h3 className="text-[14px] sm:text-[16px] font-bold text-gray-900 font-poppins">
+                              Specialization
+                            </h3>
+
+                            {/* 1. Removed 'flex-wrap' */}
+                            {/* 2. Added 'overflow-x-auto' to enable horizontal scrolling */}
+                            {/* 3. Added 'pb-2' (optional) to give the scrollbar some breathing room */}
+                            <div className="flex overflow-x-auto items-center gap-2 sm:gap-3 pb-2">
+                              {displaySpecializationItems.map(
+                                (specialization, index) => (
+                                  <span
+                                    key={index}
+                                    /* 1. Increased padding to px-6 py-4 (mobile) and px-8 py-6 (desktop) */
+                                    /* 2. Increased border radius to rounded-2xl to match the softer look */
+                                    /* 3. Bumped text size slightly to balance the larger box */
+                                    className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
+                                  >
+                                    {specialization}
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          </div>
+                        )}
 
                       {/* === Latest Journey Section === */}
-                      {canShowProfessional && publicJourneySections.length > 0 && (
-                        <div className="flex flex-col gap-3">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-                              Professional Journey
-                            </h3>
-                            {publicJourneySections.length > 1 && (
-                              <button
-                                onClick={() => setActiveTab("Journey")}
-                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                              >
-                                View All &rarr;
-                              </button>
-                            )}
+                      {canShowProfessional &&
+                        publicJourneySections.length > 0 && (
+                          <div className="flex flex-col gap-3">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
+                                Professional Journey
+                              </h3>
+                              {publicJourneySections.length > 1 && (
+                                <button
+                                  onClick={() => setActiveTab("Journey")}
+                                  className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                                >
+                                  View All &rarr;
+                                </button>
+                              )}
+                            </div>
+                            {publicJourneySections
+                              .slice(0, 1)
+                              .map((section) => (
+                                <JourneySection
+                                  key={section.id}
+                                  data={{
+                                    ...section,
+                                    entries: section.entries.slice(0, 2),
+                                  }}
+                                  showActions={false}
+                                />
+                              ))}
                           </div>
-                          {publicJourneySections.slice(0, 1).map((section) => (
-                            <JourneySection
-                              key={section.id}
-                              data={{
-                                ...section,
-                                entries: section.entries.slice(0, 2),
-                              }}
-                              showActions={false}
-                            />
-                          ))}
-                        </div>
-                      )}
+                        )}
 
                       {/* === Latest Gallery Section === */}
                       {canShowGallery && publicGallery.length > 0 && (
@@ -2171,7 +2204,8 @@ const PublicProfilePage = () => {
                       {/* Private services fallback */}
                       {!canShowServices && (
                         <div className="rounded-2xl border border-[#d7e7e6] bg-[#f5fbfa] px-4 py-4 text-sm text-[#55706f] font-poppins">
-                          Service details are currently private on this public profile.
+                          Service details are currently private on this public
+                          profile.
                         </div>
                       )}
                     </div>
@@ -2265,7 +2299,6 @@ const PublicProfilePage = () => {
                   )}
                 </motion.div>
               </AnimatePresence>
-
             )}
           </div>
         </div>
@@ -2367,10 +2400,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Helpful & Honest")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Helpful & Honest")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }
+    ${
+      selectedReasons.includes("Helpful & Honest")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }
   `}
                 >
                   <span className="text-xl">🤝</span>
@@ -2382,10 +2416,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Expert Knowledge")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Expert Knowledge")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }
+    ${
+      selectedReasons.includes("Expert Knowledge")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }
   `}
                 >
                   <span className="text-xl">🏆</span>
@@ -2397,10 +2432,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Quick Response")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Quick Response")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }`}
+    ${
+      selectedReasons.includes("Quick Response")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
                 >
                   <span className="text-xl text-orange-500">⚡</span>
                   <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
@@ -2411,10 +2447,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Best Policy Advice")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Best Policy Advice")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }`}
+    ${
+      selectedReasons.includes("Best Policy Advice")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
                 >
                   <span className="text-xl">💯</span>
                   <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
@@ -2425,10 +2462,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Trustworthy")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Trustworthy")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }`}
+    ${
+      selectedReasons.includes("Trustworthy")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
                 >
                   <span className="text-xl text-blue-400">🛡️</span>
                   <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">
@@ -2439,10 +2477,11 @@ const PublicProfilePage = () => {
                 <button
                   onClick={() => toggleReason("Great Experience")}
                   className={`flex flex-col items-center justify-center gap-2 p-3 sm:p-4 bg-slate-50 border rounded-3xl transition-all group min-h-[90px] sm:min-h-[110px]
-    ${selectedReasons.includes("Great Experience")
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
-                    }`}
+    ${
+      selectedReasons.includes("Great Experience")
+        ? "border-emerald-500 bg-emerald-50"
+        : "border-slate-100 hover:border-emerald-500 hover:bg-emerald-50"
+    }`}
                 >
                   <span className="text-xl">😊</span>
                   <span className="text-slate-600 font-bold text-[0.75rem] sm:text-[0.8rem] text-center leading-tight break-words group-hover:text-emerald-800">

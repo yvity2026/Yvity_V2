@@ -1096,10 +1096,7 @@ const PublicViewPage = () => {
                     <p className="text-[#111827] text-[18px] sm:text-[20px] md:text-[24px] font-bold leading-normal font-cormorant">
                       {user?.name}
                     </p>
-                    <span className="flex gap-2 items-center">
-                      <FiCheckCircle className="text-[#0A4A4A]" />
-                      <p className="">Identity Verified</p>
-                    </span>
+                   
                     <p className="text-gray-700 text-[10px] sm:text-xs md:text-xs font-normal leading-4 font-poppins">
                       {`${user?.profession} • ${user?.city}`}
                     </p>
