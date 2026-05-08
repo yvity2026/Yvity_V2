@@ -77,12 +77,15 @@ const COMPANY_OPTIONS = {
 const getEmptyForm = () => ({
   serviceType: "",
   company: "",
+  companyLogoUrl: "",
   experience: "",
   fromYear: "",
   toYear: "",
   isCurrentlyWorking: false, // NEW: Added checkbox state
   numberOfClients: "",
+  numberOfClimes: "",
   services: [""],
+  shortSummary: "",
 });
 
 const initialServices = [
@@ -114,11 +117,13 @@ export default function Page() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isLogoUploading, setIsLogoUploading] = useState(false);
 
   const [form, setForm] = useState(getEmptyForm());
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
   const [companySearchTerm, setCompanySearchTerm] = useState("");
   const companyDropdownRef = useRef(null);
+  const companyLogoInputRef = useRef(null);
   const companyOptions = COMPANY_OPTIONS[form.serviceType] || [];
   const isOtherServiceType = form.serviceType === "Other";
   const filteredCompanyOptions = companyOptions.filter((option) =>
@@ -152,6 +157,14 @@ export default function Page() {
       (isNaN(form.numberOfClients) || Number(form.numberOfClients) < 0)
     ) {
       toast.error("Enter a valid number of clients");
+      return false;
+    }
+
+    if (
+      form.numberOfClimes &&
+      (isNaN(form.numberOfClimes) || Number(form.numberOfClimes) < 0)
+    ) {
+      toast.error("Enter a valid number of climes");
       return false;
     }
 
@@ -195,6 +208,47 @@ export default function Page() {
     const updated = [...form.services];
     updated[index] = value;
     setForm((prev) => ({ ...prev, services: updated }));
+  };
+
+  const uploadCompanyLogo = async (file) => {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File size must be less than 5MB");
+      return;
+    }
+
+    try {
+      setIsLogoUploading(true);
+      const uploadFormData = new FormData();
+      uploadFormData.append("image", file);
+
+      const res = await fetch("/api/advisor/services/logo", {
+        method: "POST",
+        body: uploadFormData,
+      });
+
+      const result = await res.json();
+
+      if (!res.ok || !result.success) {
+        throw new Error(result.message || "Failed to upload company logo");
+      }
+
+      handleChange("companyLogoUrl", result.data.company_logo_url);
+      toast.success("Company logo uploaded successfully");
+    } catch (error) {
+      toast.error(error.message || "Failed to upload company logo");
+    } finally {
+      setIsLogoUploading(false);
+      if (companyLogoInputRef.current) {
+        companyLogoInputRef.current.value = "";
+      }
+    }
   };
 
   const { trigger, clearTrigger } = useModal();
@@ -373,6 +427,14 @@ export default function Page() {
       return false;
     }
 
+    if (
+      form.numberOfClimes &&
+      (isNaN(form.numberOfClimes) || Number(form.numberOfClimes) < 0)
+    ) {
+      toast.error("Enter a valid number of climes");
+      return false;
+    }
+
     if (!form.services.length) {
       toast.error("At least one service is required");
       return false;
@@ -468,6 +530,7 @@ export default function Page() {
             setForm({
               serviceType: service.service_type,
               company: service.company,
+              companyLogoUrl: service.company_logo_url || "",
               experience: service.experience_years,
               fromYear: extractYear(service.from_year),
               toYear: extractYear(service.to_year),
@@ -477,7 +540,13 @@ export default function Page() {
                   service.no_of_clients === undefined
                   ? ""
                   : String(service.no_of_clients),
+              numberOfClimes:
+                service.number_of_climes === null ||
+                service.number_of_climes === undefined
+                  ? ""
+                  : String(service.number_of_climes),
               services: service.key_services || [""],
+              shortSummary: service.short_summary || "",
             });
           }}
           setDeleteId={setDeleteId}
@@ -487,12 +556,12 @@ export default function Page() {
       {/* ADD SERVICE MODAL */}
       {isService && (
         <ModalWrapper onClose={closeAddServiceModal}>
-          <div className="bg-white w-[92vw] sm:w-[85vw] md:w-[70vw] lg:w-[50vw] max-w-lg overflow-y-scroll max-h-[543px] flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-auto no-scrollbar">
+          <div className="bg-white w-[92vw] sm:w-[85vw] md:w-[70vw] lg:w-[50vw] max-w-lg overflow-y-scroll max-h-[543px] flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-auto no-scrollbar z-9999">
             <div className="px-8 py-5 flex justify-between items-center border-b border-gray-100">
               <div className="flex items-center gap-3">
                 <FaPlus className="text-[#6333C0] text-lg" />
                 <h2 className="text-xl font-bold text-slate-900">
-                  Add Service
+                  Add New Service
                 </h2>
               </div>
               <button
@@ -612,11 +681,58 @@ export default function Page() {
                 )}
               </div>
 
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-800 text-[0.95rem]">
+                  Company Logo
+                </label>
+                <input
+                  ref={companyLogoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => uploadCompanyLogo(e.target.files?.[0])}
+                />
+                <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-[#FAFCFB] px-5 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-slate-600">
+                      {form.companyLogoUrl
+                        ? "Company logo uploaded"
+                        : "Upload company logo"}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isLogoUploading}
+                      onClick={() => companyLogoInputRef.current?.click()}
+                      className="rounded-lg bg-[#0A4A4A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#083a38] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                    >
+                      {isLogoUploading ? "Uploading..." : "Choose File"}
+                    </button>
+                  </div>
+
+                  {form.companyLogoUrl && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                      <span className="truncate text-xs text-slate-500">
+                        Logo uploaded successfully
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleChange("companyLogoUrl", "")}
+                        className="text-xs font-semibold text-red-500 hover:text-red-600 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Dates */}
+              <h className="text-sm font-semibold -mb-3">Duration</h>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-800 text-[0.95rem]">
-                    From Year
+                    From
                   </label>
                   <input
                     type="date"
@@ -628,7 +744,7 @@ export default function Page() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-800 text-[0.95rem]">
-                    To Year
+                    To
                   </label>
                   {/* NEW: Disable logic and clearing value if currently working */}
                   <input
@@ -663,23 +779,43 @@ export default function Page() {
                 </label>
               </div>
 
-              {/* Number of Clients */}
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-800 text-[0.95rem]">
-                  Number of Clients
-                </label>
-                <input
-                  value={form.numberOfClients}
-                  onChange={(e) =>
-                    handleChange(
-                      "numberOfClients",
-                      e.target.value.replace(/\D/g, "")
-                    )
-                  }
-                  inputMode="numeric"
-                  className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
-                  placeholder="e.g. 250"
-                />
+              {/* Number of Clients / Climes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    Number of Clients
+                  </label>
+                  <input
+                    value={form.numberOfClients}
+                    onChange={(e) =>
+                      handleChange(
+                        "numberOfClients",
+                        e.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    inputMode="numeric"
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 250"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    Number Of Claims
+                  </label>
+                  <input
+                    value={form.numberOfClimes}
+                    onChange={(e) =>
+                      handleChange(
+                        "numberOfClimes",
+                        e.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    inputMode="numeric"
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 120"
+                  />
+                </div>
               </div>
 
               {/* Dynamic Services Section */}
@@ -713,11 +849,26 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={addServicePoint}
-                  className="flex items-center gap-2 text-[#0D6060] font-bold text-base mt-1 w-fit hover:opacity-80 transition-opacity cursor-pointer"
+                  className="flex items-center gap-2 text-[#0D6060] font-bold text-xs mt-1 w-fit hover:opacity-80 transition-opacity cursor-pointer"
                 >
                   <FaPlus size={14} />
                   Add Point
                 </button>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-800 text-[0.95rem]">
+                  Short Summary
+                </label>
+                <textarea
+                  value={form.shortSummary}
+                  onChange={(e) =>
+                    handleChange("shortSummary", e.target.value)
+                  }
+                  rows={3}
+                  className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all resize-none"
+                  placeholder="Write a short summary about this service"
+                />
               </div>
 
               <button
@@ -775,6 +926,51 @@ export default function Page() {
                   className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                   placeholder="LIC of India"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-800 text-[0.95rem]">
+                  Company Logo
+                </label>
+                <input
+                  ref={companyLogoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => uploadCompanyLogo(e.target.files?.[0])}
+                />
+                <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-[#FAFCFB] px-5 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-slate-600">
+                      {form.companyLogoUrl
+                        ? "Company logo uploaded"
+                        : "Upload company logo"}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isLogoUploading}
+                      onClick={() => companyLogoInputRef.current?.click()}
+                      className="rounded-lg bg-[#0A4A4A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#083a38] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                    >
+                      {isLogoUploading ? "Uploading..." : "Choose File"}
+                    </button>
+                  </div>
+
+                  {form.companyLogoUrl && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                      <span className="truncate text-xs text-slate-500">
+                        Logo uploaded successfully
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleChange("companyLogoUrl", "")}
+                        className="text-xs font-semibold text-red-500 hover:text-red-600 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -835,22 +1031,42 @@ export default function Page() {
                 </label>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="font-bold text-slate-800 text-[0.95rem]">
-                  Number of Clients
-                </label>
-                <input
-                  value={form.numberOfClients}
-                  onChange={(e) =>
-                    handleChange(
-                      "numberOfClients",
-                      e.target.value.replace(/\D/g, "")
-                    )
-                  }
-                  inputMode="numeric"
-                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
-                  placeholder="e.g. 250"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    Number of Clients
+                  </label>
+                  <input
+                    value={form.numberOfClients}
+                    onChange={(e) =>
+                      handleChange(
+                        "numberOfClients",
+                        e.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    inputMode="numeric"
+                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 250"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-bold text-slate-800 text-[0.95rem]">
+                    Number Of Climes
+                  </label>
+                  <input
+                    value={form.numberOfClimes}
+                    onChange={(e) =>
+                      handleChange(
+                        "numberOfClimes",
+                        e.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    inputMode="numeric"
+                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="e.g. 120"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -888,6 +1104,21 @@ export default function Page() {
                   <FaPlus size={12} />
                   Add Point
                 </button>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="font-bold text-slate-800 text-[0.95rem]">
+                  Short Summary
+                </label>
+                <textarea
+                  value={form.shortSummary}
+                  onChange={(e) =>
+                    handleChange("shortSummary", e.target.value)
+                  }
+                  rows={3}
+                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all resize-none"
+                  placeholder="Write a short summary about this service"
+                />
               </div>
 
               <button

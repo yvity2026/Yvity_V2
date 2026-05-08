@@ -682,6 +682,7 @@ const PublicProfilePage = () => {
 
   const safePublicJourney = Array.isArray(publicJourney) ? publicJourney : [];
   const publicJourneySections = buildJourneySections(safePublicJourney);
+  const advisorDisplayName = user?.name || "this advisor";
 
   const router = useRouter();
 
@@ -1736,6 +1737,48 @@ const PublicProfilePage = () => {
             )}
 
             {/* R3 */}
+<<<<<<< Anil-service-modal
+            {pageStatus === "ready" && (
+              <div className="hidden sm:flex w-full flex-col gap-6 rounded-[32px] border border-[#D9E0E5] bg-white px-6 py-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)]">
+                <div className="mx-auto max-w-[260px] space-y-3 text-center">
+                  <h3 className="text-[28px] font-bold leading-[1.15] text-[#0F172A] font-poppins">
+                    Get Expert Financial Guidance
+                  </h3>
+                  <p className="mx-auto max-w-[240px] text-[15px] leading-7 text-[#64748B] font-poppins">
+                    Connect with {advisorDisplayName} for personalized advice
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setContact(true)}
+                    className="flex min-h-[140px] flex-col items-start justify-between rounded-[30px] bg-[#FFA20A] px-6 py-5 text-left text-[#111827] shadow-[0_14px_28px_rgba(255,162,10,0.22)] transition hover:bg-[#f29900] cursor-pointer"
+                  >
+                    <CiCalendar className="text-[26px]" />
+                    <span className="text-[18px] font-bold leading-[1.15] font-poppins">
+                      Book
+                      <br />
+                      Now
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCallAdvisor}
+                    className="flex min-h-[140px] flex-col items-start justify-between rounded-[30px] border border-[#D9E0E5] bg-[#F8FAFC] px-6 py-5 text-left text-[#111827] transition hover:bg-[#EEF2F7] cursor-pointer"
+                  >
+                    <MdCall className="text-[26px]" />
+                    <span className="text-[18px] font-bold leading-[1.15] font-poppins">
+                      Call
+                      <br />
+                      Now
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+=======
+>>>>>>> main
           </div>
         </div>
         {/* second layer */}
@@ -1901,7 +1944,6 @@ const PublicProfilePage = () => {
                       )}
 
                       {/* === Latest Testimonials Section === */}
-                      {/* === Latest Testimonials Section === */}
                       {canShowTestimonials && publicTestimonials.length > 0 && (
                         <div className="flex flex-col gap-3">
                           {/* Header & View All Button */}
@@ -2012,63 +2054,13 @@ const PublicProfilePage = () => {
                       )}
 
                       {/* === Specialization Section === */}
-                      {canShowServices &&
-                        displaySpecializationItems.length > 0 && (
-                          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
-                            <h3 className="text-[14px] sm:text-[16px] font-bold text-gray-900 font-poppins">
-                              Specialization
-                            </h3>
-
-                            {/* 1. Removed 'flex-wrap' */}
-                            {/* 2. Added 'overflow-x-auto' to enable horizontal scrolling */}
-                            {/* 3. Added 'pb-2' (optional) to give the scrollbar some breathing room */}
-                            <div className="flex overflow-x-auto items-center gap-2 sm:gap-3 pb-2">
-                              {displaySpecializationItems.map(
-                                (specialization, index) => (
-                                  <span
-                                    key={index}
-                                    /* 1. Increased padding to px-6 py-4 (mobile) and px-8 py-6 (desktop) */
-                                    /* 2. Increased border radius to rounded-2xl to match the softer look */
-                                    /* 3. Bumped text size slightly to balance the larger box */
-                                    className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
-                                  >
-                                    {specialization}
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                        )}
+                      
 
                       {/* === Latest Journey Section === */}
 
                       {/* === Latest Gallery Section === */}
-                      {canShowGallery && publicGallery.length > 0 && (
-                        <div className="flex flex-col gap-3">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-                              Gallery
-                            </h3>
-                            {publicGallery.length > 3 && (
-                              <button
-                                onClick={() => setActiveTab("Gallery")}
-                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                              >
-                                View All &rarr;
-                              </button>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-                            {publicGallery.slice(0, 3).map((item) => (
-                              <GalleryItem
-                                key={item.id}
-                                data={item}
-                                showActions={false}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                      {/* === Latest Gallery Section === */}
+                      
 
                       {/* Private services fallback */}
                       {!canShowServices && (
@@ -2574,9 +2566,50 @@ const PublicProfilePage = () => {
         </ModalWrapper>
       )}
 
+<<<<<<< Anil-service-modal
+      {
+        contact && <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
+      }
+
+      {pageStatus === "ready" && (
+        <div className="sm:hidden px-4 pb-4">
+          <div className="rounded-[28px] border border-[#D9E0E5] bg-white px-4 py-5 shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
+            <div className="space-y-2 text-center">
+              <h3 className="text-xs md:text-sm font-bold leading-tight text-[#0F172A] font-poppins">
+                Get Expert Financial Guidance
+              </h3>
+              <p className="text-xs leading-5 text-[#64748B] font-poppins">
+                Connect with {advisorDisplayName} for personalized advice
+              </p>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => setContact(true)}
+                className="flex items-center justify-center gap-2 rounded-full bg-[#FFA20A] px-3 py-4 text-[15px] font-bold text-[#111827] cursor-pointer"
+              >
+                <CiCalendar className="text-xs" />
+                <span>Book Now</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCallAdvisor}
+                className="flex items-center justify-center gap-2 rounded-full border border-[#D9E0E5] bg-[#F8FAFC] px-3 py-4 text-[15px] font-bold text-[#111827] cursor-pointer"
+              >
+                <MdCall className="text-xs" />
+                <span>Call Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+=======
       {contact && (
         <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
       )}
+>>>>>>> main
     </div>
   );
 };
