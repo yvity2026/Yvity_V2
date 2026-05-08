@@ -49,7 +49,7 @@ import {
 } from "react-icons/tb";
 import { useRouter } from "next/navigation";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
-import { IoClose, IoQrCode } from "react-icons/io5";
+import { IoCallOutline, IoClose, IoQrCode } from "react-icons/io5";
 import {
   FiArrowRight,
   FiCheckCircle,
@@ -95,6 +95,7 @@ import {
 import LatestAchievementCard from "@/components/features/advisor/achievements/latest-achievement-card";
 import { openSmsShare } from "@/lib/share/openSmsShare";
 import { recordProfileShare } from "@/lib/share/recordProfileShare";
+import ContactModal from "@/components/features/user/landing/modals/ContactfromModal";
 
 const getServiceLabels = (services = []) => {
   return [
@@ -698,6 +699,7 @@ const PublicProfilePage = () => {
   const [testimonial, setTestimonial] = useState("");
   const [rating, setRating] = useState(0);
   const [recommendLoading, setRecommendLoading] = useState(false);
+  const [contact, setContact] = useState(false);
 
   // ✅ Validation + Submit
 
@@ -1231,7 +1233,7 @@ const PublicProfilePage = () => {
         />
       )}
       {/* Header */}
-      <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md">
+      <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md flex justify-between items-center px-6">
         <span
           className="flex items-center px-4 sm:px-6 md:pl-10 md:py-[18px] cursor-pointer text-gray-200 hover:text-white"
           onClick={() => router.back()}
@@ -1239,6 +1241,10 @@ const PublicProfilePage = () => {
           <MdOutlineChevronLeft />
           Back
         </span>
+        <button className="px-3 py-1 flex gap-2 items-center ring-1 ring-yellow-500 rounded-full text-yellow-500 font-poppins cursor-pointer" onClick={() => setContact(true)}>
+          <IoCallOutline className="" />
+          contact
+        </button>
       </header>
       {/* content */}
       <div className="w-full flex flex-col gap-4 p-4 sm:p-6 xl:px-[15px] ">
@@ -1620,102 +1626,6 @@ const PublicProfilePage = () => {
           {/* Right potion */}
           <div className="flex flex-col gap-4 lg:justify-between w-full lg:w-[320px]">
             {/* R1 */}
-            {loading ? (
-              <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                {/* Heading */}
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-5 w-5 rounded-full" />
-                  <Skeleton className="h-4 w-32 rounded-md" />
-                </div>
-
-                {/* Buttons */}
-                <div className="flex flex-col gap-2 mt-2">
-                  <Skeleton className="w-full h-[44px] rounded-lg" />
-                  <Skeleton className="w-full h-[44px] rounded-lg" />
-                  <Skeleton className="w-full h-[44px] rounded-lg" />
-                </div>
-              </div>
-            ) : (
-              <>
-                {advisor.show_contactdetails ? (
-                  <div className="w-full py-6 px-[17px] flex flex-col gap-3 rounded-2xl bg-white shadow-soft">
-                    {/* Heading */}
-                    <span className="text-[16px] font-bold text-[#111827] font-poppins flex items-center gap-2">
-                      <span>
-                        <MdCall className="text-[#DC2020]" />
-                      </span>
-                      Contact Advisor
-                    </span>
-
-                    {/* Buttons container */}
-                    <div className="flex flex-col gap-2 flex-1">
-                      <button
-                        onClick={handleCallAdvisor}
-                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#0A4A4A] flex gap-2 items-center justify-center text-white cursor-pointer"
-                      >
-                        <IoIosCall size={20} />
-                        {/* Call Now */}
-                      </button>
-
-                      <button
-                        onClick={handleWhatsappAdvisor}
-                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] font-medium rounded-lg bg-[#26D367] flex gap-2 items-center justify-center text-white cursor-pointer"
-                      >
-                        <FaWhatsapp size={20} />
-                        {/* Whatsapp */}
-                      </button>
-
-                      <button
-                        onClick={handleEmailAdvisor}
-                        className="w-full text-[clamp(8px,1vw,12px)] px-[23px] py-[14px] bg-white flex gap-2 items-center justify-center rounded-lg border border-[#E8F4F4] text-primary-900 font-poppins text-xs font-semibold cursor-pointer"
-                      >
-                        <TbMail size={20} />
-                        {/* Send Mail */}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 flex-1">
-                    {/* Name */}
-                    <input
-                      type="text"
-                      placeholder="Your Name"
-                      value={contactForm.name}
-                      onChange={(e) =>
-                        setContactForm((prev) => ({
-                          ...prev,
-                          name: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
-                    />
-
-                    {/* Message */}
-                    <textarea
-                      placeholder="Write your message..."
-                      rows={2}
-                      value={contactForm.message}
-                      onChange={(e) =>
-                        setContactForm((prev) => ({
-                          ...prev,
-                          message: e.target.value,
-                        }))
-                      }
-                      className="w-full px-3 py-[10px] rounded-lg border border-[#E8F4F4] bg-white text-xs outline-none resize-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition"
-                    />
-
-                    {/* Submit */}
-                    <button
-                      onClick={handleSendMessageToAdvisor}
-                      disabled={isSendingMessage}
-                      className="w-full px-[23px] py-[12px] rounded-lg bg-[#0A4A4A] text-white text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#083838] transition"
-                    >
-                      {isSendingMessage ? "Sending..." : "Send Message"}
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
 
             {/* R2 */}
             {loading ? (
@@ -1829,7 +1739,7 @@ const PublicProfilePage = () => {
                       <button
                         key={index}
                         onClick={() => setActiveTab(heading.name)}
-                        className="relative font-poppins p-[10px] text-center text-[clamp(10px,1vw,14px)] cursor-pointer text-sm font-bold"
+                        className="relative font-poppins p-[10px] text-center text-[12px]  md:text-sm cursor-pointer  font-bold"
                       >
                         <span
                           className={`${
@@ -2650,6 +2560,10 @@ const PublicProfilePage = () => {
           </div>
         </ModalWrapper>
       )}
+
+      {
+        contact && <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
+      }
     </div>
   );
 };
