@@ -143,6 +143,8 @@ export default function AchievementsPage() {
                 data={{
                   id: achievement.id,
                   icon: achievement.icon || "🏆",
+                  type: achievement.type,
+                  image: achievement.image_url,
                   iconBg: "bg-[#FEF3C7]",
                   title: achievement.title,
                   description: achievement.description || "Certificate uploaded",
