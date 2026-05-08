@@ -34,6 +34,8 @@ export async function POST(req) {
     .insert({
       advisor_id: user.id,
       title: body.title,
+      type: body.type,
+      image_url: body.image_url,
       organisation: body.organisation,
       description: body.description,
       icon: body.icon,
