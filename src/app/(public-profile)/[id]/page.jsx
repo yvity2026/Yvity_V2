@@ -2087,30 +2087,7 @@ const PublicProfilePage = () => {
                         </div>
                       )}
 
-                      {/* === Latest Services Section === */}
-                      {canShowServices && publicServices.length > 0 && (
-                        <div className="flex flex-col gap-3">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-                              Services
-                            </h3>
-                            {publicServices.length > 2 && (
-                              <button
-                                onClick={() => setActiveTab("Service")}
-                                className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                              >
-                                View All &rarr;
-                              </button>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <ServiceSection
-                              data={publicServices.slice(0, 2)}
-                              ShowActions={false}
-                            />
-                          </div>
-                        </div>
-                      )}
+                      
 
                       {/* === Specialization Section === */}
                       {canShowServices &&
@@ -2142,36 +2119,7 @@ const PublicProfilePage = () => {
                         )}
 
                       {/* === Latest Journey Section === */}
-                      {canShowProfessional &&
-                        publicJourneySections.length > 0 && (
-                          <div className="flex flex-col gap-3">
-                            <div className="flex items-center justify-between">
-                              <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
-                                Professional Journey
-                              </h3>
-                              {publicJourneySections.length > 1 && (
-                                <button
-                                  onClick={() => setActiveTab("Journey")}
-                                  className="text-[#0A4A4A] text-sm font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                                >
-                                  View All &rarr;
-                                </button>
-                              )}
-                            </div>
-                            {publicJourneySections
-                              .slice(0, 1)
-                              .map((section) => (
-                                <JourneySection
-                                  key={section.id}
-                                  data={{
-                                    ...section,
-                                    entries: section.entries.slice(0, 2),
-                                  }}
-                                  showActions={false}
-                                />
-                              ))}
-                          </div>
-                        )}
+                      
 
                       {/* === Latest Gallery Section === */}
                       {canShowGallery && publicGallery.length > 0 && (
