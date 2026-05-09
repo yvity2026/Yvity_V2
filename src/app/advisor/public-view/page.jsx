@@ -1005,7 +1005,7 @@ const PublicViewPage = () => {
     )}
     
     {/* ===== This new line adds the gradient overlay effect ===== */}
-    <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" />
+    {/* <div className="absolute inset-0 bg-gradient-to-t from-[#ffff] to-transparent" /> */}
   </div>
               {/* profile circle */}
               {authLoading ? (

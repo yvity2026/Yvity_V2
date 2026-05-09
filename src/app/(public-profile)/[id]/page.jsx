@@ -1264,7 +1264,7 @@ const PublicProfilePage = () => {
         />
       )}
       {/* Header */}
-      <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md flex justify-between items-center px-6">
+      <header className="h-[60px] bg-[#0A4A4A] w-full shadow-md flex justify-between items-center  px-6">
         {/* <span
           className="flex items-center px-4 sm:px-6 md:pl-10 md:py-[18px] cursor-pointer text-gray-200 hover:text-white"
           onClick={() => router.back()}
@@ -1572,7 +1572,7 @@ const PublicProfilePage = () => {
                           >
                             {isLocked && (
                               <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
-                                <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300 max-w-[90%]">
+                                <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1 transform scale-90 group-hover:scale-100 transition-transform duration-300 max-w-[90%]">
                                   <svg
                                     className="w-3.5 h-3.5 text-white shrink-0"
                                     fill="none"
@@ -1605,7 +1605,7 @@ const PublicProfilePage = () => {
                               <span className="text-sm sm:text-base shrink-0 flex items-center text-gray-500">
                                 {item.icon}
                               </span>
-                              <span className="leading-tight whitespace-nowrap">
+                              <span className="text-[10px] sm:text-xs leading-tight whitespace-nowrap">
                                 {item.label}
                               </span>
                             </span>
@@ -1766,11 +1766,11 @@ const PublicProfilePage = () => {
             {/* R3 */}
             {pageStatus === "ready" && (
               <div className="hidden sm:flex w-full flex-col gap-6 rounded-[32px] border border-[#D9E0E5] bg-white px-6 py-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)]">
-                <div className="mx-auto max-w-[260px] space-y-3 text-center">
-                  <h3 className="text-[28px] font-bold leading-[1.15] text-[#0F172A] font-poppins">
+                <div className="mx-auto  space-y-3 text-center">
+                  <h3 className="text-sm font-bold leading-[1.15] text-[#0F172A] font-poppins">
                     Get Expert Financial Guidance
                   </h3>
-                  <p className="mx-auto max-w-[240px] text-[15px] leading-7 text-[#64748B] font-poppins">
+                  <p className="mx-auto text-[15px] leading-7 text-[#64748B] font-poppins">
                     Connect with {advisorDisplayName} for personalized advice
                   </p>
                 </div>
@@ -1779,10 +1779,10 @@ const PublicProfilePage = () => {
                   <button
                     type="button"
                     onClick={() => setContact(true)}
-                    className="flex min-h-[140px] flex-col items-start justify-between rounded-[30px] bg-[#FFA20A] px-6 py-5 text-left text-[#111827] shadow-[0_14px_28px_rgba(255,162,10,0.22)] transition hover:bg-[#f29900] cursor-pointer"
+                    className="flex items-start justify-between rounded-[30px] bg-[#FFA20A] px-6 py-5 text-left text-[#111827] shadow-[0_14px_28px_rgba(255,162,10,0.22)] transition hover:bg-[#f29900] cursor-pointer"
                   >
                     <CiCalendar className="text-[26px]" />
-                    <span className="text-[18px] font-bold leading-[1.15] font-poppins">
+                    <span className="text-xs font-bold leading-[1.15] font-poppins">
                       Book
                       <br />
                       Now
@@ -1791,10 +1791,10 @@ const PublicProfilePage = () => {
                   <button
                     type="button"
                     onClick={handleCallAdvisor}
-                    className="flex min-h-[140px] flex-col items-start justify-between rounded-[30px] border border-[#D9E0E5] bg-[#F8FAFC] px-6 py-5 text-left text-[#111827] transition hover:bg-[#EEF2F7] cursor-pointer"
+                    className="flex items-start justify-between rounded-[30px] border border-[#D9E0E5] bg-[#F8FAFC] px-6 py-5 text-left text-[#111827] transition hover:bg-[#EEF2F7] cursor-pointer"
                   >
                     <MdCall className="text-[26px]" />
-                    <span className="text-[18px] font-bold leading-[1.15] font-poppins">
+                    <span className="text-xs font-bold leading-[1.15] font-poppins">
                       Call
                       <br />
                       Now

@@ -516,7 +516,7 @@ export default function AppShell({ children }) {
       {/* RIGHT SIDE (HEADER + MAIN) */}
       <div className="flex flex-col flex-1 ">
         {/* HEADER (TOP RIGHT) */}
-        <header className="py-[18px] px-4 min-h-[60px] sticky top-0 z-999  flex items-center justify-between md:px-[90px] md:py-[10px] bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
+        <header className="py-[18px] px-4 min-h-[60px] sticky top-0 z-50  flex items-center justify-between md:px-[90px] md:py-[10px] bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
           <h3 className="text-black font-poppins text-base font-bold leading-normal">
             {currentHeader.title}
           </h3>

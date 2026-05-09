@@ -887,7 +887,7 @@ export default function Page() {
       {/* EDIT MODAL */}
       {isEdit && (
         <ModalWrapper onClose={() => setEdit(false)}>
-          <div className="bg-white w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-auto">
+          <div className="bg-white w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-y-auto no-scrollbar flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-[85vh]">
             <div className="px-8 py-5 flex justify-between items-center border-b border-gray-100">
               <div className="flex items-center gap-3">
                 <span className="text-orange-500 text-lg">✏️</span>

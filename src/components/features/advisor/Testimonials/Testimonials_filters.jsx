@@ -5,7 +5,7 @@ import Image from "next/image";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { AiFillEdit } from "react-icons/ai";
-import { FaPlayCircle, FaVideo } from "react-icons/fa";
+import { FaPlay, FaVideo } from "react-icons/fa";
 import { FaMessage, FaShield } from "react-icons/fa6";
 import { IoIosMusicalNotes } from "react-icons/io";
 import { IoDocumentText } from "react-icons/io5";
@@ -238,12 +238,6 @@ const Testimonials_filters = ({
     }
   };
 
-  const getStatusText = (testimonial) => {
-    if (testimonial?.status === "approved") return "Approved";
-    if (testimonial?.status === "rejected") return "Rejected";
-    return "Pending";
-  };
-
   return (
     <>
       <audio
@@ -322,7 +316,8 @@ const Testimonials_filters = ({
               const type = getDisplayType(testimonial);
               const customerName =
                 testimonial?.user?.name || testimonial?.name || "Customer";
-              const statusText = getStatusText(testimonial);
+              const isOtpVerified =
+                testimonial?.is_verified || testimonial?.is_mobile_verified;
 
               return (
                 <div
@@ -348,11 +343,11 @@ const Testimonials_filters = ({
                         <p className="text-sm sm:text-base font-bold text-[#111827]">
                           {customerName}
                         </p>
-                        <p className="text-[10px] sm:text-xs text-[#6B7280]">
+                        {/* <p className="text-[10px] sm:text-xs text-[#6B7280]">
                           {[testimonial?.mobile_number, formatRelativeDate(testimonial?.created_at)]
                             .filter(Boolean)
                             .join(" • ")}
-                        </p>
+                        </p> */}
                       </div>
                     </div>
                     {type === "text" && (
@@ -379,10 +374,13 @@ const Testimonials_filters = ({
                   )}
                   {type === "audio" && (
                     <div className="flex items-center gap-2 rounded-lg bg-[#F0F8F8] px-4 py-2">
-                      <FaPlayCircle
+                      <button
+                        type="button"
                         onClick={() => togglePlay(testimonial)}
-                        className="w-[28px] h-[28px] text-[#0A4A4A] cursor-pointer"
-                      />
+                        className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#0A4A4A] text-white cursor-pointer"
+                      >
+                        <FaPlay className="text-[12px]" />
+                      </button>
 
                       <div className="flex-1 h-[6px] bg-gray-200 rounded-full overflow-hidden">
                         <div
@@ -418,20 +416,21 @@ const Testimonials_filters = ({
                     </p>
 
                     <span className="flex gap-2 items-center text-xs text-[#065F46] font-semibold">
-                      <MdOutlineVerifiedUser />
-                      {statusText} •{" "}
-                      {testimonial?.is_verified || testimonial?.is_mobile_verified
-                        ? "OTP Verified"
-                        : "Verification Pending"}
+                      {isOtpVerified ? (
+                        <>
+                          <MdOutlineVerifiedUser />
+                          OTP Verified
+                        </>
+                      ) : null}
                     </span>
                     {showActions && (
                       <span className="flex gap-2">
-                        <button
+                        {/* <button
                           className="px-2 py-1 bg-[#E8F4F4] rounded-md text-xs cursor-pointer"
                           onClick={() => setSelectedTestimonial(testimonial)}
                         >
                           View
-                        </button>
+                        </button> */}
                         <button className="px-2 py-1 border border-[#C1C1C1] rounded-md text-xs cursor-pointer">
                           Reply
                         </button>
@@ -527,7 +526,7 @@ const Testimonials_filters = ({
                   {selectedTestimonial?.is_verified ||
                   selectedTestimonial?.is_mobile_verified
                     ? "OTP Verified"
-                    : "Verification Pending"}
+                    : ""}
                 </span>
               </span>
 
