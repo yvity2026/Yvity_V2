@@ -18,15 +18,17 @@ export default function AdvisorDashboardPage() {
           <ProfileProgress />
           <StatsCards />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ScoreSection />
-            {/* <Analytics /> */}
-          </div>
 
           <QuickActions />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ScoreSection />
+            {/* <Analytics /> */}
             <ImproveScore />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-10">
+
             {/* <RecentActivity /> */}
           </div>
         </div>
