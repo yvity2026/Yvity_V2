@@ -9,31 +9,46 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Pricing from "./components/Pricing";
 import Getstarted from "./components/Getstarted";
+import { getLandingAdvisors } from "./api/landing/advisors/route";
 
 export default async function Home({ searchParams }) {
   await connection();
 
   const params = await searchParams;
   const shouldOpenLogin = params?.login === "true";
-  let advisors = [];
+  let heroes = [];
+  let landings = [];
 
   try {
-    advisors = await getPublicAdvisors();
+    const advisorsData = await getLandingAdvisors();
+    console.log("advisorsdata", advisorsData);
+    heroes = advisorsData.heroes || [];
+
+    // Ensure minimum 3 items for carousel testing
+    if (heroes.length === 1) {
+      heroes = [heroes[0], heroes[0], heroes[0]];
+    } else if (heroes.length === 2) {
+      heroes = [...heroes, heroes[0]];
+    }
+
+    // Limit maximum to 3
+    heroes = heroes.slice(0, 3);
+    landings = advisorsData.landings || [];
   } catch (error) {
     console.error("Failed to load homepage advisors", error);
   }
 
   return (
     <>
-    <Navbar initialLoginOpen={shouldOpenLogin} />
-    <Hero advisor={advisors[0] ?? null} />
-    <HowItWorks/>
-    <FindAdvisors advisors={advisors} />
-    <Testimonials/>
-    <Pricing/>
-    <Getstarted/>
-    <FAQ/>
-    <Footer/>
+      <Navbar initialLoginOpen={shouldOpenLogin} />
+      <Hero advisor={heroes ?? null} />
+      <HowItWorks />
+      <FindAdvisors advisors={landings ?? null} />
+      <Testimonials />
+      <Pricing />
+      <Getstarted />
+      <FAQ />
+      <Footer />
     </>
   );
 }

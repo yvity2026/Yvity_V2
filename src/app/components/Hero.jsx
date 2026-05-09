@@ -1,5 +1,5 @@
 "use client";
-import { animate, useMotionValue, motion } from "framer-motion";
+import { animate, useMotionValue, motion, AnimatePresence } from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -13,11 +13,13 @@ import LoginModal from "../auth/LoginModal";
 const Hero = ({ advisor }) => {
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const formatWithPlus = (num) => {
     if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
     if (num >= 100) return Math.floor(num / 10) * 10 + "+";
     return num + "+";
   };
+
 
   const CountUp = ({ value }) => {
     const motionValue = useMotionValue(0);
@@ -104,6 +106,15 @@ const Hero = ({ advisor }) => {
       title: "Verified reviews",
     },
   ];
+  useEffect(() => {
+  if (advisor.length <= 1) return;
+  
+  const interval = setInterval(() => {
+    setCurrentIndex((prev) => (prev + 1) % advisor.length);
+  }, 4000); // Wait 4 seconds between slides
+  
+  return () => clearInterval(interval);
+}, [advisor.length])
 
   return (
     <section
@@ -158,24 +169,50 @@ const Hero = ({ advisor }) => {
         {/* </div>  Dup */}
         {/* </div> */}
         {/* Right side pannel */}
-        {
-          (
-            advisor && (
-        <motion.div
-          // Added justify-center and items-center here
-          className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5"
-          initial={{ x: 100, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-          viewport={{ once: true, margin: "-100px" }}
-        >
-          <div className="w-full max-w-md mx-auto px-4 sm:px-6">
-            <AdvisorCard {...advisor} isButtonHover={true} />
-          </div>
-        </motion.div>
-          )
-        )
-        }
+{advisor?.length > 0 && (
+  <motion.div
+    className="p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5 overflow-visible"
+    initial={{ x: 100, opacity: 0 }}
+    whileInView={{ x: 0, opacity: 1 }}
+    transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+    viewport={{ once: true, margin: "-100px" }}
+  >
+    <div className="relative w-full max-w-md mx-auto px-4 sm:px-6">
+      <div className="relative flex items-center justify-center min-h-[500px]">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            className="w-full"
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -100 }}
+            transition={{
+              type: "spring",
+              stiffness: 300,
+              damping: 30,
+              duration: 0.5,
+            }}
+          >
+            <motion.div
+              animate={{
+                scale: [1, 1.03, 1],
+              }}
+              transition={{
+                duration: 0.5,
+                delay: 0.2,
+                ease: "easeOut",
+                times: [0, 0.5, 1],
+              }}
+            >
+              <AdvisorCard {...advisor[currentIndex]} isButtonHover={true} />
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  </motion.div>
+)}
+
       </div>
       {/* Count Bar */}
       <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">

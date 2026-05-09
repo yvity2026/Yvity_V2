@@ -3,7 +3,7 @@ import { getPublicAdvisors } from "@/lib/advisors";
 import FindAdvisorsClient from "./FindAdvisorsClient";
 
 export default async function FindAdvisors({ advisors }) {
-  if (advisors) {
+  if (advisors || advisors.length > 0) {
     return <FindAdvisorsClient advisors={advisors} />;
   }
 
