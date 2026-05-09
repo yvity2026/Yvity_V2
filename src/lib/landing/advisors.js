@@ -343,7 +343,6 @@ export async function getLandingAdvisors() {
       );
 
       if (!advisor) return null;
-
       return {
         ...advisor,
         is_hero: profile.is_hero,
