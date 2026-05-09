@@ -1159,7 +1159,7 @@ const PublicViewPage = () => {
                   </div>
                   <div className="rounded-lg border border-[#E2E2E2] bg-[#F0F8F8] py-[12px] pl-[18px] pr-[34px] mt-[16px] ">
                     <span className="flex items-center gap-[11px] ">
-                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
+                      <h2 className="text-teal-950 text-base font-bold leading-4 font-poppins">
                         {advisorScore.total}/{advisorScore.max}
                       </h2>
                       <span>⭐⭐⭐⭐</span>

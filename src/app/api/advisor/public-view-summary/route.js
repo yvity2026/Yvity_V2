@@ -37,13 +37,6 @@ export async function GET() {
       accountStatus === "active" && (plan === "silver" || plan === "gold")
         ? plan
         : "free";
-    const allowedTestimonialTypes =
-      effectivePlan === "gold"
-        ? ["text", "audio", "video"]
-        : effectivePlan === "silver"
-          ? ["text", "audio"]
-          : ["text"];
-
     const [
       servicesResult,
       testimonialsResult,
@@ -56,9 +49,8 @@ export async function GET() {
         .eq("advisor_id", advisor.id),
       supabase
         .from("advisor_testimonials")
-        .select("id,testimonial_type,status", { count: "exact", head: true })
-        .eq("advisor_id", advisor.id)
-        .eq("status", "approved"),
+        .select("id", { count: "exact", head: true })
+        .eq("advisor_id", advisor.id),
       supabase
         .from("advisor_recommendations")
         .select("status")
@@ -84,11 +76,7 @@ export async function GET() {
     }
 
     const services = servicesResult.data ?? [];
-    const testimonialCount = (testimonialsResult.data ?? []).filter(
-      (item) =>
-        item?.status === "approved" &&
-        allowedTestimonialTypes.includes(item?.testimonial_type),
-    ).length;
+    const testimonialCount = testimonialsResult.count ?? 0;
     const recommendationCount =
       effectivePlan === "free" ? 0 : (recommendationsResult.data ?? []).length;
 
