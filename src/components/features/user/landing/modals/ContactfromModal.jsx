@@ -4,12 +4,14 @@ import toast from "react-hot-toast";
 import { FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 import { MdEmail } from "react-icons/md";
 
-const ContactModal = ({ onClose, advisorId }) => {
+const ContactModal = ({ onClose, data, advisorId }) => {
   const [contactForm, setContactForm] = useState({
     name: "",
     number: "",
     message: "",
   });
+
+  // console.log("contact form",data)
 
   const [isSendingMessage, setIsSendingMessage] = useState(false);
 
@@ -26,7 +28,7 @@ const ContactModal = ({ onClose, advisorId }) => {
       toast.loading("Sending message...", { id: "send-msg" });
 
       const response = await fetch(
-        `/api/advisor/prospects/${advisorId}`,
+        `/api/customer/prospects/${advisorId}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -98,7 +100,7 @@ const ContactModal = ({ onClose, advisorId }) => {
         <div className="flex justify-between items-start gap-1 sm:gap-4 mb-6">
           <div className={iconBase}>
             <a
-              href="https://wa.me/919999999999"
+              href={`https://wa.me/${data?.mobile}`}
               target="_blank"
               rel="noopener noreferrer"
               className={`${iconBtn} bg-green-500`}
@@ -110,7 +112,7 @@ const ContactModal = ({ onClose, advisorId }) => {
 
           <div className={iconBase}>
             <a
-              href="mailto:example@gmail.com"
+              href={`mailto:${data?.email}`}
               className={`${iconBtn} bg-[#0A4A4A]`}
             >
               <MdEmail size={20} className="xs:size-[22px] sm:size-6" />
@@ -120,7 +122,7 @@ const ContactModal = ({ onClose, advisorId }) => {
 
           <div className={iconBase}>
             <a
-              href="tel:+919999999999"
+              href={`tel:${data?.mobile}`}
               className={`${iconBtn} bg-blue-500`}
             >
               <FaPhoneAlt size={16} className="xs:size-[18px] sm:size-5" />

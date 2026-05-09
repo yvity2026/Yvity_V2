@@ -32,21 +32,21 @@ function getValidatedPayload(body) {
     return { error: "Phone number must be exactly 10 digits" };
   }
 
-  // if (!email) {
-  //   return { error: "Email is required" };
-  // }
+  if (!email) {
+    return { error: "Email is required" };
+  }
 
-  // const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  // if (!emailPattern.test(email)) {
-  //   return { error: "Enter a valid email address" };
-  // }
+  if (!emailPattern.test(email)) {
+    return { error: "Enter a valid email address" };
+  }
 
   return {
     data: {
       name,
       phone_number: phoneNumber,
-      email: email || "marojuajay111@gmail.com",
+      email: email || null,
       note: note || null,
     },
   };

@@ -104,6 +104,7 @@ const Hero = ({ advisor }) => {
       title: "Verified reviews",
     },
   ];
+
   return (
     <section
       id="home"
@@ -157,20 +158,24 @@ const Hero = ({ advisor }) => {
         {/* </div>  Dup */}
         {/* </div> */}
         {/* Right side pannel */}
-        {advisor && (
-          <motion.div
-            // Added justify-center and items-center here
-            className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5"
-            initial={{ x: 100, opacity: 0 }}
-            whileInView={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-            viewport={{ once: true, margin: "-100px" }}
-          >
-            <div className="w-full max-w-md mx-auto px-4 sm:px-6">
-              <AdvisorCard {...advisor} isButtonHover={true} />
-            </div>
-          </motion.div>
-        )}
+        {
+          (
+            advisor && (
+        <motion.div
+          // Added justify-center and items-center here
+          className=" p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5"
+          initial={{ x: 100, opacity: 0 }}
+          whileInView={{ x: 0, opacity: 1 }}
+          transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+          viewport={{ once: true, margin: "-100px" }}
+        >
+          <div className="w-full max-w-md mx-auto px-4 sm:px-6">
+            <AdvisorCard {...advisor} isButtonHover={true} />
+          </div>
+        </motion.div>
+          )
+        )
+        }
       </div>
       {/* Count Bar */}
       <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">

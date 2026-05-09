@@ -100,6 +100,7 @@ import Footer from "@/components/public-view/Footer";
 import YvityLanding from "@/components/public-view/Footer";
 import YvityHero from "@/components/public-view/Footer";
 import YvityPremiumHero from "@/components/public-view/Footer";
+import OTPVerificationModal from "@/components/features/user/landing/modals/public-profile/OTPVerificationModal";
 
 const getServiceLabels = (services = []) => {
   return [
@@ -275,6 +276,7 @@ const PublicProfilePage = () => {
     message: "",
   });
   const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [otpData, setOtpData] = useState(null);
 
   // Get context functions for fetching public advisor data
   const {
@@ -291,6 +293,9 @@ const PublicProfilePage = () => {
   const [publicAchievements, setPublicAchievements] = useState([]);
   const [publicGallery, setPublicGallery] = useState([]);
   const [publicJourney, setPublicJourney] = useState([]);
+  const [loggedinUser, setLoggedInUser] = useState(null);
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
 
   // Loading state for public data
   const [publicDataLoading, setPublicDataLoading] = useState({
@@ -450,6 +455,27 @@ const PublicProfilePage = () => {
     fetchPublicAdvisorGallery,
     fetchPublicAdvisorJourney,
   ]);
+
+  //fetch the current loggin user
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/auth/me"); // your API to get current user
+        if (!res.ok) throw new Error("Not logged in");
+        const data = await res.json();
+        setLoggedInUser(data.user);
+        setMobileNumber(data.user.mobile_number || "");
+      } catch (err) {
+        setLoggedInUser(null); // user not logged in
+        console.log("User not logged in:", err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
 
   useEffect(() => {
     if (
@@ -1246,15 +1272,16 @@ const PublicProfilePage = () => {
           <MdOutlineChevronLeft />
           Back
         </span> */}
-        <div className="p-2 pt-3 flex items-center h-full">
-          <Image
-            src="/Landing/Navbarlogo.png"
-            alt="Yvity Logo"
-            width={120}
-            height={30}
-            priority
-            className="w-[90px] sm:w-[110px] md:w-[120px] lg:w-[130px] h-auto object-contain cursor-pointer"
-          />
+        <div className="flex h-full items-center">
+          <div className="relative flex h-[42px] w-[95px] items-center sm:h-[46px] sm:w-[115px] md:h-[50px] md:w-[130px] lg:w-[145px]">
+            <Image
+              src="/Landing/Navbarlogo.png"
+              alt="Yvity Logo"
+              fill
+              priority
+              className="object-contain object-left cursor-pointer"
+            />
+          </div>
         </div>
         <button
           className="px-3 py-1 flex gap-2 items-center ring-1 ring-yellow-500 rounded-full text-yellow-500 font-poppins cursor-pointer"
@@ -1604,7 +1631,7 @@ const PublicProfilePage = () => {
                         }
                       }}
                     >
-                      {advisor.subscription_plan === "888" && (
+                      {false && (
                         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 z-10">
                           <div className="bg-black/80 rounded-full p-1.5 flex items-center gap-1.5 transform scale-90 group-hover:scale-100 transition-transform duration-300">
                             <svg
@@ -2051,13 +2078,11 @@ const PublicProfilePage = () => {
                       )}
 
                       {/* === Specialization Section === */}
-                      
 
                       {/* === Latest Journey Section === */}
 
                       {/* === Latest Gallery Section === */}
                       {/* === Latest Gallery Section === */}
-                      
 
                       {/* Private services fallback */}
                       {!canShowServices && (
@@ -2160,19 +2185,30 @@ const PublicProfilePage = () => {
             )}
           </div>
         </div>
-        {/* Footer */}
-        <YvityPremiumHero />
       </div>
 
       {activeModal === MODALS.TESTIMONIAL && (
         <GiveTestimonialModal
-          open={activeModal}
+          userId={loggedinUser?.id}
           advisorId={advisor?.advisor_id}
           plan={advisor?.subscription_plan}
-          onClose={() => setActiveModal(null)}
-          loading={recommendLoading}
+          onClose={() => {
+            setActiveModal(null);
+          }}
+          onOtpRequired={(data) => {
+            console.log("OTP DATA:", data);
+
+            setOtpData(data);
+            setActiveModal(null);
+            setOtpModalOpen(true);
+          }}
         />
       )}
+      <OTPVerificationModal
+        open={otpModalOpen}
+        otpData={otpData}
+        onClose={() => setOtpModalOpen(false)}
+      />
       {activeModal === MODALS.QR && (
         <ModalWrapper onClose={() => setActiveModal(null)}>
           <div className="w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl shadow-xl">
@@ -2229,6 +2265,7 @@ const PublicProfilePage = () => {
           </div>
         </ModalWrapper>
       )}
+      {/* {true && <OTPVerificationModal open={true} />} */}
       {activeModal === MODALS.RECOMMEND && (
         <ModalWrapper onClose={() => setActiveModal(null)}>
           <div className="bg-white rounded-[2.5rem] shadow-xl w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-hidden border border-gray-100 h-auto max-h-[90vh] flex flex-col">
@@ -2564,7 +2601,7 @@ const PublicProfilePage = () => {
       )}
 
       {contact && (
-        <ContactModal onClose={() => setContact(false)} advisorId={advisorId} />
+        <ContactModal onClose={() => setContact(false)} data={profile} advisorId={advisorId} />
       )}
 
       {pageStatus === "ready" && (
@@ -2600,6 +2637,8 @@ const PublicProfilePage = () => {
           </div>
         </div>
       )}
+      {/* Footer */}
+      <YvityPremiumHero />
     </div>
   );
 };

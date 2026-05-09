@@ -12,7 +12,7 @@ import {
   ChevronRight,
   BadgeCheck,
 } from "lucide-react";
-
+import { useRouter } from "next/navigation";
 const features = [
   {
     icon: ShieldCheck,
@@ -37,6 +37,8 @@ const features = [
 ];
 
 export default function YvityPremiumHero() {
+  const router = useRouter();
+  const dashboardUrl = process.env.NODE_ENV === "production" ? "https://yvity.com" : "http://localhost:3000";
   return (
     <section className="bg-[#f3f3f3] p-2 sm:p-4 md:p-6">
       <div className="relative overflow-hidden rounded-[22px] border border-[#b99143]/40 bg-[#021b35] shadow-[0_15px_45px_rgba(0,0,0,0.45)]">
@@ -87,9 +89,9 @@ export default function YvityPremiumHero() {
               </div>
 
               {/* Tagline */}
-              <h2 className="mb-3 text-lg font-medium tracking-wide text-[#d4af37] sm:text-2xl md:text-3xl">
+              {/* <h2 className="mb-3 text-lg font-medium tracking-wide text-[#d4af37] sm:text-2xl md:text-3xl">
                 Credibility that Connects
-              </h2>
+              </h2> */}
 
               {/* Main Heading */}
               <h1 className="mx-auto max-w-5xl text-[14px] font-medium leading-snug text-white sm:text-3xl md:text-2xl lg:text-3xl">
@@ -151,7 +153,7 @@ export default function YvityPremiumHero() {
 
               {/* CTA */}
               <div className="mt-5 sm:mt-6">
-                <button className="group relative overflow-hidden rounded-2xl border border-[#b99143] bg-[#082746]/70 px-8 py-3 text-xs font-semibold tracking-[0.25em] text-[#e1bb63] transition-all duration-500 hover:scale-[1.03] hover:border-[#f3d082] hover:bg-[#0c3157] sm:px-14 sm:py-4 sm:text-sm md:text-base">
+                <button className="group relative overflow-hidden rounded-2xl border border-[#b99143] bg-[#082746]/70 px-8 py-3 text-xs font-semibold tracking-[0.25em] text-[#e1bb63] transition-all duration-500 hover:scale-[1.03] hover:border-[#f3d082] hover:bg-[#0c3157] sm:px-14 sm:py-4 sm:text-sm md:text-base" onClick={() => router.push(dashboardUrl)}>
                   {/* Shine */}
                   <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
 
@@ -173,18 +175,18 @@ export default function YvityPremiumHero() {
 
           {/* Footer */}
           <footer className="border-t border-[#b99143]/30 bg-[#021428]/50 px-4 py-6 sm:px-8">
-            <div className="grid gap-6 lg:grid-cols-3">
+            <div className="grid gap-6 lg:grid-cols-1">
               {/* Left */}
-              <div className="flex items-start gap-3 lg:border-r lg:border-[#b99143]/20 lg:pr-6">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#b99143]/40 bg-[#082746]/60 text-[#d4af37] sm:h-12 sm:w-12">
-                  <BadgeCheck size={18} />
-                </div>
+              {/* <div className="flex items-start gap-3 lg:border-r lg:border-[#b99143]/20 lg:pr-6"> */}
+                {/* <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#b99143]/40 bg-[#082746]/60 text-[#d4af37] sm:h-12 sm:w-12"> */}
+                  {/* <BadgeCheck size={18} /> */}
+                {/* </div> */}
 
-                <p className="text-[11px] leading-relaxed text-white/75 sm:text-sm">
+                {/* <p className="text-[11px] leading-relaxed text-white/75 sm:text-sm">
                   YVITY empowers customers to discover trusted advisors through
                   verified profiles, achievements and professional identity.
-                </p>
-              </div>
+                </p> */}
+              {/* </div> */}
 
               {/* Center */}
               <div className="flex flex-col items-center justify-center text-center">
@@ -194,16 +196,16 @@ export default function YvityPremiumHero() {
                 />
 
                 <p className="text-[12px] font-medium text-[#d4af37] sm:text-sm">
-                  Building Trust. Empowering Advisors.
+                  “YVITY empowers customers to discover trusted advisors through verified professional identities, while building trust, empowering advisors, and creating lifelong impact.”
                 </p>
 
-                <p className="mt-1 text-[11px] text-white/80 sm:text-sm">
+                {/* <p className="mt-1 text-[11px] text-white/80 sm:text-sm">
                   Creating Lifelong Impact.
-                </p>
+                </p> */}
               </div>
 
               {/* Right */}
-              <div className="flex items-start gap-3 lg:border-l lg:border-[#b99143]/20 lg:pl-6">
+              {/* <div className="flex items-start gap-3 lg:border-l lg:border-[#b99143]/20 lg:pl-6">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#b99143]/40 bg-[#082746]/60 text-[#d4af37] sm:h-12 sm:w-12">
                   <Globe size={18} />
                 </div>
@@ -211,7 +213,7 @@ export default function YvityPremiumHero() {
                 <p className="text-[11px] leading-relaxed text-white/75 sm:text-sm">
                   India’s First Credibility Platform for Insurance Advisors
                 </p>
-              </div>
+              </div> */}
             </div>
 
             {/* Bottom */}
