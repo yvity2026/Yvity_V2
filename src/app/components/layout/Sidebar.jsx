@@ -521,7 +521,7 @@ export default function AppShell({ children }) {
       {/* Collapse Button */}
       <CollapseButton sidebarWidth={sidebarWidth} />
       {/* RIGHT SIDE (HEADER + MAIN) */}
-      <div className="flex flex-col flex-1 ">
+      <div className="flex min-w-0 flex-col flex-1 overflow-x-hidden">
         {/* HEADER (TOP RIGHT) */}
         <header className="py-[10px] px-4 min-h-[60px] sticky top-0 z-50 flex items-center justify-between md:px-[90px] md:py-[10px] bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
           {/* Mobile: Logo above title */}
