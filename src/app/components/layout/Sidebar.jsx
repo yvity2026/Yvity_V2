@@ -14,7 +14,7 @@ import { IoSettingsOutline } from "react-icons/io5";
 import { LuCreditCard } from "react-icons/lu";
 import { MdChatBubbleOutline, MdOutlineGroups, MdOutlineLogout } from "react-icons/md";
 import { PiEyeBold } from "react-icons/pi";
-import { RiHomeLine, RiTimeLine } from "react-icons/ri";
+import { RiHomeLine, RiTimeLine, RiHome4Line } from "react-icons/ri";
 import { RxPeople } from "react-icons/rx";
 import CollapseButton from "./CollapseButton";
 import { useSidebar } from "@/context/SidebarContext";
@@ -40,6 +40,13 @@ const menuItems = [
   {
     title: "Main",
     navitems: [
+      {
+        id: 0,
+        label: "Home",
+        icon: <RiHome4Line />,
+        link: "/dashboard",
+        isExternal: true,
+      },
       {
         id: 1,
         label: "Dashboard",
@@ -309,7 +316,7 @@ export default function AppShell({ children }) {
           {/* Website Logo */}
           <div
             className="h-[60px] bg-[#FAFAFA]  flex justify-center items-center cursor-pointer"
-            onClick={() => router.push(AUTH_DASHBOARD_PATH)}
+            onClick={() => router.push("/")}
           >
             <Image
               src="/images/yvity.png"
@@ -516,8 +523,28 @@ export default function AppShell({ children }) {
       {/* RIGHT SIDE (HEADER + MAIN) */}
       <div className="flex flex-col flex-1 ">
         {/* HEADER (TOP RIGHT) */}
-        <header className="py-[18px] px-4 min-h-[60px] sticky top-0 z-50  flex items-center justify-between md:px-[90px] md:py-[10px] bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
-          <h3 className="text-black font-poppins text-base font-bold leading-normal">
+        <header className="py-[10px] px-4 min-h-[60px] sticky top-0 z-50 flex items-center justify-between md:px-[90px] md:py-[10px] bg-white shadow-[0_0_4px_0_rgba(0,0,0,0.25)]">
+          {/* Mobile: Logo above title */}
+          <div className="flex flex-col items-start md:hidden">
+            <div
+              className="cursor-pointer mb-1"
+              onClick={() => router.push("/")}
+            >
+              <Image
+                src="/images/yvity.png"
+                height={80}
+                width={80}
+                alt="Navbar logo"
+                className="h-8 w-auto object-contain"
+                priority
+              />
+            </div>
+            <h3 className="text-black font-poppins text-base font-bold leading-normal">
+              {currentHeader.title}
+            </h3>
+          </div>
+          {/* Desktop: Just the title */}
+          <h3 className="hidden md:block text-black font-poppins text-base font-bold leading-normal">
             {currentHeader.title}
           </h3>
 
@@ -604,29 +631,15 @@ export default function AppShell({ children }) {
               transition={{ duration: 0.3, ease: easeInOut }}
               className="fixed top-0 right-0 h-full bg-[#0A4A4A] z-50 md:hidden flex flex-col"
             >
-              {/*  HEADER WITH LOGO (REPLACES DASHBOARD TEXT) */}
-              <div className="relative flex items-center justify-end">
+              {/*  HEADER WITH CLOSE BUTTON */}
+              <div className="relative flex items-center justify-end mb-3 md:mb-0">
                 <button
-                  className="absolute text-black text-xl top-4 right-6 flex justify-end"
+                  className="absolute text-white text-xl top-2 right-6 flex justify-en "
                   onClick={() => setMobileOpen(false)}
                 >
                   ✕
                 </button>
               </div>
-
-          <div
-            className="h-[60px] bg-[#FAFAFA]  flex justify-center items-center cursor-pointer"
-            onClick={() => router.push(AUTH_DASHBOARD_PATH)}
-          >
-            <Image
-              src="/images/yvity.png"
-              height={100}
-              width={100}
-              alt="Navbar logo"
-              className="h-10 w-auto object-contain"
-              priority
-            />
-          </div>
           
               {/* PROFILE */}
               <div className="px-6 py-4">
