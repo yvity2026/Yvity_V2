@@ -453,6 +453,7 @@
 "use client";
 import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import {
   FiArrowRight,
   FiLock,
@@ -462,7 +463,7 @@ import {
 } from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
 
-const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
+const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan, onOtpRequired }) => {
   const [mobile, setMobile] = useState("");
   const [testimonial, setTestimonial] = useState("");
   const [rating, setRating] = useState(0);
@@ -513,7 +514,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
       throw new Error("File too large (max 20MB)");
     }
 
-    const extension = file.name.split(".").pop(); 
+    const extension = file.name.split(".").pop();
     const fileName = `${type}_${Date.now()}_${Math.random()
       .toString(36)
       .substring(7)}.${extension}`;
@@ -536,73 +537,149 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
   };
 
   const handleSubmit = async () => {
-    setLoading(true);
+  setLoading(true);
+
+  try {
+    // =========================================================
+    // VALIDATE LOCKED PLAN
+    // =========================================================
 
     if (isTabLocked(activeTab)) {
-      alert(
-        "This testimonial type is locked for the advisor's plan. Please choose another testimonial type.",
+      throw new Error(
+        "This testimonial type is locked for this advisor plan"
       );
-      setLoading(false);
-      return;
     }
 
-    try {
-      let mediaUrl = null;
-      let contentData = null;
+    // =========================================================
+    // PREPARE CONTENT
+    // =========================================================
 
-      if (activeTab === "audio" && audioBlob) {
-        mediaUrl = await uploadToS3(audioBlob, "audio");
-      } else if (activeTab === "video" && videoBlob) {
-        mediaUrl = await uploadToS3(videoBlob, "video");
-      } else if (activeTab === "text") {
-        contentData = testimonial;
-      }
+    let mediaUrl = null;
+    let contentData = null;
 
-      const response = await fetch("/api/customer/testimonials", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          advisor_id: advisorId,
-          name,
-          mobile_number: mobile,
-          testimonial_type: activeTab,
-          content: contentData,
-          media_url: mediaUrl,
-          testimonial_rating: rating,
-        }),
-      });
+    // =========================================================
+    // UPLOAD AUDIO
+    // =========================================================
+
+    if (activeTab === "audio" && audioBlob) {
+      mediaUrl = await uploadToS3(audioBlob, "audio");
+    }
+
+    // =========================================================
+    // UPLOAD VIDEO
+    // =========================================================
+
+    if (activeTab === "video" && videoBlob) {
+      mediaUrl = await uploadToS3(videoBlob, "video");
+    }
+
+    // =========================================================
+    // TEXT CONTENT
+    // =========================================================
+
+    if (activeTab === "text") {
+      contentData = testimonial;
+    }
+
+    // =========================================================
+    // PAYLOAD
+    // =========================================================
+
+    const payload = {
+      advisor_id: advisorId,
+      user_id: userId || null,
+      name: name.trim(),
+      mobile_number: mobile.trim(),
+      testimonial_type: activeTab,
+      content: contentData,
+      media_url: mediaUrl,
+      testimonial_rating: rating,
+      is_mobile_verified: true,
+      status: verified
+    };
+
+    // =========================================================
+    // LOGGED-IN USER
+    // DIRECT SUBMIT
+    // =========================================================
+
+    if (userId && userId !== "" && userId !== null  ) {
+      const response = await fetch(
+        "/api/customer/testimonials",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Failed to submit");
+        throw new Error(
+          result.error || "Failed to submit testimonial"
+        );
       }
 
-      alert("Testimonial submitted successfully!");
-
-      setName("");
-      setMobile("");
-      setRating(0);
-      setTestimonial("");
-      setAudioBlob(null);
-      setVideoBlob(null);
-      setShowPreview(false);
+      toast.success("Testimonial submitted successfully");
 
       onClose();
-    } catch (err) {
-      console.error(err);
-      alert(err.message || "Something went wrong");
-    } finally {
-      setLoading(false);
+
+      return;
     }
-  };
+
+    // =========================================================
+    // GUEST USER
+    // SEND OTP ONLY
+    // =========================================================
+
+    const otpResponse = await fetch("/api/customer/testimonials/send-otp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        phone: mobile,
+        advisor_id: advisorId,
+        testimonial_type: activeTab,
+      }),
+    });
+
+    const otpResult = await otpResponse.json();
+
+    if (!otpResponse.ok) {
+      throw new Error(
+        otpResult.error || "Failed to send OTP"
+      );
+    }
+
+    // =========================================================
+    // OPEN OTP MODAL FROM PARENT
+    // =========================================================
+
+    onOtpRequired(payload);
+
+    toast.success("OTP sent successfully");
+
+    onClose();
+
+  } catch (err) {
+    console.error(err);
+
+    toast.error(
+      err.message || "Something went wrong"
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <ModalWrapper onClose={() => onClose()}>
       <div className="bg-white rounded-3xl shadow-xl w-[calc(100vw-2rem)] max-w-lg overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]">
-        
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-3">
@@ -623,7 +700,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
 
         {/* Scrollable Body */}
         <div className="p-5 sm:p-6 space-y-5 overflow-y-auto no-scrollbar">
-          
           {/* Tabs Container */}
           <div className="flex p-1.5 bg-[#F4F5F7] rounded-2xl w-full">
             <button
@@ -684,7 +760,6 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
 
           {/* Form Fields */}
           <div className="space-y-4">
-            
             {/* Name Input */}
             <div>
               <label className="block font-bold text-slate-800 mb-1.5 text-sm font-poppins">
@@ -804,7 +879,10 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
                 {isTabLocked("audio") && (
                   <div className="absolute inset-0 flex items-center justify-center bg-white/60 rounded-2xl z-30">
                     <div className="text-center">
-                      <FiLock className="mx-auto mb-2 text-slate-700" size={24}/>
+                      <FiLock
+                        className="mx-auto mb-2 text-slate-700"
+                        size={24}
+                      />
                       <p className="text-sm font-bold text-slate-800">
                         Audio locked for this plan
                       </p>
@@ -868,7 +946,10 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
                 {isTabLocked("video") && (
                   <div className="absolute inset-0 flex items-center justify-center bg-white/60 rounded-2xl z-30">
                     <div className="text-center">
-                      <FiLock className="mx-auto mb-2 text-slate-700" size={24}/>
+                      <FiLock
+                        className="mx-auto mb-2 text-slate-700"
+                        size={24}
+                      />
                       <p className="text-sm font-bold text-slate-800">
                         Video locked for this plan
                       </p>
@@ -878,7 +959,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan }) => {
               </div>
             )}
           </div>
-          
+
           {/* Spacer to push button down slightly if needed */}
           <div className="pt-2">
             <button

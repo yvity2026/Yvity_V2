@@ -3,43 +3,76 @@ import { ModalWrapper } from "@/app/components/layout/ModalWrapper";
 import React, { useState, useRef, useEffect } from "react";
 import { IoClose } from "react-icons/io5";
 import { FiCheckCircle } from "react-icons/fi";
+import toast from "react-hot-toast";
 
-const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading = false }) => {
+const OTPVerificationModal = ({ open, onClose, otpData, onVerify }) => {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const inputRefs = useRef([]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const [timer, setTimer] = useState(30);
   const [canResend, setCanResend] = useState(false);
 
-  useEffect(() => {
-    if (timer > 0) {
-      const interval = setInterval(() => setTimer(t => t - 1), 1000);
-      return () => clearInterval(interval);
-    } else if (timer === 0) {
-      setCanResend(true);
-    }
-  }, [timer]);
+  const inputRefs = useRef([]);
+
+  // =========================================================
+  // TIMER
+  // =========================================================
 
   useEffect(() => {
-    if (open && inputRefs.current[0]) {
-      inputRefs.current[0]?.focus();
+    if (!open) return;
+
+    setTimer(30);
+    setCanResend(false);
+
+    const interval = setInterval(() => {
+      setTimer((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setCanResend(true);
+          return 0;
+        }
+
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [open]);
+
+  // =========================================================
+  // AUTO FOCUS
+  // =========================================================
+
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => {
+        inputRefs.current[0]?.focus();
+      }, 200);
     }
   }, [open]);
 
-  const handleInputChange = (index, value) => {
-    // Only allow digits
-    if (!/^\d*$/.test(value)) return;
+  // =========================================================
+  // INPUT CHANGE
+  // =========================================================
 
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
+  const handleInputChange = (index, value) => {
+    if (!/^\d?$/.test(value)) return;
+
+    const updatedOtp = [...otp];
+    updatedOtp[index] = value;
+
+    setOtp(updatedOtp);
     setError("");
 
-    // Move to next input if digit is entered
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
+
+  // =========================================================
+  // BACKSPACE
+  // =========================================================
 
   const handleKeyDown = (index, e) => {
     if (e.key === "Backspace" && !otp[index] && index > 0) {
@@ -47,32 +80,154 @@ const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading =
     }
   };
 
+  // =========================================================
+  // PASTE OTP
+  // =========================================================
+
   const handlePaste = (e) => {
     e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").slice(0, 6);
-    if (!/^\d{6}$/.test(pastedData)) {
-      setError("Please paste a valid 6-digit OTP");
+
+    const pasted = e.clipboardData.getData("text").trim();
+
+    if (!/^\d{6}$/.test(pasted)) {
+      setError("Please paste valid 6 digit OTP");
       return;
     }
-    setOtp(pastedData.split(""));
+
+    setOtp(pasted.split(""));
   };
 
-  const handleSubmit = () => {
-    const otpCode = otp.join("");
-    if (otpCode.length !== 6) {
-      setError("Please enter all 6 digits");
-      return;
+  // =========================================================
+  // VERIFY OTP
+  // =========================================================
+
+  const handleSubmit = async () => {
+    try {
+      const enteredOtp = otp.join("");
+
+      if (enteredOtp.length !== 6) {
+        setError("Please enter 6 digit OTP");
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+
+      // =========================================
+      // VERIFY OTP
+      // =========================================
+
+      const verifyResponse = await fetch(
+        "/api/customer/testimonials/verify-otp",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            advisor_id: otpData?.advisor_id,
+            phone: otpData?.mobile_number,
+            otp: enteredOtp,
+          }),
+        },
+      );
+
+      const verifyResult = await verifyResponse.json();
+
+      if (!verifyResponse.ok) {
+        throw new Error(verifyResult.error || "OTP verification failed");
+      }
+
+      // =========================================
+      // CREATE TESTIMONIAL
+      // =========================================
+      // console.log("asdfghjklkjhgfdsa", otpData);
+      const testimonialResponse = await fetch("/api/customer/testimonials", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...otpData,
+          is_mobile_verified: true,
+          status: verified,
+        }),
+      });
+
+      const testimonialResult = await testimonialResponse.json();
+
+      if (!testimonialResponse.ok) {
+        throw new Error(
+          testimonialResult.error || "Failed to submit testimonial",
+        );
+      }
+
+      // =========================================
+      // SUCCESS
+      // =========================================
+
+      toast.success("Testimonial submitted successfully");
+
+      setOtp(["", "", "", "", "", ""]);
+
+      if (onVerify) {
+        onVerify(testimonialResult);
+      }
+
+      onClose();
+    } catch (err) {
+      console.error(err);
+      setError(err.message || "Something went wrong");
+    } finally {
+      setLoading(false);
     }
-    onVerify(otpCode);
   };
 
-  const handleResend = () => {
-    setOtp(["", "", "", "", "", ""]);
-    setTimer(30);
-    setCanResend(false);
-    setError("");
-    // Call resend API here if needed
+  // =========================================================
+  // RESEND OTP
+  // =========================================================
+
+  const handleResend = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch("/api/send-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          phone: otpData?.phone,
+          advisor_id: otpData?.advisor_id,
+          testimonial_type: otpData?.testimonial_type,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to resend OTP");
+      }
+
+      setOtp(["", "", "", "", "", ""]);
+
+      setTimer(30);
+      setCanResend(false);
+
+      inputRefs.current[0]?.focus();
+
+      toast.success("OTP resent successfully");
+    } catch (err) {
+      setError(err.message || "Failed to resend OTP");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  // =========================================================
+  // CLOSE
+  // =========================================================
 
   if (!open) return null;
 
@@ -103,7 +258,7 @@ const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading =
               A 6-digit verification code has been sent to
             </p>
             <p className="text-sm font-semibold text-slate-800">
-              {mobileNumber}
+              {otpData?.phone}
             </p>
           </div>
 
@@ -133,7 +288,9 @@ const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading =
 
             {/* Error Message */}
             {error && (
-              <p className="text-sm text-red-500 text-center font-medium">{error}</p>
+              <p className="text-sm text-red-500 text-center font-medium">
+                {error}
+              </p>
             )}
           </div>
 
@@ -141,7 +298,8 @@ const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading =
           <div className="text-center space-y-2">
             {!canResend ? (
               <p className="text-sm text-gray-600">
-                Resend OTP in <span className="font-bold text-blue-600">{timer}s</span>
+                Resend OTP in{" "}
+                <span className="font-bold text-blue-600">{timer}s</span>
               </p>
             ) : (
               <button
@@ -184,4 +342,3 @@ const OTPVerificationModal = ({ open, onClose, mobileNumber, onVerify, loading =
 };
 
 export default OTPVerificationModal;
-
