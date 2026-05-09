@@ -73,13 +73,6 @@ export async function GET(req, context) {
       accountStatus === "active" && (plan === "silver" || plan === "gold")
         ? plan
         : "free";
-    const allowedTestimonialTypes =
-      effectivePlan === "gold"
-        ? ["text", "audio", "video"]
-        : effectivePlan === "silver"
-          ? ["text", "audio"]
-          : ["text"];
-
     if (!profile?.ispublic_profile) {
       return NextResponse.json({ error: "Advisor profile is private" }, { status: 403 });
     }
@@ -107,9 +100,8 @@ export async function GET(req, context) {
     ] = await Promise.all([
       supabase
         .from("advisor_testimonials")
-        .select("id,testimonial_type,status", { count: "exact", head: true })
-        .eq("advisor_id", data.id)
-        .eq("status", "approved"),
+        .select("id", { count: "exact", head: true })
+        .eq("advisor_id", data.id),
       supabase
         .from("advisor_recommendations")
         .select("status")
@@ -131,11 +123,7 @@ export async function GET(req, context) {
         .eq("advisor_id", data.id),
     ]);
 
-    const testimonialCount = (testimonialCountResult.data ?? []).filter(
-      (item) =>
-        item?.status === "approved" &&
-        allowedTestimonialTypes.includes(item?.testimonial_type),
-    ).length;
+    const testimonialCount = testimonialCountResult.count ?? 0;
     const recommendationCount =
       effectivePlan === "free"
         ? 0

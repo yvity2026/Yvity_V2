@@ -7,6 +7,34 @@ import { FaRocketchat } from "react-icons/fa6";
 
 import toast from "react-hot-toast";
 
+function getMonthRange(offset = 0) {
+  const start = new Date();
+  start.setDate(1);
+  start.setHours(0, 0, 0, 0);
+  start.setMonth(start.getMonth() + offset);
+
+  const end = new Date(start);
+  end.setMonth(end.getMonth() + 1);
+
+  return { start, end };
+}
+
+function getCountInRange(items, field, range) {
+  return items.filter((item) => {
+    const value = item?.[field];
+    if (!value) return false;
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return false;
+
+    return date >= range.start && date < range.end;
+  }).length;
+}
+
+function getNumberGrowth(currentCount, previousCount) {
+  return String(currentCount - previousCount);
+}
+
 const stats1 = [
   {
     label: "Profile Views",
@@ -56,22 +84,56 @@ export default function StatsCards() {
       try {
         setLoading(true);
 
-        const response = await fetch("/api/advisor/stats", {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
+        const [statsResponse, testimonialsResponse] = await Promise.all([
+          fetch("/api/advisor/stats", {
+            method: "GET",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }),
+          fetch("/api/advisor/testimonials", {
+            method: "GET",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }),
+        ]);
 
-        if (!response.ok) {
+        if (!statsResponse.ok) {
           toast.error("some thing went wrong please try again");
           throw new Error("Failed to fetch stats");
         }
 
-        const data = await response.json();
-        console.log(data);
-        setStats(data);
+        const statsData = await statsResponse.json();
+        const testimonialsData = testimonialsResponse.ok
+          ? await testimonialsResponse.json()
+          : null;
+        const testimonialItems = Array.isArray(testimonialsData?.data)
+          ? testimonialsData.data
+          : [];
+        const currentMonth = getMonthRange(0);
+        const previousMonth = getMonthRange(-1);
+        const testimonialCount = testimonialItems.length;
+        const testimonialGrowth = getNumberGrowth(
+          getCountInRange(testimonialItems, "created_at", currentMonth),
+          getCountInRange(testimonialItems, "created_at", previousMonth),
+        );
+
+        const normalizedStats = Array.isArray(statsData)
+          ? statsData.map((item) =>
+              item?.label === "Testimonials"
+                ? {
+                    ...item,
+                    value: String(testimonialCount),
+                    growth: testimonialGrowth,
+                  }
+                : item,
+            )
+          : [];
+
+        setStats(normalizedStats);
       } catch (err) {
         setError(err.message || "Something went wrong");
       } finally {

@@ -1116,7 +1116,7 @@ const PublicProfilePage = () => {
       label: "Yrs Exp",
     },
     {
-      count: `${canShowTestimonials ? profileSummary.testimonials || 0 : 0}`,
+      count: `${profileSummary.testimonials || 0}`,
       label: "Reviews",
       icon: <MdOutlineStarBorder />,
     },
@@ -1505,7 +1505,7 @@ const PublicProfilePage = () => {
                       <p className="text-gray-500 text-[10px] sm:text-xs md:text-xs mr-8 font-semibold leading-normal font-poppins">
                         YVITY Credibility Score
                       </p>
-                      <h2 className="text-teal-950 text-2xl font-bold leading-4 font-poppins">
+                      <h2 className="text-teal-950 text-base font-bold leading-4 font-poppins">
                         {advisorScore.total}/{" "}
                         <span className="font-normal">{advisorScore.max}</span>
                       </h2>

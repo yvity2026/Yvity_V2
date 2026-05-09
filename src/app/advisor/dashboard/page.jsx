@@ -20,14 +20,14 @@ export default function AdvisorDashboardPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ScoreSection />
-            <Analytics />
+            {/* <Analytics /> */}
           </div>
 
           <QuickActions />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-10">
             <ImproveScore />
-            <RecentActivity />
+            {/* <RecentActivity /> */}
           </div>
         </div>
       </div>
