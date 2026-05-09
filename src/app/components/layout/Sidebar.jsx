@@ -539,7 +539,7 @@ export default function AppShell({ children }) {
                 priority
               />
             </div>
-            <h3 className="text-black font-poppins text-base font-bold leading-normal">
+            <h3 className="hidden md:block text-black font-poppins text-base font-bold leading-normal">
               {currentHeader.title}
             </h3>
           </div>
