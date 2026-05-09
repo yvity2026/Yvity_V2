@@ -607,13 +607,27 @@ export default function AppShell({ children }) {
               {/*  HEADER WITH LOGO (REPLACES DASHBOARD TEXT) */}
               <div className="relative flex items-center justify-end">
                 <button
-                  className="absolute text-black text-xl top-6 right-8 flex justify-end"
+                  className="absolute text-black text-xl top-4 right-6 flex justify-end"
                   onClick={() => setMobileOpen(false)}
                 >
                   ✕
                 </button>
               </div>
 
+          <div
+            className="h-[60px] bg-[#FAFAFA]  flex justify-center items-center cursor-pointer"
+            onClick={() => router.push(AUTH_DASHBOARD_PATH)}
+          >
+            <Image
+              src="/images/yvity.png"
+              height={100}
+              width={100}
+              alt="Navbar logo"
+              className="h-10 w-auto object-contain"
+              priority
+            />
+          </div>
+          
               {/* PROFILE */}
               <div className="px-6 py-4">
                 <div className=" relative  rounded-full bg-white mb-2 overflow-hidden">
