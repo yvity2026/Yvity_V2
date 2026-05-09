@@ -240,18 +240,16 @@ function buildPageData({
   const hasRecommendationAccess =
     effectivePlan === "silver" || effectivePlan === "gold";
   const hasIntroVideoAccess = effectivePlan === "gold";
-  const approvedTestimonials = testimonials.filter(
-    (item) => item.status === "approved"
-  );
+  const countedTestimonials = testimonials;
   const recommendationCount = recommendations.length;
 
-  const textCount = approvedTestimonials.filter(
+  const textCount = countedTestimonials.filter(
     (item) => item.testimonial_type === "text"
   ).length;
-  const audioCount = approvedTestimonials.filter(
+  const audioCount = countedTestimonials.filter(
     (item) => item.testimonial_type === "audio"
   ).length;
-  const videoCount = approvedTestimonials.filter(
+  const videoCount = countedTestimonials.filter(
     (item) => item.testimonial_type === "video"
   ).length;
 
@@ -293,7 +291,7 @@ function buildPageData({
     },
     {
       label: "Testimonials received",
-      complete: approvedTestimonials.length > 0,
+      complete: countedTestimonials.length > 0,
     },
     {
       label: "Gallery photos added",
