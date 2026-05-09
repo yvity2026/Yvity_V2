@@ -150,7 +150,7 @@ const OTPVerificationModal = ({ open, onClose, otpData, onVerify }) => {
         body: JSON.stringify({
           ...otpData,
           is_mobile_verified: true,
-          status: verified,
+          status: "verified",
         }),
       });
 

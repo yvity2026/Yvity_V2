@@ -595,7 +595,7 @@ const GiveTestimonialModal = ({ open, onClose, advisorId, userId, plan, onOtpReq
       media_url: mediaUrl,
       testimonial_rating: rating,
       is_mobile_verified: true,
-      status: verified
+      status: "verified"
     };
 
     // =========================================================
