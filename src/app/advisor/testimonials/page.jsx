@@ -49,18 +49,7 @@ const buildStats = (items) => [
     icon: "",
     style: "text-[#111827]",
   },
-  {
-    count: items.filter((item) => isPendingStatus(item?.status)).length,
-    label: "Pending",
-    icon: "",
-    style: "text-[#F59E0B]",
-  },
-  {
-    count: items.filter((item) => normalizeStatus(item?.status) === "approved").length,
-    label: "Approval",
-    icon: "",
-    style: "text-[#0A4A4A]",
-  },
+  
   {
     count: getAverageRating(items),
     label: "Avg Rating",
