@@ -14,7 +14,7 @@ export const metadata = {
   description: "Credibility that Connects",
 };
 
-export default async function RootLayout({ children }) {
+export default async function AdvisorLayout({ children }) {
   const advisorUser = await ValidateAdvisor();
 
   if (!advisorUser?.id) {
@@ -33,34 +33,27 @@ export default async function RootLayout({ children }) {
   }
 
   return (
-    <html
-      lang="en"
-      className={`h-full antialiased`}
-    >
-      <body className="min-h-full max-w-384 mx-auto flex flex-col font-poppins">
-        <AuthProvider>
-          <AuthadvisorProvider>
-            <ModalProvider>
-              <SidebarProvider>
-                <AppShell>
-                  <main className="flex-1 flex flex-col">
-                    <Toaster
-                      position="top-right"
-                      toastOptions={{
-                        duration: 3000,
-                        style: {
-                          zIndex: 99999,
-                        },
-                      }}
-                    />
-                    {children}
-                  </main>
-                </AppShell>
-              </SidebarProvider>
-            </ModalProvider>
+    <AuthProvider>
+      <AuthadvisorProvider>
+        <ModalProvider>
+          <SidebarProvider>
+            <AppShell>
+              <main className="flex-1 flex flex-col">
+                <Toaster
+                  position="top-right"
+                  toastOptions={{
+                    duration: 3000,
+                    style: {
+                      zIndex: 99999,
+                    },
+                  }}
+                />
+                {children}
+              </main>
+            </AppShell>
+          </SidebarProvider>
+        </ModalProvider>
         </AuthadvisorProvider>
-          </AuthProvider>
-      </body>
-    </html>
+      </AuthProvider>
   );
 }

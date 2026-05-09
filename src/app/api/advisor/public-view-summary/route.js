@@ -42,6 +42,7 @@ export async function GET() {
       testimonialsResult,
       recommendationsResult,
       viewsResult,
+      sharesResult,
     ] = await Promise.all([
       supabase
         .from("advisor_services")
@@ -62,6 +63,10 @@ export async function GET() {
             .eq("profile_id", profile.id)
             .eq("stats_type", "view")
         : Promise.resolve({ count: 0, error: null }),
+      supabase
+        .from("advisor_share_events")
+        .select("id", { count: "exact", head: true })
+        .eq("advisor_id", advisor.id),
     ]);
 
     const queryErrors = [
@@ -69,6 +74,7 @@ export async function GET() {
       testimonialsResult.error,
       recommendationsResult.error,
       viewsResult.error,
+      sharesResult.error,
     ].filter(Boolean);
 
     if (queryErrors.length > 0) {
@@ -87,6 +93,7 @@ export async function GET() {
         testimonials: testimonialCount,
         recommendations: recommendationCount,
         clients: calculateTotalClients(services),
+        profile_shares: sharesResult.count ?? 0,
         profile_views: viewsResult.count ?? 0,
         member_since_year: advisor?.created_at?.slice(0, 4) || "",
       },
