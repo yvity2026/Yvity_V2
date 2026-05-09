@@ -374,3 +374,4 @@ export async function searchPublicAdvisors(filters = {}) {
   const advisors = await getPublicAdvisors();
   return filterAdvisors(advisors, filters);
 }
+

@@ -9,7 +9,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Pricing from "./components/Pricing";
 import Getstarted from "./components/Getstarted";
-import { getLandingAdvisors } from "./api/landing/advisors/route";
+import { getLandingAdvisors } from "@/lib/landing/advisors";
 
 export default async function Home({ searchParams }) {
   await connection();
