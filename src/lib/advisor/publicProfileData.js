@@ -193,7 +193,6 @@ async function fetchPublicTestimonials(supabase, advisorId, effectivePlan) {
     .from("advisor_testimonials")
     .select("*")
     .eq("advisor_id", advisorId)
-    .eq("status", "approved")
     .in("testimonial_type", allowedTypes)
     .order("created_at", { ascending: false });
 

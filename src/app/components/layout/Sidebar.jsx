@@ -316,7 +316,7 @@ export default function AppShell({ children }) {
           {/* Website Logo */}
           <div
             className="h-[60px] bg-[#FAFAFA]  flex justify-center items-center cursor-pointer"
-            onClick={() => router.push("/")}
+            onClick={() => router.push(AUTH_DASHBOARD_PATH)}
           >
             <Image
               src="/images/yvity.png"
@@ -528,7 +528,7 @@ export default function AppShell({ children }) {
           <div className="flex flex-col items-start md:hidden">
             <div
               className="cursor-pointer mb-1"
-              onClick={() => router.push("/")}
+              onClick={() => router.push(AUTH_DASHBOARD_PATH)}
             >
               <Image
                 src="/images/yvity.png"

@@ -1180,6 +1180,17 @@ export default function PublicProfileScreen({
                                   </>
                                 )}
 
+                                {testimonial.reply_text ? (
+                                  <div className="rounded-xl border border-[#D8E6E3] bg-gradient-to-r from-[#F6FBFA] to-[#EDF6F4] px-3 py-3">
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0A4A4A]">
+                                      Reply
+                                    </p>
+                                    <p className="mt-1 text-[13px] leading-5 text-[#37514D] line-clamp-3">
+                                      {testimonial.reply_text}
+                                    </p>
+                                  </div>
+                                ) : null}
+
                                 <div className="flex items-center gap-1 mt-auto pt-2 border-t border-gray-100">
                                   <span className="text-yellow-500 text-sm">
                                     {"★".repeat(

@@ -6,7 +6,7 @@ import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "@/context/AuthUserContext";
 import { AuthadvisorProvider } from "@/context/AuthAdvisorContext";
 import { redirect } from "next/navigation";
-import { ValidateAdvisor } from "@/lib/auth/ValidateAdvisor";
+import { getUser } from "@/lib/auth/Getuser";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const metadata = {
@@ -15,13 +15,33 @@ export const metadata = {
 };
 
 export default async function AdvisorLayout({ children }) {
-  const advisorUser = await ValidateAdvisor();
+  const sessionUser = await getUser();
 
-  if (!advisorUser?.id) {
+  if (!sessionUser?.id) {
     redirect("/");
   }
 
   const supabase = createAdminClient();
+  const { data: advisorUser } = await supabase
+    .from("users")
+    .select("id, roles")
+    .eq("id", sessionUser.id)
+    .maybeSingle();
+
+  let roles = advisorUser?.roles;
+
+  if (typeof roles === "string") {
+    try {
+      roles = JSON.parse(roles);
+    } catch {
+      roles = [];
+    }
+  }
+
+  if (!advisorUser?.id || !Array.isArray(roles) || !roles.includes("advisor")) {
+    redirect("/dashboard");
+  }
+
   const { data: advisorProfile } = await supabase
     .from("advisor_profiles")
     .select("account_status")

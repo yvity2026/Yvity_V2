@@ -63,7 +63,6 @@ export async function GET(_request, { params }) {
     .from("advisor_testimonials")
     .select("*")
     .eq("advisor_id", advisorId)
-    .eq("status", "approved")
     .in("testimonial_type", allowedTypes)
     .order("created_at", { ascending: false });
 
