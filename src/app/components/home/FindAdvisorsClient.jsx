@@ -450,7 +450,8 @@ export default function FindAdvisorsClient({ advisors }) {
 
               <div
                 aria-hidden="true"
-                className="flex gap-5 md:gap-3 lg:hidden pr-5 md:pr-3"
+                // className="flex gap-5 md:gap-3 lg:hidden pr-5 md:pr-3"
+                className="hidden"
               >
                 {displayedAdvisors.map((advisor, index) => (
                   <div

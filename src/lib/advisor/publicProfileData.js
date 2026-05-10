@@ -36,6 +36,7 @@ function parseRoles(user) {
 function normalizeTestimonial(testimonial) {
   return {
     ...testimonial,
+    testimonial_type: testimonial?.testimonial_type || testimonial?.type || "text",
     testimonial_rating:
       testimonial?.testimonial_rating ?? testimonial?.rating ?? 0,
   };
@@ -189,11 +190,12 @@ async function fetchPublicTestimonials(supabase, advisorId, effectivePlan) {
         ? ["text", "audio"]
         : ["text"];
 
+  const typeFilter = allowedTypes.join(",");
   const { data, error } = await supabase
     .from("advisor_testimonials")
     .select("*")
     .eq("advisor_id", advisorId)
-    .in("testimonial_type", allowedTypes)
+    .or(`testimonial_type.in.(${typeFilter}),type.in.(${typeFilter})`)
     .order("created_at", { ascending: false });
 
   if (error) {

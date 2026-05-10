@@ -310,7 +310,7 @@ const PublicViewPage = () => {
           fetch("/api/advisor/services", {
             cache: "no-store",
           }),
-          fetch("/api/advisor/testimonials", {
+          fetch(`/api/public/advisor/${advisorProfileId}/testimonials`, {
             cache: "no-store",
           }),
           fetch(`/api/public/advisor/${advisorProfileId}/achievements`, {
