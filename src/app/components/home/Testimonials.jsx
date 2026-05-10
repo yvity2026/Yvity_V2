@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 const testimonialsData = [
@@ -39,6 +39,24 @@ const testimonialsData = [
 const waveHeights = [40, 70, 30, 90, 50, 100, 60, 40, 80, 30, 70, 50, 90, 40];
 
 const Testimonials = () => {
+  const [testimonials, setTestimonials] = useState(testimonialsData);
+
+  useEffect(() => {
+    const fetchTestimonials = async () => {
+      try {
+        const response = await fetch("/api/testimonials");
+        const result = await response.json();
+        if (result?.success && Array.isArray(result.data)) {
+          setTestimonials(result.data);
+        }
+      } catch (error) {
+        console.error("Failed to load testimonials:", error);
+      }
+    };
+
+    fetchTestimonials();
+  }, []);
+
   return (
     <section
       id="testimonials"
@@ -79,7 +97,7 @@ const Testimonials = () => {
           >
             {/* --- GROUP 1 (Visible everywhere) --- */}
             <div className="flex gap-6 md:gap-3 lg:contents pr-6 md:pr-3 lg:pr-0">
-              {testimonialsData.map((testimonial) => (
+              {testimonials.map((testimonial) => (
                 <div
                   key={`group1-${testimonial.id}`}
 
@@ -199,7 +217,7 @@ const Testimonials = () => {
               aria-hidden="true"
               className="flex gap-6 md:gap-3 lg:hidden pr-6 md:pr-3"
             >
-              {testimonialsData.map((testimonial) => (
+              {testimonials.map((testimonial) => (
                 <div
                   key={`group2-${testimonial.id}`}
                   /* ADDED py-3 here too! */
