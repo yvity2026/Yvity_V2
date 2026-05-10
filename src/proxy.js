@@ -10,21 +10,6 @@ function isPathOrChild(pathname, basePath) {
   return pathname === basePath || pathname.startsWith(`${basePath}/`);
 }
 
-function normalizeRoles(roles) {
-  if (Array.isArray(roles)) return roles;
-
-  if (typeof roles === "string") {
-    try {
-      const parsedRoles = JSON.parse(roles);
-      return Array.isArray(parsedRoles) ? parsedRoles : [];
-    } catch {
-      return [];
-    }
-  }
-
-  return [];
-}
-
 function redirectToLogin(request, reason, shouldClearSession = false) {
   const loginUrl = new URL("/", request.url);
   loginUrl.searchParams.set("login", "true");
@@ -78,13 +63,8 @@ export async function proxy(request) {
       return redirectToLogin(request, "invalid_session", true);
     }
 
-    if (isAdvisorRoute) {
-      const roles = normalizeRoles(payload.roles);
-
-      if (!roles.includes("advisor")) {
-        return redirectToLogin(request, "advisor_required");
-      }
-    }
+    // Advisor-specific authorization is enforced in the advisor layout
+    // using fresh database state to avoid stale cookie-role mismatches.
   }
 
   return await updateSession(request);

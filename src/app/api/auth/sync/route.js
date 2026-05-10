@@ -21,7 +21,7 @@ export async function POST(req) {
 
     const { data, error } = await supabase
       .from("users")
-      .select("id, device_tokens")
+      .select("id, device_tokens, roles")
       .eq("id", userId)
       .single();
 
@@ -39,7 +39,7 @@ export async function POST(req) {
     const sessionToken = generateToken(
       {
         id: data.id,
-        roles: ["customer"],
+        roles: Array.isArray(data.roles) ? data.roles : ["customer"],
       },
       "30d",
     );

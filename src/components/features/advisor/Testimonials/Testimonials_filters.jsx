@@ -102,6 +102,9 @@ const Testimonials_filters = ({
   onTestimonialUpdate,
 }) => {
   const [selectedTestimonial, setSelectedTestimonial] = useState(null);
+  const [replyingTestimonial, setReplyingTestimonial] = useState(null);
+  const [replyText, setReplyText] = useState("");
+  const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [playingId, setPlayingId] = useState(null);
   const [audioState, setAudioState] = useState({
     duration: 0,
@@ -238,6 +241,59 @@ const Testimonials_filters = ({
     }
   };
 
+  const openReplyModal = (testimonial) => {
+    setReplyingTestimonial(testimonial);
+    setReplyText("");
+  };
+
+  const closeReplyModal = () => {
+    if (isSubmittingReply) return;
+    setReplyingTestimonial(null);
+    setReplyText("");
+  };
+
+  const handleReplySubmit = async () => {
+    if (!replyingTestimonial?.id) return;
+
+    const trimmedReply = replyText.trim();
+
+    if (!trimmedReply) {
+      toast.error("Reply text is required");
+      return;
+    }
+
+    try {
+      setIsSubmittingReply(true);
+
+      const res = await fetch(
+        `/api/advisor/testimonials/${replyingTestimonial.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ reply_text: trimmedReply }),
+        }
+      );
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to submit reply");
+      }
+
+      toast.success("Reply added successfully");
+      onTestimonialUpdate?.({
+        ...replyingTestimonial,
+        ...json.data,
+      });
+      closeReplyModal();
+    } catch (err) {
+      toast.error(err.message || "Something went wrong");
+    } finally {
+      setIsSubmittingReply(false);
+    }
+  };
+
   return (
     <>
       <audio
@@ -318,6 +374,7 @@ const Testimonials_filters = ({
                 testimonial?.user?.name || testimonial?.name || "Customer";
               const isOtpVerified =
                 testimonial?.is_verified || testimonial?.is_mobile_verified;
+              const hasReply = Boolean(testimonial?.reply_text);
 
               return (
                 <div
@@ -410,6 +467,17 @@ const Testimonials_filters = ({
                     </video>
                   )}
 
+                  {hasReply && (
+                    <div className="rounded-xl border border-[#D9E7E5] bg-[#F6FBFA] px-4 py-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0A4A4A]">
+                        {showActions ? "Your Reply" : "Reply"}
+                      </p>
+                      <p className="mt-1 text-sm text-[#374151]">
+                        {testimonial.reply_text}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-center">
                     <p className="text-[#E1B12C]">
                       {renderStars(testimonial.testimonial_rating)}
@@ -431,8 +499,17 @@ const Testimonials_filters = ({
                         >
                           View
                         </button> */}
-                        <button className="px-2 py-1 border border-[#C1C1C1] rounded-md text-xs cursor-pointer">
-                          Reply
+                        <button
+                          type="button"
+                          onClick={() => openReplyModal(testimonial)}
+                          disabled={hasReply}
+                          className={`px-2 py-1 border rounded-md text-xs ${
+                            hasReply
+                              ? "cursor-not-allowed border-[#D1D5DB] text-[#9CA3AF] bg-[#F9FAFB]"
+                              : "cursor-pointer border-[#C1C1C1]"
+                          }`}
+                        >
+                          {hasReply ? "Replied" : "Reply"}
                         </button>
                       </span>
                     )}
@@ -543,6 +620,59 @@ const Testimonials_filters = ({
                   className="px-4 py-3 rounded-lg bg-[#0A4A4A] text-white text-xs font-semibold"
                 >
                   Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalWrapper>
+      )}
+
+      {replyingTestimonial && (
+        <ModalWrapper onClose={closeReplyModal}>
+          <div className="w-[95vw] max-w-lg rounded-[30px] bg-white px-5 pb-6 shadow-[0_0_4px_0_rgba(0,0,0,0.25)] md:px-[30px]">
+            <div className="flex h-[62px] items-center justify-between border-b">
+              <span className="flex items-center gap-[11px] text-base font-bold text-[#111827]">
+                <FaMessage />
+                Reply To Testimonial
+              </span>
+
+              <MdClose className="cursor-pointer text-xl" onClick={closeReplyModal} />
+            </div>
+
+            <div className="mt-4 flex flex-col gap-4">
+              <div className="rounded-xl border border-[#D9E7E5] bg-[#F6FBFA] px-4 py-3">
+                <p className="text-sm font-semibold text-[#111827]">
+                  {replyingTestimonial?.user?.name ||
+                    replyingTestimonial?.name ||
+                    "Customer"}
+                </p>
+                <p className="mt-1 text-sm italic text-[#374151]">
+                  {replyingTestimonial?.content || "No testimonial content available"}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-[#111827]">
+                  Your Reply
+                </label>
+                <textarea
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  rows={5}
+                  maxLength={1000}
+                  placeholder="Write your reply here"
+                  className="rounded-xl border border-[#D1D5DB] bg-[#FAFCFB] px-4 py-3 text-sm text-[#111827] outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleReplySubmit}
+                  disabled={isSubmittingReply}
+                  className="rounded-lg bg-[#0A4A4A] px-4 py-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {isSubmittingReply ? "Submitting..." : "Submit Reply"}
                 </button>
               </div>
             </div>

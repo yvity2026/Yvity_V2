@@ -79,9 +79,6 @@ import { recordProfileShare } from "@/lib/share/recordProfileShare";
 import ContactModal from "@/components/features/user/landing/modals/ContactfromModal";
 import PublicProfileScreen from "@/components/public-profile/PublicProfileScreen";
 
-const getApprovedTestimonials = (items = []) =>
-  items.filter((item) => item?.status === "approved");
-
 const PublicViewPage = () => {
   const qrRef = React.useRef(null);
   const { user, advisor, loading: authLoading } = useAuth();
@@ -352,7 +349,7 @@ const PublicViewPage = () => {
         );
         setPublicTestimonials(
           testimonialsResponse.ok && Array.isArray(testimonialsResult?.data)
-            ? getApprovedTestimonials(testimonialsResult.data)
+            ? testimonialsResult.data
             : [],
         );
         setPublicAchievements(
