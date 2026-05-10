@@ -24,6 +24,7 @@ export async function GET(_request, { params }) {
   const resolvedProfile = await resolvePublicAdvisorProfile(supabase, advisorKey);
 
   if (!resolvedProfile) {
+    console.log(`Testimonials: Advisor not found for key: ${advisorKey}`);
     return NextResponse.json(
       { success: false, error: "Advisor not found" },
       { status: 404 },
@@ -31,6 +32,7 @@ export async function GET(_request, { params }) {
   }
 
   if (!resolvedProfile.profile.ispublic_profile) {
+    console.log(`Testimonials: Profile not public for advisor: ${resolvedProfile.advisorId}`);
     return NextResponse.json(
       { success: false, error: "Advisor profile is private" },
       { status: 403 },
@@ -38,6 +40,7 @@ export async function GET(_request, { params }) {
   }
 
   if (!resolvedProfile.profile.ispublic_testimonials) {
+    console.log(`Testimonials: Testimonials not public for advisor: ${resolvedProfile.advisorId}`);
     return NextResponse.json({ success: true, data: [] });
   }
 
@@ -59,18 +62,31 @@ export async function GET(_request, { params }) {
         ? ["text", "audio"]
         : ["text"];
 
+  console.log(`Testimonials: advisorId=${advisorId}, effectivePlan=${effectivePlan}, allowedTypes=${JSON.stringify(allowedTypes)}`);
+
+  const typeFilter = allowedTypes.join(",");
   const { data, error } = await supabase
     .from("advisor_testimonials")
     .select("*")
     .eq("advisor_id", advisorId)
+    // .eq("status", "verified")
+    // .or(
+    //   `testimonial_type.in.(${typeFilter}),type.in.(${typeFilter})`,
+    // )
     .in("testimonial_type", allowedTypes)
     .order("created_at", { ascending: false });
 
   if (error) {
+    console.log(`Testimonials: Query error: ${error.message}`);
     return NextResponse.json(
       { success: false, error: error.message },
       { status: 500 },
     );
+  }
+
+  console.log(`Testimonials: Found ${data?.length || 0} testimonials`);
+  if (data && data.length > 0) {
+    console.log(`Testimonials: Sample testimonial: ${JSON.stringify(data[0])}`);
   }
 
   return NextResponse.json({
