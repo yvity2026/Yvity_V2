@@ -123,6 +123,7 @@ const Testimonials = () => {
               pause-on-interaction
             `}
           >
+            
             {/* --- GROUP 1 (Visible everywhere) --- */}
             <div className="flex gap-6 md:gap-3 lg:contents pr-6 md:pr-3 lg:pr-0">
               {visibleTestimonials.map((testimonial) => (
