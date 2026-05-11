@@ -25,6 +25,12 @@ const addOneYear = () => {
   return expiry.toISOString();
 };
 
+const toDateString = (value) => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+};
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -52,7 +58,7 @@ export async function POST(req) {
 
       const { data: dbPayment, error: fetchError } = await supabase
         .from("advisor_payments")
-        .select("id, user_id, plan_id, status")
+        .select("id, user_id, plan_id, status, metadata")
         .eq("razorpay_order_id", orderId)
         .maybeSingle();
 
@@ -80,6 +86,57 @@ export async function POST(req) {
       if (paymentUpdateError) {
         console.error("Payment update error:", paymentUpdateError);
         return NextResponse.json({ status: "db_error" });
+      }
+
+      const paymentMetadata =
+        dbPayment?.metadata && typeof dbPayment.metadata === "object"
+          ? dbPayment.metadata
+          : {};
+
+      if (paymentMetadata.source === "advisor_subscriptions") {
+        const { data: existingProfile, error: existingProfileError } = await supabase
+          .from("advisor_profiles")
+          .select(
+            "subscription_activated_at, subscription_expires_at",
+          )
+          .eq("advisor_id", dbPayment.user_id)
+          .maybeSingle();
+
+        if (existingProfileError || !existingProfile) {
+          console.error(
+            "Subscription webhook profile fetch error:",
+            existingProfileError,
+          );
+          return NextResponse.json({ status: "profile_fetch_error" });
+        }
+
+        const preserveBillingCycle = Boolean(paymentMetadata.preserveBillingCycle);
+        const activatedAt =
+          (preserveBillingCycle && toDateString(paymentMetadata.activatedAt)) || now;
+        const expiresAt =
+          (preserveBillingCycle && toDateString(paymentMetadata.expiresAt)) ||
+          addOneYear();
+
+        const { error: subscriptionProfileUpdateError } = await supabase
+          .from("advisor_profiles")
+          .update({
+            subscription_plan: dbPayment.plan_id,
+            plan_active: true,
+            subscription_activated_at: activatedAt,
+            subscription_expires_at: expiresAt,
+            updated_at: now,
+          })
+          .eq("advisor_id", dbPayment.user_id);
+
+        if (subscriptionProfileUpdateError) {
+          console.error(
+            "Subscription webhook profile update error:",
+            subscriptionProfileUpdateError,
+          );
+          return NextResponse.json({ status: "profile_update_error" });
+        }
+
+        return NextResponse.json({ status: "ok" });
       }
 
       const { data: existingUser, error: userFetchError } = await supabase

@@ -1,6 +1,7 @@
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 import { activateAdvisorPlan } from "@/lib/advisor/activateAdvisorPlan";
 import { generateToken } from "@/lib/auth/jwt/GenerateToken";
+import { evaluatePlanChange, getPlanChangeMessage } from "@/lib/plan/subscriptionRules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -16,6 +17,28 @@ export async function POST() {
     }
 
     const supabase = createAdminClient();
+    const { data: profile, error: profileError } = await supabase
+      .from("advisor_profiles")
+      .select("subscription_plan, subscription_activated_at, subscription_expires_at, plan_active")
+      .eq("advisor_id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error("Failed to load advisor profile:", profileError);
+      return NextResponse.json(
+        { error: "Failed to validate current plan" },
+        { status: 500 },
+      );
+    }
+
+    const evaluation = evaluatePlanChange(profile, "free");
+    if (!evaluation.allowed && evaluation.reason !== "already_on_plan") {
+      return NextResponse.json(
+        { error: getPlanChangeMessage(evaluation.reason) },
+        { status: 400 },
+      );
+    }
+
     const { data: activationData, error: activationError } =
       await activateAdvisorPlan(supabase, user.id, "free", user.roles);
 

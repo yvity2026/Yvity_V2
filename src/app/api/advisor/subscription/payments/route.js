@@ -4,31 +4,21 @@ import { ValidateUser } from "@/lib/auth/ValidateUser";
 
 const supabase = createAdminClient();
 
-/**
- * GET /api/advisor/subscription/payments
- * Fetch advisor payment history with detailed information
- * Query params:
- *  - limit: number of records (default: 50)
- *  - offset: pagination offset (default: 0)
- *  - status: filter by status (paid, failed, processing, created)
- */
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function GET(req) {
   try {
-    // 🔒 1. AUTHENTICATION (source of truth)
     const user = await ValidateUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const userId = user.id;
-
-    // 2. Parse query parameters
     const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get("limit")) || 50;
-    const offset = parseInt(searchParams.get("offset")) || 0;
+    const limit = parseInt(searchParams.get("limit"), 10) || 50;
+    const offset = parseInt(searchParams.get("offset"), 10) || 0;
     const statusFilter = searchParams.get("status");
 
-    // 3. Build query
     let query = supabase
       .from("advisor_payments")
       .select(
@@ -50,12 +40,12 @@ export async function GET(req) {
         metadata,
         created_at,
         updated_at
-      `
+      `,
+        { count: "exact" },
       )
-      .eq("user_id", userId)
+      .eq("user_id", user.id)
       .order("created_at", { ascending: false });
 
-    // 4. Apply filters
     if (statusFilter) {
       const validStatuses = ["paid", "failed", "processing", "created"];
       if (validStatuses.includes(statusFilter)) {
@@ -63,24 +53,18 @@ export async function GET(req) {
       }
     }
 
-    // 5. Apply pagination
-    query = query.range(offset, offset + limit - 1);
-
-    // 6. Execute query
-    const { data, error, count } = await query;
+    const { data, error, count } = await query.range(offset, offset + limit - 1);
 
     if (error) {
       console.error("Database error:", error);
       return NextResponse.json(
         { error: "Failed to fetch payments" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
-    // 7. Format response
-    const formattedData = data.map((payment) => ({
+    const formattedData = (data || []).map((payment) => ({
       ...payment,
-      // Format dates for display
       paid_at_formatted: payment.paid_at
         ? new Date(payment.paid_at).toLocaleDateString("en-IN", {
             year: "numeric",
@@ -94,11 +78,12 @@ export async function GET(req) {
           year: "numeric",
           month: "short",
           day: "numeric",
-        }
+        },
       ),
-      // Format amount with currency
-      amount_formatted: `${payment.currency || "₹"} ${(payment.amount / 100).toFixed(2)}`,
+      amount_formatted: `INR ${(Number(payment.amount || 0) / 100).toFixed(2)}`,
     }));
+
+    const total = count || 0;
 
     return NextResponse.json(
       {
@@ -107,17 +92,17 @@ export async function GET(req) {
         pagination: {
           limit,
           offset,
-          total: count,
-          hasMore: offset + limit < count,
+          total,
+          hasMore: offset + limit < total,
         },
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Payment fetch error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
