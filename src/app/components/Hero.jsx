@@ -140,14 +140,14 @@ const Hero = ({ advisor }) => {
               India's First Credibility Platform for Insurance Advisors
             </p>
           </span>
-          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-[30px] sm:text-[55px]  md:text-[64px] font-cormorant font-bold leading-8 md:leading-16 lg:leading-14">
+          <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-[30px] sm:text-[55px]  md:text-[64px] font-cormorant font-bold leading-8 sm:leading-16 lg:leading-14">
             <p className="text-(--ct-as-badges-accents,#F59E0B) w-full text-left whitespace-nowrap md:whitespace-normal">
               Build a Credible Profile.
             </p>
             <p>That Speaks</p>
             <p>Before You Do.</p>
           </span>
-          <p className="w-full leading-6 md:leading-9 lg:leading-5 xl:leading-9 font-poppins text-[#374151] text-left  text-[12px] md:text-[18px] px-1 md:px-1 md:text-lg">
+          <p className="w-full leading-6 md:leading-9 lg:leading-8 xl:leading-9 font-poppins text-[#374151] text-left  text-[12px] md:text-[18px] px-1 md:px-1 md:text-lg">
             “Build a verified, scored and shareable profile that showcases who
             you are, what you’ve achieved, and why clients trust you - all in
             one place.”{" "}
@@ -215,11 +215,11 @@ const Hero = ({ advisor }) => {
 
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="grid  w-full grid-cols-3 items-center mt-20 sm:mt-16 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {CountData.map((item, index) => (
           <div
             key={index}
-            className="flex flex-col md:flex-row items-center md:gap-4 py-2"
+            className="flex flex-col md:flex-row items-center justify-center md:gap-4 py-2"
           >
             <RollingNumber value={item.count} />
 
