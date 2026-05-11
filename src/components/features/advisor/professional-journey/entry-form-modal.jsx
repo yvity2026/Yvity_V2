@@ -3,6 +3,23 @@ import { useEffect, useState } from "react";
 
 const SERVICE_CATEGORIES = ["Life Insurance", "Health Insurance", "Others"];
 const ENTRY_TYPES = ["Education", "Profession", "Certificate"];
+const YEAR_FIELDS = new Set(["fromYear", "toYear", "date"]);
+const TEXT_ONLY_FIELDS = new Set([
+  "customServiceCategory",
+  "degree",
+  "institution",
+  "company",
+  "certificateName",
+  "description",
+]);
+
+function sanitizeTextValue(value) {
+  return String(value || "").replace(/[^A-Za-z\s]/g, "");
+}
+
+function sanitizeTrimmedTextValue(value) {
+  return sanitizeTextValue(value).trim();
+}
 
 const getDefaultFormData = () => ({
   entryType: "Education",
@@ -52,24 +69,33 @@ export default function EntryFormModal({
             ? "Others"
             : initialData.service_category || "Life Insurance",
         customServiceCategory: isCustomCategory
-          ? initialData.custom_service_category || initialCategory
+          ? sanitizeTextValue(initialData.custom_service_category || initialCategory)
           : "",
         degree:
-          initialData.degree_or_certificate ||
-          (mappedEntryType === "Education" ? initialData.title || "" : ""),
-        institution: initialData.institution || "",
+          sanitizeTextValue(
+            initialData.degree_or_certificate ||
+              (mappedEntryType === "Education" ? initialData.title || "" : "")
+          ),
+        institution: sanitizeTextValue(initialData.institution || ""),
         company:
           mappedEntryType === "Profession"
-            ? initialData.organisation || initialData.raw_title || initialData.title || ""
+            ? sanitizeTextValue(
+                initialData.organisation ||
+                  initialData.raw_title ||
+                  initialData.title ||
+                  ""
+              )
             : "",
         certificateName:
-          initialData.certificate_name ||
-          (mappedEntryType === "Certificate" ? initialData.title || "" : ""),
+          sanitizeTextValue(
+            initialData.certificate_name ||
+              (mappedEntryType === "Certificate" ? initialData.title || "" : "")
+          ),
         fromYear: initialData.from_year ? String(initialData.from_year) : "",
         toYear: initialData.to_year ? String(initialData.to_year) : "",
         date: initialData.date ? String(initialData.date) : "",
         isCurrent: Boolean(initialData.is_ongoing),
-        description: initialData.description || "",
+        description: sanitizeTextValue(initialData.description || ""),
       });
     } else if (!isOpen) {
       setFormData(getDefaultFormData());
@@ -84,9 +110,18 @@ export default function EntryFormModal({
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+
+    let nextValue = value;
+
+    if (YEAR_FIELDS.has(name)) {
+      nextValue = String(value || "").replace(/\D/g, "").slice(0, 4);
+    } else if (TEXT_ONLY_FIELDS.has(name)) {
+      nextValue = sanitizeTextValue(value);
+    }
+
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === "checkbox" ? checked : nextValue,
     }));
   };
 
@@ -112,17 +147,17 @@ export default function EntryFormModal({
       : null;
     const customServiceCategory =
       !isEducation && formData.serviceCategory === "Others"
-        ? formData.customServiceCategory.trim()
+        ? sanitizeTrimmedTextValue(formData.customServiceCategory)
         : null;
     const title = isEducation
-      ? formData.degree.trim()
+      ? sanitizeTrimmedTextValue(formData.degree)
       : isProfession
-        ? formData.company.trim()
-        : formData.certificateName.trim();
+        ? sanitizeTrimmedTextValue(formData.company)
+        : sanitizeTrimmedTextValue(formData.certificateName);
     const organisation = isEducation
-      ? formData.institution.trim()
+      ? sanitizeTrimmedTextValue(formData.institution)
       : isProfession
-        ? formData.company.trim()
+        ? sanitizeTrimmedTextValue(formData.company)
         : null;
 
     const payload = {
@@ -131,7 +166,7 @@ export default function EntryFormModal({
       custom_service_category: customServiceCategory,
       title,
       organisation,
-      description: formData.description.trim() || null,
+      description: sanitizeTrimmedTextValue(formData.description) || null,
       from_year:
         isCertificate || !formData.fromYear ? null : Number(formData.fromYear),
       to_year:
@@ -140,9 +175,11 @@ export default function EntryFormModal({
           : Number(formData.toYear),
       date: isCertificate && formData.date ? Number(formData.date) : null,
       is_ongoing: isProfession ? formData.isCurrent : false,
-      degree_or_certificate: isEducation ? formData.degree.trim() : null,
-      institution: isEducation ? formData.institution.trim() : null,
-      certificate_name: isCertificate ? formData.certificateName.trim() : null,
+      degree_or_certificate: isEducation ? sanitizeTrimmedTextValue(formData.degree) : null,
+      institution: isEducation ? sanitizeTrimmedTextValue(formData.institution) : null,
+      certificate_name: isCertificate
+        ? sanitizeTrimmedTextValue(formData.certificateName)
+        : null,
     };
 
     try {
@@ -243,14 +280,15 @@ export default function EntryFormModal({
                 {formData.serviceCategory === "Others" && (
                   <div>
                     <input
-                      type="text"
-                      name="customServiceCategory"
-                      value={formData.customServiceCategory}
-                      onChange={handleChange}
-                      placeholder="Specify your category"
-                      className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
-                      required
-                    />
+                    type="text"
+                    name="customServiceCategory"
+                    value={formData.customServiceCategory}
+                    onChange={handleChange}
+                    placeholder="Specify your category"
+                    inputMode="text"
+                    className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
+                    required
+                  />
                   </div>
                 )}
               </div>
@@ -268,6 +306,7 @@ export default function EntryFormModal({
                     value={formData.degree}
                     onChange={handleChange}
                     placeholder="e.g. B.com, Licentiate"
+                    inputMode="text"
                     className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                     required
                   />
@@ -283,6 +322,7 @@ export default function EntryFormModal({
                     value={formData.institution}
                     onChange={handleChange}
                     placeholder="e.g. Nagarjuna University"
+                    inputMode="text"
                     className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                     required
                   />
@@ -301,6 +341,7 @@ export default function EntryFormModal({
                   value={formData.company}
                   onChange={handleChange}
                   placeholder="e.g. SBI Life"
+                  inputMode="text"
                   className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                   required
                 />
@@ -318,6 +359,7 @@ export default function EntryFormModal({
                   value={formData.certificateName}
                   onChange={handleChange}
                   placeholder="e.g. IRDAI Certification"
+                  inputMode="text"
                   className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                   required
                 />
@@ -336,6 +378,8 @@ export default function EntryFormModal({
                     value={formData.fromYear}
                     onChange={handleChange}
                     placeholder="2015"
+                    inputMode="numeric"
+                    maxLength={4}
                     className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                     required
                   />
@@ -350,6 +394,8 @@ export default function EntryFormModal({
                     value={formData.toYear}
                     onChange={handleChange}
                     placeholder="2020"
+                    inputMode="numeric"
+                    maxLength={4}
                     disabled={formData.isCurrent}
                     className={`w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none transition-all ${
                       formData.isCurrent
@@ -373,6 +419,8 @@ export default function EntryFormModal({
                   value={formData.date}
                   onChange={handleChange}
                   placeholder="2015"
+                  inputMode="numeric"
+                  maxLength={4}
                   className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB]"
                   required
                 />
@@ -408,6 +456,7 @@ export default function EntryFormModal({
                   value={formData.description}
                   onChange={handleChange}
                   placeholder="Brief description of your role or achievement..."
+                  inputMode="text"
                   rows={3}
                   className="w-full border border-[#DBE1E0] rounded-xl px-4 py-3 text-[14px] outline-none focus:border-[#0A4A4A] focus:ring-1 focus:ring-[#0A4A4A] transition-all bg-[#FAFCFB] resize-none"
                 />

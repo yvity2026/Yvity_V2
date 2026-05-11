@@ -13,7 +13,7 @@ import {
 } from "react-icons/bs";
 import { CiBank, CiCalendar } from "react-icons/ci";
 import { FaFacebookF, FaLink, FaPlay, FaPlayCircle, FaWhatsapp } from "react-icons/fa";
-import { FaRegCirclePlay } from "react-icons/fa6";
+import { FaBuildingColumns, FaRegCirclePlay } from "react-icons/fa6";
 import { FiShield } from "react-icons/fi";
 import { IoIosPlay } from "react-icons/io";
 import {
@@ -307,11 +307,34 @@ export default function PublicProfileScreen({
   const serviceLabels = getServiceLabels(profileServices);
   const serviceExperienceYears = calculateTotalExperienceYears(profileServices);
   const serviceClientCount = calculateTotalClients(profileServices);
-  const companyNames = [
-    ...new Set(
-      profileServices.map((service) => service?.company).filter(Boolean),
-    ),
-  ];
+  const companyItems = Array.from(
+    profileServices.reduce((map, service) => {
+      const companyName = String(service?.company || "").trim();
+
+      if (!companyName) {
+        return map;
+      }
+
+      if (!map.has(companyName)) {
+        map.set(companyName, {
+          name: companyName,
+          logoUrl: service?.company_logo_url || "",
+        });
+        return map;
+      }
+
+      const existingItem = map.get(companyName);
+      if (!existingItem?.logoUrl && service?.company_logo_url) {
+        map.set(companyName, {
+          ...existingItem,
+          logoUrl: service.company_logo_url,
+        });
+      }
+
+      return map;
+    }, new Map()).values(),
+  );
+  const companyNames = companyItems.map((company) => company.name);
   const specializationNames = [
     ...new Set(
       profileServices
@@ -338,10 +361,6 @@ export default function PublicProfileScreen({
         .filter(Boolean),
     ),
   ];
-
-  const displayCompanyItems = companyNames.length
-    ? companyNames
-    : companies.map((company) => company.data);
 
   const displaySpecializationItems = specializationNames.length
     ? specializationNames
@@ -1045,20 +1064,35 @@ export default function PublicProfileScreen({
                         ) : null}
                       </div>
 
-                      {canShowServices && displayCompanyItems.length > 0 ? (
+                      {canShowServices && companyItems.length > 0 ? (
                         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E2E2E2] border-l-[4px] border-l-[#0A4A4A] flex flex-col gap-3">
                           <h3 className="text-[16px] font-bold text-gray-900 font-poppins">
                             Companies Associated
                           </h3>
 
-                          <div className="flex overflow-x-auto items-center gap-3 sm:gap-4 pb-2">
-                            {displayCompanyItems.map((company, index) => (
-                              <span
-                                key={index}
-                                className="shrink-0 whitespace-nowrap px-6 py-4 sm:px-8 sm:py-6 text-sm sm:text-base font-semibold font-poppins text-gray-800 rounded-2xl bg-white border border-[#E2E2E2] shadow-sm hover:shadow-md transition-shadow cursor-default"
+                          <div className="flex overflow-x-auto no-scrollbar items-center gap-3 sm:gap-4 pb-2">
+                            {companyItems.map((company) => (
+                              <div
+                                key={company.name}
+                                className="shrink-0 flex min-w-[150px] items-center rounded-2xl border border-[#E2E2E2] bg-white px-2 py-4 shadow-sm transition-shadow hover:shadow-md"
                               >
-                                {company}
-                              </span>
+                                <div className="relative flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden">
+                                  {company.logoUrl ? (
+                                    <Image
+                                      src={company.logoUrl}
+                                      alt={`${company.name} logo`}
+                                      fill
+                                      sizes="72px"
+                                      className="object-contain p-2"
+                                    />
+                                  ) : (
+                                    <FaBuildingColumns className="text-[22px] text-[#0A4A4A]" />
+                                  )}
+                                </div>
+                                <span className="line-clamp-2 text-sm sm:text-base font-semibold font-poppins text-gray-800">
+                                  {company.name}
+                                </span>
+                              </div>
                             ))}
                           </div>
                         </div>

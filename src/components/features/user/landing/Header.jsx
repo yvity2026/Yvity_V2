@@ -284,10 +284,10 @@ const Header = () => {
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-8">
               {/* Home */}
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <Skeleton className="w-5 h-5 rounded" />
                 <Skeleton className="w-16 h-4 rounded" />
-              </div>
+              </div> */}
 
               {/* Button */}
               <Skeleton className="w-32 h-9 rounded-md" />
@@ -328,10 +328,10 @@ const Header = () => {
             </div>
 
             <div className="hidden md:flex items-center gap-4">
-              <button className="flex items-center px-4 py-1 gap-2 hover:text-black transition text-[clamp(10px,1vw,14px)] leading-[16px] font-medium text-[var(--headings-important-text,#111827)] cursor-pointer">
+              {/* <button className="flex items-center px-4 py-1 gap-2 hover:text-black transition text-[clamp(10px,1vw,14px)] leading-[16px] font-medium text-[var(--headings-important-text,#111827)] cursor-pointer">
                 <HiOutlineHome size={20} />
                 <span className="font-medium">Home</span>
-              </button>
+              </button> */}
 
               {canAccessDashboard ? (
                 <button
