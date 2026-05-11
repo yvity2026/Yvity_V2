@@ -38,8 +38,21 @@ const testimonialsData = [
 
 const waveHeights = [40, 70, 30, 90, 50, 100, 60, 40, 80, 30, 70, 50, 90, 40];
 
+const isApprovedTestimonial = (testimonial) =>
+  String(testimonial?.status ?? "").trim().toLowerCase() === "approved";
+
+const getSortedTestimonials = (testimonialList) => {
+  if (!Array.isArray(testimonialList)) return [];
+
+  return [...testimonialList]
+    .filter(isApprovedTestimonial)
+    .sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0))
+    .slice(0, 6);
+};
+
 const Testimonials = () => {
   const [testimonials, setTestimonials] = useState(testimonialsData);
+  const visibleTestimonials = getSortedTestimonials(testimonials);
 
   useEffect(() => {
     const fetchTestimonials = async () => {
@@ -63,7 +76,7 @@ const Testimonials = () => {
     return (
       <div className="rounded-2xl border border-[#D8E6E3] bg-[#F6FBFA] px-4 py-3 mb-4">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0A4A4A]">
-          Reply
+          YVITY
         </p>
         <p className="mt-2 text-[13px] leading-5 text-[#37514D]">
           {testimonial.replyText}
@@ -110,13 +123,14 @@ const Testimonials = () => {
               pause-on-interaction
             `}
           >
+            
             {/* --- GROUP 1 (Visible everywhere) --- */}
             <div className="flex gap-6 md:gap-3 lg:contents pr-6 md:pr-3 lg:pr-0">
-              {testimonials.map((testimonial) => (
+              {visibleTestimonials.map((testimonial) => (
                 <div
                   key={`group1-${testimonial.id}`}
 
-                  className="w-[88vw] sm:w-[400px] md:w-[42vw] lg:w-auto flex-shrink-0 lg:flex-shrink-0 py-3"
+                  className="w-[88vw] sm:w-[400px] md:w-[42vw] xl:w-auto flex-shrink-0 lg:flex-shrink-0 py-3"
                 >
                   <div className="group relative bg-[#F8F6F1] rounded-2xl overflow-hidden p-6 md:p-4 lg:p-7 border border-[#0D6060] hover:border-transparent hover:shadow-[0_0_4px_2px_rgba(13,96,96,0.25)] flex flex-col h-full transition-all duration-300">
                     <span className="absolute left-0 top-0 h-full w-[5px] bg-[#0D6060] origin-center scale-y-0 transition-transform duration-500 ease-in-out group-hover:scale-y-100"></span>
@@ -236,7 +250,7 @@ const Testimonials = () => {
               aria-hidden="true"
               className="flex gap-6 md:gap-3 lg:hidden pr-6 md:pr-3"
             >
-              {testimonials.map((testimonial) => (
+              {visibleTestimonials.map((testimonial) => (
                 <div
                   key={`group2-${testimonial.id}`}
                   /* ADDED py-3 here too! */
