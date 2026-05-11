@@ -20,6 +20,8 @@ export async function PUT(request, context) {
     .from("advisor_achievements")
     .update({
       title: body.title,
+      type: body.type,
+      image_url: body.image_url,
       organisation: body.organisation,
       description: body.description,
       icon: body.icon,

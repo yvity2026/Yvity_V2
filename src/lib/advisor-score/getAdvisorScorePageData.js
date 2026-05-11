@@ -554,9 +554,7 @@ function buildPageData({
     identity,
     visibility,
     trust,
-    improvements: improvements
-      .sort((left, right) => right.points - left.points)
-      .slice(0, 5),
+    improvements: improvements.sort((left, right) => right.points - left.points),
   };
 }
 

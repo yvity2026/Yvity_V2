@@ -53,6 +53,7 @@ export default function AchievementFormModal({
   };
 
   const removeImage = () => {
+    setFormData((prev) => ({ ...prev, image_url: "" }));
     setUploadedImage(null);
   };
   // NEW: State to control loading and prevent multiple submissions
@@ -62,20 +63,34 @@ export default function AchievementFormModal({
     if (initialData && isOpen) {
       setFormData({
         title: initialData.title || "",
+        type: initialData.type || "",
+        image_url: initialData.image_url || "",
         organisation: initialData.organisation || "",
         year: normalizeYearInput(initialData.year),
         description: initialData.description || "",
         icon: initialData.icon || "🏆",
       });
+      setUploadedImage(
+        initialData.image_url
+          ? {
+              file: null,
+              preview: initialData.image_url,
+              name: initialData.title || "Achievement image",
+            }
+          : null,
+      );
       setYearError(""); // Reset error when modal opens
     } else if (!isOpen) {
       setFormData({
         title: "",
+        type: "",
+        image_url: "",
         organisation: "",
         year: "",
         description: "",
         icon: "🏆",
       });
+      setUploadedImage(null);
       setYearError(""); // Reset error when modal closes
     }
   }, [initialData, isOpen]);
@@ -127,7 +142,7 @@ export default function AchievementFormModal({
     try {
       setIsLoading(true);
 
-      let uploadedImageUrl = "";
+      let uploadedImageUrl = formData.image_url || "";
 
       /*
      |--------------------------------------------------------------------------
@@ -400,7 +415,7 @@ export default function AchievementFormModal({
 
                     {/* Badge */}
                     <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#111827] backdrop-blur-sm">
-                      Uploaded
+                      {uploadedImage?.file ? "Uploaded" : "Existing image"}
                     </div>
                   </div>
 

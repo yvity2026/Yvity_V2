@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import BonusBanners from "@/components/features/advisor/recommendations/bonus-banners";
 import FilterTabs from "@/components/features/advisor/recommendations/filter-tabs";
 import RecommendationCard from "@/components/features/advisor/recommendations/recommendation-card";
@@ -123,6 +124,9 @@ function mapRecommendationRow(row) {
 
 export default function RecommendationsPage() {
   const { trigger, clearTrigger } = useModal();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [isRecommendation, setRecommendation] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
   const [recommendationsData, setRecommendationsData] = useState([]);
@@ -146,6 +150,15 @@ export default function RecommendationsPage() {
       };
     }
   }, [clearTrigger, trigger]);
+
+  useEffect(() => {
+    if (searchParams.get("openShare") !== "1") {
+      return;
+    }
+
+    setRecommendation(true);
+    router.replace(pathname);
+  }, [pathname, router, searchParams]);
 
   useEffect(() => {
     let isMounted = true;

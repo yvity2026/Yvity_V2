@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { FaPlus } from "react-icons/fa";
 import { FaMessage, FaShield } from "react-icons/fa6";
@@ -61,6 +62,9 @@ const buildStats = (items) => [
 
 const Page = () => {
   const { trigger, clearTrigger } = useModal();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [isRequest, setIsRequest] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -92,6 +96,15 @@ const Page = () => {
       clearTrigger();
     }
   }, [clearTrigger, trigger]);
+
+  useEffect(() => {
+    if (searchParams.get("request") !== "1") {
+      return;
+    }
+
+    setIsRequest(true);
+    router.replace(pathname);
+  }, [pathname, router, searchParams]);
 
   useEffect(() => {
     const fetchAllTestimonials = async () => {
