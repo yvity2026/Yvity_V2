@@ -4,24 +4,31 @@ import { createAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const normalizeTestimonial = (testimonial) => ({
-  id: testimonial.id,
-  name: testimonial.name ?? "",
-  role: [testimonial.profession, testimonial.city].filter(Boolean).join(" • "),
-  type:
-    String(testimonial.respondent_type || "").toLowerCase() === "advisor"
-      ? "Advisor"
-      : "Customer",
-  text: testimonial.content || "",
-  rating: Number(testimonial.testimonial_rating ?? 0),
-  status: testimonial.status || "submitted",
-  hasAudio:
-    String(testimonial.testimonial_type || "").toLowerCase() === "audio",
-  testimonialType: testimonial.testimonial_type || null,
-  mediaUrl: testimonial.media_url || null,
-  createdAt: testimonial.created_at || null,
-  updatedAt: testimonial.updated_at || null,
-});
+const normalizeTestimonial = (testimonial) => {
+  const testimonialType = String(testimonial.testimonial_type || "").toLowerCase();
+
+  return {
+    id: testimonial.id,
+    name: testimonial.name ?? "",
+    role: [testimonial.profession, testimonial.city].filter(Boolean).join(" • "),
+    type:
+      String(testimonial.respondent_type || "").toLowerCase() === "advisor"
+        ? "Advisor"
+        : "Customer",
+    text: testimonial.content || "",
+    rating: Number(testimonial.testimonial_rating ?? 0),
+    status: testimonial.status || "submitted",
+    hasAudio: testimonialType === "audio",
+    hasVideo: testimonialType === "video",
+    hasMedia: testimonialType === "audio" || testimonialType === "video",
+    testimonialType: testimonial.testimonial_type || null,
+    mediaUrl: testimonial.media_url || null,
+    replyText:
+      testimonial.reply_text ?? testimonial.yvity_reply ?? testimonial.replyText ?? null,
+    createdAt: testimonial.created_at || null,
+    updatedAt: testimonial.updated_at || null,
+  };
+};
 
 export async function GET() {
   try {
