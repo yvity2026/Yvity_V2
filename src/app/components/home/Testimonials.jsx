@@ -57,6 +57,21 @@ const Testimonials = () => {
     fetchTestimonials();
   }, []);
 
+  const renderReplySection = (testimonial) => {
+    if (!testimonial.replyText) return null;
+
+    return (
+      <div className="rounded-2xl border border-[#D8E6E3] bg-[#F6FBFA] px-4 py-3 mb-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0A4A4A]">
+          Reply
+        </p>
+        <p className="mt-2 text-[13px] leading-5 text-[#37514D]">
+          {testimonial.replyText}
+        </p>
+      </div>
+    );
+  };
+
   return (
     <section
       id="testimonials"
@@ -176,11 +191,15 @@ const Testimonials = () => {
                       </div>
                     )}
 
+                    {(testimonial.hasAudio || testimonial.hasVideo || testimonial.hasMedia) && renderReplySection(testimonial)}
+
                     <p
                       className={`text-gray-600 text-[12px] lg:text-[14px] font-nunito leading-relaxed italic mb-5 ${testimonial.hasAudio ? "line-clamp-3" : ""}`}
                     >
                       {testimonial.text}
                     </p>
+
+                    {!testimonial.hasAudio && !testimonial.hasVideo && !testimonial.hasMedia && renderReplySection(testimonial)}
 
                     <div className="flex items-center justify-between mt-auto">
                       <div className="flex text-amber-400 gap-1">
@@ -296,11 +315,15 @@ const Testimonials = () => {
                       </div>
                     )}
 
+                    {(testimonial.hasAudio || testimonial.hasVideo || testimonial.hasMedia) && renderReplySection(testimonial)}
+
                     <p
                       className={`text-gray-600 text-[12px] lg:text-[14px] font-nunito leading-relaxed italic mb-5 ${testimonial.hasAudio ? "line-clamp-3" : ""}`}
                     >
                       {testimonial.text}
                     </p>
+
+                    {!testimonial.hasAudio && !testimonial.hasVideo && !testimonial.hasMedia && renderReplySection(testimonial)}
 
                     <div className="flex items-center justify-between mt-auto">
                       <div className="flex text-amber-400 gap-1">
