@@ -1,11 +1,12 @@
+import Razorpay from "razorpay";
 import { ValidateUser } from "@/lib/auth/ValidateUser";
-import { calculateUpgrade } from "@/lib/plan/upgradeCheck";
-import { activateAdvisorPlan } from "@/lib/advisor/activateAdvisorPlan";
+import {
+  evaluatePlanChange,
+  getPlanChangeMessage,
+} from "@/lib/plan/subscriptionRules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
-//  add missing imports safely
-import Razorpay from "razorpay";
 const supabase = createAdminClient();
 
 const razorpay = new Razorpay({
@@ -13,209 +14,105 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function POST(req) {
   try {
-    // ===============================
-    //  1. VALIDATE REQUEST BODY
-    // ===============================
     const body = await req.json();
     const { toPlan } = body;
+    const allowedPlans = ["silver", "gold"];
 
-    const allowedPlans = ["free", "silver", "gold"];
-
-    if (!toPlan || typeof toPlan !== "string") {
-      return NextResponse.json(
-        { error: "Invalid plan" },
-        { status: 400 }
-      );
+    if (!toPlan || typeof toPlan !== "string" || !allowedPlans.includes(toPlan)) {
+      return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
 
-    if (!allowedPlans.includes(toPlan)) {
-      return NextResponse.json(
-        { error: "Plan not allowed" },
-        { status: 400 }
-      );
-    }
-
-    // ===============================
-    //  2. AUTH CHECK
-    // ===============================
     const user = await ValidateUser();
 
     if (!user?.id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const userId = user.id;
-
-    // ===============================
-    //  3. FETCH PROFILE SAFELY
-    // ===============================
     const { data: profile, error: profileError } = await supabase
       .from("advisor_profiles")
-      .select("subscription_plan, subscription_activated_at")
-      .eq("advisor_id", userId)
-      .single();
+      .select(
+        "subscription_plan, subscription_activated_at, subscription_expires_at, plan_active",
+      )
+      .eq("advisor_id", user.id)
+      .maybeSingle();
 
     if (profileError || !profile) {
-      return NextResponse.json(
-        { error: "Profile not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
-console.log(profile)
-    const fromPlan = profile.subscription_plan;
 
-    if (!fromPlan) {
+    const evaluation = evaluatePlanChange(profile, toPlan);
+
+    if (!evaluation.allowed) {
       return NextResponse.json(
-        { error: "Invalid current plan" },
-        { status: 400 }
+        { error: getPlanChangeMessage(evaluation.reason) },
+        { status: 400 },
       );
     }
 
-    // ===============================
-    //  4. SAME PLAN CHECK
-    // ===============================
-    if (fromPlan === toPlan) {
+    if (!evaluation.payablePaise || evaluation.payablePaise <= 0) {
       return NextResponse.json(
-        { error: "Already on this plan" },
-        { status: 400 }
+        { error: "Invalid payable amount for paid plan" },
+        { status: 500 },
       );
     }
 
-    // ===============================
-    //  5. PLAN HIERARCHY CHECK (ANTI-DOWNGRADE BUG FIX)
-    // ===============================
-    const planRank = {
-      free: 0,
-      silver: 1,
-      gold: 2,
-    };
-
-    if (planRank[toPlan] < planRank[fromPlan]) {
-      return NextResponse.json(
-        { error: "Downgrade not allowed here" },
-        { status: 400 }
-      );
-    }
-
-    // ===============================
-    // 6. PRORATION CALCULATION SAFETY
-    // ===============================
-    if (typeof calculateUpgrade !== "function") {
-      return NextResponse.json(
-        { error: "Billing system error" },
-        { status: 500 }
-      );
-    }
-
-    const { payable } = calculateUpgrade({
-      fromPlan,
-      toPlan,
-      startDate: profile.subscription_activated_at,
-    });
-console.log(payable)
-    if (typeof payable !== "number" || isNaN(payable)) {
-      return NextResponse.json(
-        { error: "Invalid billing calculation" },
-        { status: 500 }
-      );
-    }
-
-    // ===============================
-    //  7. FREE UPGRADE HANDLING
-    // ===============================
-    if (payable <= 0) {
-      const { data: activationData, error: activationError } =
-        await activateAdvisorPlan(supabase, userId, toPlan, user.roles);
-
-      if (activationError) {
-        return NextResponse.json(
-          { error: activationError.message || "Failed to upgrade" },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json({
-        freeUpgrade: true,
-        activation: activationData,
-      });
-    }
-
-    // ===============================
-    // ❌ 8. RAZORPAY SAFETY CHECK
-    // ===============================
-    if (!razorpay?.orders?.create) {
-      return NextResponse.json(
-        { error: "Payment gateway error" },
-        { status: 500 }
-      );
-    }
-
-    // ===============================
-    // 💳 9. CREATE ORDER
-    // ===============================
     const order = await razorpay.orders.create({
-      amount: Math.round(payable), // ensure integer
+      amount: evaluation.payablePaise,
       currency: "INR",
-      receipt: `upgrade_${Date.now()}`,
+      receipt: `advisor_subscription_${Date.now()}`,
       notes: {
-        userId,
-        fromPlan,
+        userId: user.id,
+        source: "advisor_subscriptions",
+        fromPlan: evaluation.snapshot.effectivePlan,
         toPlan,
-        type: "upgrade_prorated",
+        preserveBillingCycle: String(evaluation.preserveBillingCycle),
       },
     });
 
     if (!order?.id) {
-      return NextResponse.json(
-        { error: "Order creation failed" },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Order creation failed" }, { status: 500 });
     }
 
-    // ===============================
-    // 💾 10. STORE PAYMENT INTENT SAFELY
-    // ===============================
-    const { error: insertError } = await supabase
-      .from("advisor_payments")
-      .insert({
-        user_id: userId,
-        amount: payable,
-        currency: "INR",
-        status: "created",
-        plan_id: toPlan,
-        razorpay_order_id: order.id,
-        metadata: {
-          fromPlan,
-          type: "prorated_upgrade",
-        },
-      });
-
-    if (insertError) {
-      return NextResponse.json(
-        { error: "DB insert failed" },
-        { status: 500 }
-      );
-    }
-
-    // ===============================
-    // ✅ 11. RESPONSE
-    // ===============================
-    return NextResponse.json({
-      orderId: order.id,
-      amount: payable,
+    const { error: insertError } = await supabase.from("advisor_payments").insert({
+      user_id: user.id,
+      amount: evaluation.payablePaise,
+      currency: "INR",
+      status: "created",
+      plan_id: toPlan,
+      razorpay_order_id: order.id,
+      receipt: order.receipt,
+      metadata: {
+        source: "advisor_subscriptions",
+        fromPlan: evaluation.snapshot.effectivePlan,
+        toPlan,
+        preserveBillingCycle: evaluation.preserveBillingCycle,
+        payablePaise: evaluation.payablePaise,
+        activatedAt: profile.subscription_activated_at,
+        expiresAt: profile.subscription_expires_at,
+      },
     });
 
-  } catch (err) {
-    console.error("Upgrade API Error:", err);
+    if (insertError) {
+      console.error("Subscription order insert failed:", insertError);
+      return NextResponse.json({ error: "DB insert failed" }, { status: 500 });
+    }
 
+    return NextResponse.json({
+      orderId: order.id,
+      amount: evaluation.payablePaise,
+      currency: "INR",
+      toPlan,
+    });
+  } catch (err) {
+    console.error("Subscription order creation failed:", err);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

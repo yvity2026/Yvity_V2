@@ -154,6 +154,8 @@ export default function AchievementsPage() {
                   handleEditClick({
                     id: achievement.id,
                     title: achievement.title,
+                    type: achievement.type || "",
+                    image_url: achievement.image_url || "",
                     organisation: achievement.organisation || "",
                     year: achievement.achievement_year || "",
                     description: achievement.description || "",

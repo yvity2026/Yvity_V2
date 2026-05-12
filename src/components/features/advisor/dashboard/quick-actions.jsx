@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Film, MessageSquare, Share2, X, Mail, MessageCircle, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import { QRCodeCanvas } from "qrcode.react";
@@ -37,6 +38,9 @@ function ActionContent({ action }) {
 
 export default function QuickActions() {
   const { user, advisor, loading } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const qrRef = useRef(null);
   const [appOrigin] = useState(() =>
     typeof window !== "undefined" ? window.location.origin : "",
@@ -76,6 +80,15 @@ export default function QuickActions() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get("openShare") !== "1") {
+      return;
+    }
+
+    setIsShareModalOpen(true);
+    router.replace(pathname);
+  }, [pathname, router, searchParams]);
 
   const advisorProfileSlug = resolveAdvisorProfileSlug(
     advisor?.profile_slug,
