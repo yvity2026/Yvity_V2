@@ -1,9 +1,11 @@
 "use client"
+/* eslint-disable react/no-unescaped-entities */
 import { Check } from "lucide-react";
 import Image from "next/image";
 import React from "react";
 import { FaArrowRight, FaCheck } from "react-icons/fa";
 import { motion } from "framer-motion";
+import { openLoginModal } from "@/lib/ui/openLoginModal";
 
 const Getstarted = () => {
   const GetStartedData = [
@@ -83,6 +85,7 @@ const Getstarted = () => {
                 ))}
               </ul>
               <button
+                onClick={openLoginModal}
                 className={`${item.buttonStyle} text-[10px] w-full sm:w-auto p-3 sm:px-6 md:py-[14px] text-white hover:rounded-3xl hover:bg-[linear-gradient(90deg,rgba(217,119,6,0.9)_0%,rgba(255,169,70,0.9)_100%)] hover:shadow-3xl cursor-pointer mt-2`}
               >
                 {item.buttonText} <FaArrowRight />

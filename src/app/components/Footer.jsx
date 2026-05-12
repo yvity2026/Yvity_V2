@@ -1,9 +1,14 @@
 "use client";
+/* eslint-disable react/no-unescaped-entities */
 import Image from "next/image";
 import React from "react";
 import { scrollToSection } from "./Navbar";
+import { openLoginModal } from "@/lib/ui/openLoginModal";
+import { usePathname, useRouter } from "next/navigation";
 
 const Footer = () => {
+  const router = useRouter();
+  const pathname = usePathname();
   const FooterItems = [
     {
       title: "Platforms",
@@ -33,6 +38,38 @@ const Footer = () => {
       ],
     },
   ];
+
+  const handleFooterClick = (itemTitle, linkName, link) => {
+    if (
+      ["/about", "/contact", "/privacy-policy", "/terms-and-conditions"].includes(
+        link,
+      )
+    ) {
+      router.push(link);
+      return;
+    }
+
+    if (
+      itemTitle === "For Advisors" &&
+      ["Create Free Profile", "Advisors Login", "Customer Login"].includes(
+        linkName,
+      )
+    ) {
+      openLoginModal();
+      return;
+    }
+
+    if (itemTitle === "Platforms") {
+      if (pathname === "/") {
+        scrollToSection(link);
+      } else {
+        router.push(`/#${link}`);
+      }
+      return;
+    }
+
+    scrollToSection(link);
+  };
 
   return (
     <footer className="w-full bg-(--Primary-950,#003234) py-10 md:py-13">
@@ -72,7 +109,13 @@ const Footer = () => {
                     key={subindex}
                     className="text-xs xl:text-sm font-normal text-[#B5B5B5] hover:text-white transition cursor-pointer font-nunito self-stretch"
                   >
-                    <a onClick={() => scrollToSection(subitem.link)}>{subitem.name}</a>
+                    <a
+                      onClick={() =>
+                        handleFooterClick(item.title, subitem.name, subitem.link)
+                      }
+                    >
+                      {subitem.name}
+                    </a>
                   </li>
                 ))}
               </ul>

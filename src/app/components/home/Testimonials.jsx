@@ -50,6 +50,27 @@ const getSortedTestimonials = (testimonialList) => {
     .slice(0, 6);
 };
 
+const renderAvatar = (testimonial) => {
+  if (testimonial.avatarUrl) {
+    return (
+      <img
+        src={testimonial.avatarUrl}
+        alt={testimonial.name}
+        className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+      />
+    );
+  }
+
+  return (
+    <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
+      {testimonial.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")}
+    </div>
+  );
+};
+
 const Testimonials = () => {
   const [testimonials, setTestimonials] = useState(testimonialsData);
   const visibleTestimonials = getSortedTestimonials(testimonials);
@@ -137,12 +158,7 @@ const Testimonials = () => {
 
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-4 md:gap-2">
-                        <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
-                          {testimonial.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")}
-                        </div>
+                        {renderAvatar(testimonial)}
                         <div>
                           <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
                             {testimonial.name}
@@ -261,12 +277,7 @@ const Testimonials = () => {
 
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-4 md:gap-2">
-                        <div className="w-12 h-12 rounded-full bg-[#0a4d46] text-white flex items-center justify-center font-poppins font-bold text-[12px] sm:text-[13px] md:text-[14px] lg:text-[16px] flex-shrink-0">
-                          {testimonial.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")}
-                        </div>
+                        {renderAvatar(testimonial)}
                         <div>
                           <h4 className="font-bold text-[#162725] text-[12px] sm:text-[13px] md:text-[12px] lg:text-[16px] font-poppins">
                             {testimonial.name}

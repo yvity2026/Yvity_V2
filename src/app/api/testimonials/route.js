@@ -4,8 +4,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const normalizeTestimonial = (testimonial) => {
+const normalizeIndianMobile = (value) =>
+  String(value || "").replace(/\D/g, "").slice(-10);
+
+const normalizeTestimonial = (testimonial, usersByMobile) => {
   const testimonialType = String(testimonial.testimonial_type || "").toLowerCase();
+  const mobileNumber = normalizeIndianMobile(testimonial.mobile_number);
+  const matchedUser = mobileNumber ? usersByMobile.get(mobileNumber) ?? null : null;
 
   return {
     id: testimonial.id,
@@ -27,6 +32,7 @@ const normalizeTestimonial = (testimonial) => {
       testimonial.reply_text ?? testimonial.yvity_reply ?? testimonial.replyText ?? null,
     createdAt: testimonial.created_at || null,
     updatedAt: testimonial.updated_at || null,
+    avatarUrl: matchedUser?.selfie_url || null,
   };
 };
 
@@ -46,9 +52,38 @@ export async function GET() {
       );
     }
 
+    const testimonialMobiles = [
+      ...new Set(
+        (data ?? [])
+          .map((testimonial) => normalizeIndianMobile(testimonial.mobile_number))
+          .filter(Boolean),
+      ),
+    ];
+
+    let usersByMobile = new Map();
+
+    if (testimonialMobiles.length > 0) {
+      const { data: users, error: usersError } = await supabase
+        .from("users")
+        .select("id, mobile, selfie_url")
+        .in("mobile", testimonialMobiles);
+
+      if (usersError) {
+        console.error("[API][testimonials] Users lookup error:", usersError);
+      } else {
+        usersByMobile = new Map(
+          (users ?? [])
+            .map((user) => [normalizeIndianMobile(user.mobile), user])
+            .filter(([mobile]) => Boolean(mobile)),
+        );
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      data: (data ?? []).map(normalizeTestimonial),
+      data: (data ?? []).map((testimonial) =>
+        normalizeTestimonial(testimonial, usersByMobile),
+      ),
     });
   } catch (error) {
     console.error("[API][testimonials] Unexpected error:", error);

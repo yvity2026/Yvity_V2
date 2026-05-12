@@ -122,7 +122,7 @@ const Hero = ({ advisor }) => {
             one place.”{" "}
           </p>
           <button
-            onClick={() => setIsRegistrationOpen(true)}
+            onClick={() => setIsLoginOpen(true)}
             className="font-poppins py-3 px-6 md:px-[36px] md:py-[14px] flex items-center rounded-full gap-[10px] bg-(--primary-900,#0A4A4A) text-(--ct-as-badges-accents,#F59E0B) hover:text-(--ct-as-badges-accents,#F59E0B)  text-[13px]  md:text-lg  hover:bg-(--Primary-800,#076868) hover:shadow-[0_0_8px_2px_rgba(13,96,96,0.25)] cursor-pointer transition-all duration-300"
           >
             <p className="mx-auto font-semibold">Create Your Free Profile</p>
