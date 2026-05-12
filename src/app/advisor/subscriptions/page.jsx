@@ -59,7 +59,7 @@ const page = () => {
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   // const [loading, setLoading] = useState(false);
   const { advisor, loading, setLoading } = useAuth();
-
+console.log(advisor)
   const validatePayment = () => {
     if (!paymentMethod) {
       toast.error("Please select a payment method");

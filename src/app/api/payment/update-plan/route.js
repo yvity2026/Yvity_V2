@@ -4,7 +4,7 @@ import { activateAdvisorPlan } from "@/lib/advisor/activateAdvisorPlan";
 import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
-// ⚠️ add missing imports safely
+//  add missing imports safely
 import Razorpay from "razorpay";
 const supabase = createAdminClient();
 
@@ -16,7 +16,7 @@ const razorpay = new Razorpay({
 export async function POST(req) {
   try {
     // ===============================
-    // ✅ 1. VALIDATE REQUEST BODY
+    //  1. VALIDATE REQUEST BODY
     // ===============================
     const body = await req.json();
     const { toPlan } = body;
@@ -38,7 +38,7 @@ export async function POST(req) {
     }
 
     // ===============================
-    // ✅ 2. AUTH CHECK
+    //  2. AUTH CHECK
     // ===============================
     const user = await ValidateUser();
 
@@ -52,7 +52,7 @@ export async function POST(req) {
     const userId = user.id;
 
     // ===============================
-    // ✅ 3. FETCH PROFILE SAFELY
+    //  3. FETCH PROFILE SAFELY
     // ===============================
     const { data: profile, error: profileError } = await supabase
       .from("advisor_profiles")
@@ -77,7 +77,7 @@ console.log(profile)
     }
 
     // ===============================
-    // ❌ 4. SAME PLAN CHECK
+    //  4. SAME PLAN CHECK
     // ===============================
     if (fromPlan === toPlan) {
       return NextResponse.json(
@@ -87,7 +87,7 @@ console.log(profile)
     }
 
     // ===============================
-    // ❌ 5. PLAN HIERARCHY CHECK (ANTI-DOWNGRADE BUG FIX)
+    //  5. PLAN HIERARCHY CHECK (ANTI-DOWNGRADE BUG FIX)
     // ===============================
     const planRank = {
       free: 0,
@@ -103,7 +103,7 @@ console.log(profile)
     }
 
     // ===============================
-    // ✅ 6. PRORATION CALCULATION SAFETY
+    // 6. PRORATION CALCULATION SAFETY
     // ===============================
     if (typeof calculateUpgrade !== "function") {
       return NextResponse.json(
@@ -126,7 +126,7 @@ console.log(payable)
     }
 
     // ===============================
-    // ✅ 7. FREE UPGRADE HANDLING
+    //  7. FREE UPGRADE HANDLING
     // ===============================
     if (payable <= 0) {
       const { data: activationData, error: activationError } =

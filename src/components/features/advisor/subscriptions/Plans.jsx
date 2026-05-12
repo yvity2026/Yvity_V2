@@ -137,14 +137,18 @@ const Plans = ({ setIsUpgrade }) => {
                   handlePlanPayment(item);
                 }}
               >
-                {loadingPlan === item.title ? "Processing..." : item.buttonText}
+                {loadingPlan === item.title
+    ? "Processing..."
+    : item?.title?.toLowerCase() === advisor?.subscription_plan
+    ? "Current Plan"
+    : item.buttonText}
               </button>
             </div>
-            {item.cover && (
+            {item?.title?.toLowerCase() === advisor?.subscription_plan && (
               <span
                 className={`${item.coverStyle} flex items-center gap-1 font-poppins font-semibold md:gap-2 md:w-36`}
               >
-                <HiMiniShieldCheck size={16} />
+                {item.coverIcon}
                 {item.cover}
               </span>
             )}

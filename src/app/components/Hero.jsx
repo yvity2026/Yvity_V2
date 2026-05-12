@@ -3,7 +3,7 @@ import { animate, useMotionValue, motion, AnimatePresence } from "framer-motion"
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { FaArrowRight } from "react-icons/fa";
+import { FaArrowRight, FaArrowLeft } from "react-icons/fa";
 import { AdvisorCard } from "./home-features/advisor-card";
 import RegistrationModal from "../auth/RegistrationModal";
 import LoginModal from "../auth/LoginModal";
@@ -14,6 +14,12 @@ const Hero = ({ advisor }) => {
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const nextSlide = () => {
+    setCurrentIndex((prev) => (prev + 1) % advisor.length);
+  };
+  const prevSlide = () => {
+    setCurrentIndex((prev) => (prev - 1 + advisor.length) % advisor.length);
+  };
   const formatWithPlus = (num) => {
     if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
     if (num >= 100) return Math.floor(num / 10) * 10 + "+";
@@ -178,6 +184,12 @@ const Hero = ({ advisor }) => {
     viewport={{ once: true, margin: "-100px" }}
   >
     <div className="relative w-full max-w-md mx-auto px-4 sm:px-6">
+      {/* <button
+        onClick={prevSlide}
+        className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-white bg-opacity-50 hover:bg-opacity-75 rounded-full p-2 transition-all duration-300"
+      >
+        <FaArrowLeft className="text-gray-700" />
+      </button> */}
       <div className="relative flex items-center justify-center min-h-[500px]">
         <AnimatePresence mode="wait">
           <motion.div
@@ -208,6 +220,21 @@ const Hero = ({ advisor }) => {
             </motion.div>
           </motion.div>
         </AnimatePresence>
+      </div>
+      {/* <button
+        onClick={nextSlide}
+        className="absolute right-2 top-1/2 transform -translate-y-1/2 z-10 bg-white bg-opacity-50 hover:bg-opacity-75 rounded-full p-2 transition-all duration-300"
+      >
+        <FaArrowRight className="text-gray-700" />
+      </button> */}
+      <div className="flex justify-center space-x-2 mt-4">
+        {advisor.map((_, index) => (
+          <button
+            key={index}
+            onClick={() => setCurrentIndex(index)}
+            className={`h-3 rounded-full transition-all duration-300 ${index === currentIndex ? 'w-6 bg-[#0A4A4A]' : 'w-3 bg-gray-300'}`}
+          />
+        ))}
       </div>
     </div>
   </motion.div>

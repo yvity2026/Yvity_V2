@@ -1,7 +1,7 @@
 const PLANS = {
   free: 0,
   silver: 1,
-  gold: 1,
+  gold: 2,
 };
 function normalizePlan(plan) {
   return (plan || "").toLowerCase().trim();
