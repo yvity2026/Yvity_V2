@@ -847,7 +847,7 @@ export default function PublicProfileScreen({
             )}
           </div>
 
-          <div className="flex flex-col gap-4 lg:justify-between w-full lg:w-[320px]">
+          <div className="flex flex-col gap-4 lg:justify- w-full lg:w-[320px]">
             {loading ? (
               <div className="w-full px-[17px] py-[23px] flex flex-col gap-[15px] rounded-2xl bg-white shadow-soft">
                 <div className="flex items-center gap-[15px]">
@@ -930,7 +930,7 @@ export default function PublicProfileScreen({
             )}
 
             {!loading && showCtaCard ? (
-              <div className="hidden sm:flex w-full flex-col gap-6 rounded-[32px] border border-[#D9E0E5] bg-white px-6 py-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)]">
+              <div className="hidden sm:flex w-full flex-col gap-6 rounded-2xl border border-[#D9E0E5] bg-white px-6 py-7 shadow-[0_10px_30px_rgba(15,23,42,0.08)]">
                 <div className="mx-auto space-y-3 text-center">
                   <h3 className="text-sm font-bold leading-[1.15] text-[#0F172A] font-poppins">
                     Get Expert Financial Guidance

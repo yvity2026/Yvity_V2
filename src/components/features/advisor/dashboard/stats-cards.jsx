@@ -145,7 +145,7 @@ export default function StatsCards() {
   }, []);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 md:gap-3 lg:gap-6">
+    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 md:gap-3 lg:gap-6">
       {stats?.map((item, i) => {
         const Icon = IconMap[item.label] || null;
         return (
