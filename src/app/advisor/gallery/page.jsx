@@ -119,7 +119,7 @@ export default function GalleryPage() {
               <img
                 src={viewImage.image_url}
                 alt={viewImage.caption || "Full view"}
-                className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+                className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (

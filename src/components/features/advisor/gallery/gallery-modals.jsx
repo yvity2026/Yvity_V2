@@ -9,7 +9,7 @@ export function GalleryModalBase({ isOpen, onClose, title, icon, children }) {
 
   return (
     <div className="fixed inset-0 z-999 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-y-auto max-h-[90vh] no-scrollbar flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -173,6 +173,7 @@ export function ImageDetailsModal({ isOpen, onClose, data, onSuccess }) {
   const [isEditing, setIsEditing] = useState(false);
   const [caption, setCaption] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // Initialize caption when data changes
   useState(() => {
@@ -236,31 +237,35 @@ export function ImageDetailsModal({ isOpen, onClose, data, onSuccess }) {
     }
   };
 
+  // const handleDelete = () => {
+  //   toast((t) => (
+  //     <div className="flex flex-col gap-3 p-1">
+  //       <p className="text-[clamp(13px,1.2vw,15px)] font-bold text-gray-900">Are you sure you want to delete this photo?</p>
+  //       <div className="flex justify-end gap-3 mt-1">
+  //         <button
+  //           onClick={() => toast.dismiss(t.id)}
+  //           className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-xs font-bold hover:bg-gray-200 transition-colors cursor-pointer"
+  //         >
+  //           No, Cancel
+  //         </button>
+  //         <button
+  //           onClick={() => {
+  //             toast.dismiss(t.id);
+  //             executeDelete();
+  //           }}
+  //           className="px-4 py-2 bg-[#EF4444] text-white rounded-lg text-xs font-bold hover:bg-red-600 transition-colors cursor-pointer"
+  //         >
+  //           Yes, Delete
+  //         </button>
+  //       </div>
+  //     </div>
+  //   ), { 
+  //     duration: Infinity,
+  //   });
+  // };
+
   const handleDelete = () => {
-    toast((t) => (
-      <div className="flex flex-col gap-3 p-1">
-        <p className="text-[clamp(13px,1.2vw,15px)] font-bold text-gray-900">Are you sure you want to delete this photo?</p>
-        <div className="flex justify-end gap-3 mt-1">
-          <button
-            onClick={() => toast.dismiss(t.id)}
-            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-xs font-bold hover:bg-gray-200 transition-colors cursor-pointer"
-          >
-            No, Cancel
-          </button>
-          <button
-            onClick={() => {
-              toast.dismiss(t.id);
-              executeDelete();
-            }}
-            className="px-4 py-2 bg-[#EF4444] text-white rounded-lg text-xs font-bold hover:bg-red-600 transition-colors cursor-pointer"
-          >
-            Yes, Delete
-          </button>
-        </div>
-      </div>
-    ), { 
-      duration: Infinity,
-    });
+    setShowDeleteModal(true);
   };
 
   const title = isEditing ? "Edit Caption" : (data.caption || "Gallery Photo");
@@ -339,6 +344,47 @@ export function ImageDetailsModal({ isOpen, onClose, data, onSuccess }) {
           )}
         </div>
       </div>
+      {showDeleteModal && (
+        <GalleryModalBase
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          title="Delete Photo"
+        >
+          <div className="flex flex-col gap-5">
+            <div>
+              <h3 className="text-base font-bold text-gray-900 mb-2">
+                Are you sure?
+              </h3>
+              <p className="text-sm text-gray-500">
+                This photo will be permanently deleted and cannot be recovered.
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-lg font-bold hover:bg-gray-200 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={async () => {
+                  setShowDeleteModal(false);
+                  await executeDelete();
+                }}
+                disabled={isLoading}
+                className="flex-1 py-3 bg-[#EF4444] text-white rounded-lg font-bold hover:bg-red-600 transition-colors cursor-pointer flex justify-center items-center gap-2 disabled:opacity-70"
+              >
+                {isLoading && (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                )}
+                Delete
+              </button>
+            </div>
+          </div>
+        </GalleryModalBase>
+      )}
     </GalleryModalBase>
   );
 }
