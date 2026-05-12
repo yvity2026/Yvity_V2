@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono, Cormorant_Garamond, Nunito, Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import GlobalScrollLock from "@/app/components/ui/GlobalScrollLock";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${nunito.variable} ${poppins.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full flex flex-col font-poppins max-w-[1536px] mx-auto">
+        <GlobalScrollLock />
         <Toaster
           position="top-right"
           toastOptions={{
