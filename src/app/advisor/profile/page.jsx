@@ -32,8 +32,12 @@ const page = () => {
   const [errors, setErrors] = useState({});
   const [preview, setPreview] = useState(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isCameraReady, setIsCameraReady] = useState(false);
+  const [isSelfieUploading, setIsSelfieUploading] = useState(false);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const uploadInputRef = useRef(null);
+  const cameraStreamRef = useRef(null);
   const [isUpload, setIsUpload] = useState(false);
   const [bannerFile, setBannerFile] = useState(null);
   const [bannerPreview, setBannerPreview] = useState(null);
@@ -49,24 +53,66 @@ const page = () => {
     irdai_number: "",
   });
 
+  const stopCamera = () => {
+    const stream = cameraStreamRef.current || videoRef.current?.srcObject;
+
+    if (stream && typeof stream.getTracks === "function") {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+
+    cameraStreamRef.current = null;
+
+    if (videoRef.current) {
+      videoRef.current.pause?.();
+      videoRef.current.srcObject = null;
+    }
+
+    setIsCameraReady(false);
+    setIsCameraOpen(false);
+  };
+
+  const updatePreviewFile = (nextFile) => {
+    setFile(nextFile);
+    setPreview((currentPreview) => {
+      if (currentPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(currentPreview);
+      }
+
+      return nextFile ? URL.createObjectURL(nextFile) : null;
+    });
+
+    if (!nextFile && uploadInputRef.current) {
+      uploadInputRef.current.value = "";
+    }
+  };
+
+  const closeSelfieModal = () => {
+    stopCamera();
+    updatePreviewFile(null);
+    setIsUpload(false);
+  };
+
   //start camera
   const startCamera = async () => {
-    setIsCameraOpen(true);
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      toast.error("Camera is not supported on this device");
+      return;
+    }
+
+    stopCamera();
+    updatePreviewFile(null);
+    setIsCameraReady(false);
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
+        video: { facingMode: "user" },
       });
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
+      cameraStreamRef.current = stream;
+      setIsCameraOpen(true);
     } catch (err) {
       toast.error("Camera access denied");
-    }
-
-    if (videoRef.current) {
-      videoRef.current.srcObject = stream;
+      setIsCameraOpen(false);
     }
   };
 
@@ -76,6 +122,11 @@ const page = () => {
     const canvas = canvasRef.current;
 
     if (!video || !canvas) return;
+
+    if (!isCameraReady || !video.videoWidth || !video.videoHeight) {
+      toast.error("Camera is still loading. Please wait a moment.");
+      return;
+    }
 
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -87,35 +138,82 @@ const page = () => {
       if (!blob) return;
 
       const file = new File([blob], "selfie.png", { type: "image/png" });
-      setFile(file);
-      setPreview(URL.createObjectURL(file));
+      updatePreviewFile(file);
+      stopCamera();
     });
   };
 
   const uploadImage = async () => {
-    if (!file) return;
+    if (!file || isSelfieUploading) return;
 
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("image", file);
 
-    await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+    const toastId = toast.loading("Updating profile photo...");
 
-    setIsUpload(false);
+    try {
+      setIsSelfieUploading(true);
+
+      const res = await fetch("/api/advisor/selfie", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await res.json();
+
+      if (!res.ok || !result.success) {
+        throw new Error(result.message || "Failed to update profile photo");
+      }
+
+      setUser((prev) => ({
+        ...prev,
+        selfie_url: result.data.selfie_url,
+      }));
+      toast.success("Profile photo updated successfully");
+      closeSelfieModal();
+    } catch (error) {
+      toast.error(error.message || "Failed to update profile photo");
+    } finally {
+      toast.dismiss(toastId);
+      setIsSelfieUploading(false);
+    }
   };
 
   useEffect(() => {
     return () => {
-      const stream = videoRef.current?.srcObject;
-
-      if (stream) {
-        const tracks = stream.getTracks();
-        tracks.forEach((track) => track.stop());
+      stopCamera();
+      if (preview?.startsWith("blob:")) {
+        URL.revokeObjectURL(preview);
       }
     };
-  }, []);
+  }, [preview]);
+
+  useEffect(() => {
+    if (!isCameraOpen || !videoRef.current || !cameraStreamRef.current) return;
+
+    const video = videoRef.current;
+    video.srcObject = cameraStreamRef.current;
+    video.muted = true;
+
+    const handleLoadedMetadata = async () => {
+      try {
+        await video.play();
+        setIsCameraReady(true);
+      } catch {
+        toast.error("Unable to start camera preview");
+        stopCamera();
+      }
+    };
+
+    video.addEventListener("loadedmetadata", handleLoadedMetadata);
+
+    if (video.readyState >= 1) {
+      handleLoadedMetadata();
+    }
+
+    return () => {
+      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
+    };
+  }, [isCameraOpen]);
 
   const [isJourney, setIsJourney] = useState(false);
   const [isService, setIsService] = useState(false);
@@ -311,9 +409,13 @@ const page = () => {
                     </div>
                   )}
                 </div>
-                <div className="absolute bottom-0 right-0 w-4 h-4 md:w-8 md:h-8 bg-[#0A4A4A] rounded-full flex items-center justify-center text-white shadow-md cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setIsUpload(true)}
+                  className="absolute bottom-0 right-0 w-4 h-4 md:w-8 md:h-8 bg-[#0A4A4A] rounded-full flex items-center justify-center text-white shadow-md cursor-pointer"
+                >
                   <FaPen size={14} className="text-[8px] md:text-[14px]" />
-                </div>
+                </button>
               </>
             )}
             {/* edit icon */}
@@ -1044,29 +1146,33 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
       )}
 
       {isUpload && (
-        <div className="fixed inset-0 z-200 flex items-start md:items-center justify-center">
+        <div className="fixed inset-0 z-200 flex items-start sm:items-center justify-center p-3 sm:p-4">
           {/* BACKDROP */}
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setIsUpload(false)}
+            onClick={closeSelfieModal}
           />
 
           {/* MODAL */}
-          <div className="relative w-[95%] sm:w-[450px] mt-10 md:mt-0 rounded-[20px] bg-white shadow-xl animate-fadeIn">
+          <div className="relative mt-6 sm:mt-0 w-full max-w-[460px] max-h-[calc(100vh-1.5rem)] sm:max-h-[min(720px,calc(100vh-2rem))] overflow-hidden rounded-[20px] bg-white shadow-xl animate-fadeIn">
             {/* HEADER */}
-            <div className="pt-[20px] pb-[10px] px-[20px] md:px-[30px] flex items-center justify-between border-b">
-              <span className="flex gap-[11px] items-center font-semibold">
+            <div className="px-4 sm:px-6 md:px-[30px] py-4 sm:pt-[20px] sm:pb-[10px] flex items-center justify-between gap-3 border-b">
+              <span className="flex gap-[11px] items-center font-semibold text-sm sm:text-base">
                 <FaCamera />
                 Update Profile Photo
               </span>
-              <button onClick={() => setIsUpload(false)}>
+              <button
+                type="button"
+                onClick={closeSelfieModal}
+                className="shrink-0 rounded-full p-1 text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
                 <MdClose />
               </button>
             </div>
 
             {/* BODY */}
-            <div className="mt-5 flex flex-col gap-4 px-[20px] md:px-[35px] pb-6 max-w-[450px]">
-              <p className="text-[#6B7280] text-sm">
+            <div className="mt-4 sm:mt-5 flex max-h-[calc(100vh-7rem)] sm:max-h-[600px] flex-col gap-4 overflow-y-auto px-4 sm:px-6 md:px-[35px] pb-5 sm:pb-6">
+              <p className="text-[#6B7280] text-sm leading-6">
                 A clear selfie builds trust with clients. Choose how to update
                 your photo.
               </p>
@@ -1075,13 +1181,14 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
               <div className="flex flex-col gap-3">
                 {/* Take Selfie */}
                 <button
+                  type="button"
                   onClick={startCamera}
-                  className="flex items-center gap-5 px-4 py-3 rounded-lg hover:bg-gray-100"
+                  className="flex items-start sm:items-center gap-4 px-4 py-3 rounded-lg text-left hover:bg-gray-100 cursor-pointer"
                 >
-                  <FaCamera />
-                  <div>
+                  <FaCamera className="mt-1 shrink-0 sm:mt-0" />
+                  <div className="min-w-0">
                     <p className="text-[#111827] font-medium">Take a Selfie</p>
-                    <p className="text-[#6B7280] text-sm">
+                    <p className="text-[#6B7280] text-sm leading-5">
                       Use camera for a live photo
                     </p>
                   </div>
@@ -1092,7 +1199,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  id="upload-input"
+                  ref={uploadInputRef}
                   onChange={(e) => {
                     const selected = e.target.files?.[0];
                     if (!selected) return;
@@ -1102,20 +1209,19 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
                       return;
                     }
 
-                    setFile(selected);
-                    setPreview(URL.createObjectURL(selected));
+                    stopCamera();
+                    updatePreviewFile(selected);
                   }}
                 />
 
                 {/* Upload Button */}
                 <button
-                  onClick={() =>
-                    document.getElementById("upload-input").click()
-                  }
-                  className="flex items-center gap-5 px-4 py-3 rounded-lg hover:bg-gray-100"
+                  type="button"
+                  onClick={() => uploadInputRef.current?.click()}
+                  className="flex items-start sm:items-center gap-4 px-4 py-3 rounded-lg text-left hover:bg-gray-100 cursor-pointer"
                 >
-                  <FaFile />
-                  <div>
+                  <FaFile className="mt-1 shrink-0 sm:mt-0" />
+                  <div className="min-w-0">
                     <p className="text-[#111827] font-medium">
                       Upload from Gallery
                     </p>
@@ -1125,24 +1231,32 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
               </div>
 
               {/* TIP */}
-              <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#ECE4C8] bg-[#FDF9ED]">
-                <FaLightbulb />
-                <p className="text-[#D97706] text-xs font-semibold">
+              <div className="flex items-start gap-2 px-4 py-3 rounded-xl border border-[#ECE4C8] bg-[#FDF9ED]">
+                <FaLightbulb className="mt-0.5 shrink-0" />
+                <p className="text-[#D97706] text-xs font-semibold leading-5">
                   A professional photo increases client trust by up to 40%.
                 </p>
               </div>
 
               {/* CAMERA */}
               {isCameraOpen && (
-                <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-col items-center gap-3 rounded-xl border border-[#DBE1E0] bg-[#FAFCFB] p-3 sm:p-4">
                   <video
                     ref={videoRef}
                     autoPlay
-                    className="w-full rounded-lg"
+                    playsInline
+                    className="w-full max-h-[320px] rounded-lg object-cover"
                   />
+                  {!isCameraReady && (
+                    <p className="text-sm text-slate-500">
+                      Starting camera...
+                    </p>
+                  )}
                   <button
+                    type="button"
                     onClick={capturePhoto}
-                    className="bg-black text-white px-4 py-2 rounded-lg"
+                    disabled={!isCameraReady}
+                    className="w-full sm:w-auto rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                   >
                     Capture
                   </button>
@@ -1152,18 +1266,18 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
 
               {/* PREVIEW */}
               {preview && (
-                <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-col items-center gap-3 rounded-xl border border-[#DBE1E0] bg-[#FAFCFB] p-4">
                   <img
                     src={preview}
                     alt="preview"
-                    className="w-32 h-32 rounded-full object-cover"
+                    className="h-28 w-28 sm:h-32 sm:w-32 rounded-full object-cover"
                   />
                   <button
+                    type="button"
                     onClick={() => {
-                      setPreview(null);
-                      setFile(null);
+                      updatePreviewFile(null);
                     }}
-                    className="text-red-500 text-sm"
+                    className="text-red-500 text-sm cursor-pointer"
                   >
                     Remove
                   </button>
@@ -1173,10 +1287,12 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
               {/* SAVE BUTTON */}
               {file && (
                 <button
+                  type="button"
                   onClick={uploadImage}
-                  className="bg-green-600 text-white w-full py-2 rounded-lg"
+                  disabled={isSelfieUploading}
+                  className="w-full rounded-lg bg-green-600 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
-                  Save Photo
+                  {isSelfieUploading ? "Saving..." : "Save Photo"}
                 </button>
               )}
             </div>

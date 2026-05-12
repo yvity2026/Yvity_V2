@@ -119,7 +119,7 @@ const ServiceSection = ({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-poppins text-[18px] font-bold leading-tight text-[#1F2937]">
+                        <p className=" font-poppins text-[18px] font-bold leading-tight text-[#1F2937]">
                           {service.company}
                         </p>
                         <p className="mt-1 font-nunito text-sm font-semibold text-[#A88B43]">
