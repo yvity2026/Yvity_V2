@@ -377,8 +377,8 @@ const page = () => {
             <Skeleton className="h-4 w-40 hidden sm:block" />
           </div>
         ) : (
-          <span className="flex items-center justify-center md:justify-start md:text-left gap-2 font-nunito text-[clamp(12px,1.5vw,16px)]">
-            <IoIosCamera />
+          <span className="flex items-center justify-center md:justify-start md:text-left gap-2 font-nunito text-sm md:text-[16px]">
+            <IoIosCamera className="shrink-0 text-[16px] md:text-[18px]" />
             <p className="font-semibold font-poppins">Profile Photo</p> - Last
             updated 6 months ago
           </span>
@@ -440,8 +440,8 @@ const page = () => {
           ) : (
             <div className="flex flex-col h-full justify-between items-center md:items-start gap-6 xl:gap-0">
               {/* ALERT BOX */}
-              <span className="flex flex-col sm:flex-row sm:items-center text-left gap-3 py-3 px-3 xl:pl-[21px] text-amber-600 text-[clamp(10px,1vw,14px)] font-semibold leading-4 font-nunito rounded-lg border border-[#ECE4C8] bg-[#FDF9ED] shadow-none">
-                <FaTriangleExclamation className="shrink-0 text-lg" />
+              <span className="flex flex-col sm:flex-row sm:items-center text-left gap-3 py-3 px-3 xl:pl-[21px] text-amber-600 text-[11px] md:text-[14px] font-semibold leading-4 md:leading-5 font-nunito rounded-lg border border-[#ECE4C8] bg-[#FDF9ED] shadow-none">
+                <FaTriangleExclamation className="shrink-0 text-[16px] md:text-lg" />
 
                 <p className="leading-snug">
                   You can update your profile photo only once a year. Next
@@ -451,10 +451,10 @@ const page = () => {
 
               {/* BUTTON */}
               <button
-                className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-sm text-[#F8F6F1] text-[clamp(10px,1vw,12px)] font-semibold font-poppins cursor-pointer"
+                className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-sm text-[#F8F6F1] text-[11px] md:text-[12px] font-semibold font-poppins cursor-pointer"
                 onClick={() => setIsUpload(true)}
               >
-                <FaCamera />
+                <FaCamera className="shrink-0 text-[13px] md:text-[15px]" />
                 Update Selfie
               </button>
             </div>
@@ -474,10 +474,10 @@ const page = () => {
           </div>
         ) : (
           <>
-            <span className="flex items-center justify-center md:justify-start md:text-left gap-2 font-nunito text-[clamp(12px,1.5vw,16px)]">
-              <FaImage />
+            <span className="flex items-center justify-center md:justify-start md:text-left gap-2 font-nunito text-sm md:text-[16px]">
+              <FaImage className="shrink-0 text-[14px] md:text-[16px]" />
               <p className="font-semibold font-poppins">Banner Image</p>
-              <span className="text-gray-400 text-xs font-normal">- Displayed behind your profile photo</span>
+              <span className="text-gray-400 text-[11px] md:text-xs font-normal">- Displayed behind your profile photo</span>
             </span>
 
             {/* Banner Preview */}
@@ -534,10 +534,10 @@ const page = () => {
               />
 
               <button
-                className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-sm text-[#F8F6F1] text-[clamp(10px,1vw,12px)] font-semibold font-poppins cursor-pointer"
+                className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-[#0A4A4A] hover:bg-[#076868] hover:shadow-sm text-[#F8F6F1] text-[11px] md:text-[12px] font-semibold font-poppins cursor-pointer"
                 onClick={() => document.getElementById("banner-upload-input").click()}
               >
-                <FaImage />
+                <FaImage className="shrink-0 text-[13px] md:text-[15px]" />
                 {user?.banner_image_url ? "Change Banner" : "Upload Banner"}
               </button>
 
@@ -545,7 +545,7 @@ const page = () => {
                 <>
                   <button
                     disabled={bannerUploading}
-                    className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[clamp(10px,1vw,12px)] font-semibold font-poppins cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto px-4 h-[40px] flex justify-center items-center gap-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-[11px] md:text-[12px] font-semibold font-poppins cursor-pointer disabled:opacity-50"
                     onClick={async () => {
                       if (!bannerFile) return;
                       setBannerUploading(true);
@@ -636,8 +636,8 @@ const page = () => {
         </div>
       ) : (
         <div className="bg-white px-4 md:pl-10 md:pr-[35px] py-4 md:py-[22px] rounded-2xl shadow-sm">
-          <span className=" text-[#111827] text-base font-bold leading-normal font-poppins flex items-center gap-2">
-            <FaUser />
+          <span className=" text-[#111827] text-[15px] md:text-base font-bold leading-normal font-poppins flex items-center gap-2">
+            <FaUser className="shrink-0 text-[14px] md:text-[16px]" />
             Basic Information
           </span>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-[24px]">
@@ -916,7 +916,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
         <div className="py-4 md:py-[35px] px-4 md:pl-[40px] md:pr-[35px] rounded-2xl bg-white shadow-sm">
           <span className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 mb-4 md:mb-[24px] text-gray-500 text-xs md:text-sm font-bold font-nunito">
             <p className="text-sm md:text-[14px] font-bold font-poppins text-[#111827] flex items-center gap-2">
-              <FaLock />
+              <FaLock className="shrink-0 text-[14px] md:text-[16px]" />
               Section Visibility
             </p>
             - Control what clients see on your public profile
@@ -926,7 +926,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <div className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full">
-                <FaFolder className="text-base shrink-0" />
+                <FaFolder className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <div className="flex flex-col gap-1">
                   <p className="text-[13px] md:text-[14px] font-semibold text-[#111827]">
@@ -956,7 +956,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <div className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full">
-                <IoShieldHalfOutline className="text-base shrink-0" />
+                <IoShieldHalfOutline className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <div className="flex flex-col gap-1">
                   <p className="text-[13px] md:text-[14px] font-semibold text-[#111827]">
@@ -986,7 +986,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <span className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full md:w-auto">
-                <FaTrophy className="text-base md:text-base shrink-0" />
+                <FaTrophy className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <span className="flex flex-col gap-1 md:gap-2">
                   <p className="text-[13px] md:text-[14px] font-semibold text-[#111827]">
@@ -1017,7 +1017,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <span className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full md:w-auto">
-                <TfiGallery className="text-base md:text-base shrink-0" />
+                <TfiGallery className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <span className="flex flex-col gap-1 md:gap-2">
                   <p className="text-[13px] md:text-[14px] font-semibold text-[#111827]">
@@ -1048,7 +1048,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <span className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full md:w-auto">
-                <IoMdChatboxes className="text-base md:text-base shrink-0" />
+                <IoMdChatboxes className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <span className="flex flex-col gap-1 md:gap-2">
                   <p className="text-[13px] md:text-[14px] font-semibold leading-normal text-[var(--headings-important-text,#111827)]">
@@ -1079,7 +1079,7 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-0 px-4 md:px-10 py-3 md:py-[14px] rounded-lg border border-[#DBE1E0] bg-[#F0F8F8] active:scale-[0.98] transition-transform">
               {/* LEFT SIDE */}
               <span className="flex items-start sm:items-center gap-3 md:gap-[23px] w-full md:w-auto">
-                <CiGlobe className="text-base md:text-base shrink-0" />
+                <CiGlobe className="text-[15px] md:text-base shrink-0 mt-0.5 sm:mt-0" />
 
                 <span className="flex flex-col gap-1 md:gap-2">
                   <p className="text-[13px] md:text-[14px] font-semibold leading-normal text-[var(--headings-important-text,#111827)]">
@@ -1123,22 +1123,22 @@ hover:bg-gray-100 has-[:checked]:bg-[#0A4A4A] has-[:checked]:text-white"
         </div>
       ) : (
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0 px-4 md:px-6 py-4 md:py-[26px] rounded-2xl bg-white">
-          <p className="text-gray-500 text-[clamp(10px,1vw,14px)] font-normal leading-normal font-nunito">
+          <p className="text-gray-500 text-[11px] md:text-[14px] font-normal leading-normal font-nunito">
             Make Changes Above To Save
           </p>
           <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3 md:gap-4">
             {/* Preview Button */}
-            <button className="w-full md:w-auto px-4 py-[7px] lg:px-[22px] lg:py-[14px] flex items-center justify-center gap-2 text-[clamp(8px,1vw,12px)] rounded-lg text-teal-950 font-semibold leading-normal font-poppins border border-[#D8D8D8] cursor-pointer">
-              <FiEye size={16} />
+            <button className="w-full md:w-auto px-4 py-[8px] lg:px-[22px] lg:py-[14px] flex items-center justify-center gap-2 text-[11px] md:text-[12px] rounded-lg text-teal-950 font-semibold leading-normal font-poppins border border-[#D8D8D8] cursor-pointer">
+              <FiEye className="shrink-0 text-[14px] md:text-[16px]" />
               <span className="whitespace-nowrap">Preview Profile</span>
             </button>
 
             {/* Save Button */}
             <button
-              className="w-full md:w-auto px-4 py-[7px] lg:px-[22px] lg:py-[14px] flex items-center justify-center gap-2 text-[clamp(8px,1vw,12px)] font-semibold font-poppins rounded-lg bg-[#0A4A4A] text-[#F8F6F1] cursor-pointer"
+              className="w-full md:w-auto px-4 py-[8px] lg:px-[22px] lg:py-[14px] flex items-center justify-center gap-2 text-[11px] md:text-[12px] font-semibold font-poppins rounded-lg bg-[#0A4A4A] text-[#F8F6F1] cursor-pointer"
               onClick={() => handleSave()}
             >
-              <FiEye size={16} />
+              <FiEye className="shrink-0 text-[14px] md:text-[16px]" />
               <span className="whitespace-nowrap">Save changes</span>
             </button>
           </div>
