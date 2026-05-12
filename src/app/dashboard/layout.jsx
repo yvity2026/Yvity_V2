@@ -11,7 +11,6 @@ export default async function DashboardLayout({ children }) {
   if (!sessionUser?.id) {
     redirect("/");
   }
-
   return (
     <AuthProvider>
       <AuthadvisorProvider>{children}</AuthadvisorProvider>
