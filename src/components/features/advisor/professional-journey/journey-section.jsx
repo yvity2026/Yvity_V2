@@ -12,7 +12,7 @@ export default function JourneySection({ data, onEditClick, onDeleteClick, showA
         <div className="flex items-center gap-3 text-white">
           <Icon className="w-5 h-5" />
           <h2 className="text-lg font-bold">{data.category}</h2>
-          <span className="text-[#DADADA] text-[clamp(8px,1vw,12px)] font-medium ml-2">
+          <span className="text-[#DADADA] text-xs font-medium ml-2">
             {data.count}
           </span>
         </div>

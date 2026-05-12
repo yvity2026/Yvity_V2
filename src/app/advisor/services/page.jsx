@@ -102,9 +102,19 @@ const initialServices = [
   },
 ];
 
-const extractYear = (value) => {
+const normalizeDateInputValue = (value) => {
   if (!value) return "";
-  const match = String(value).match(/^(\d{4})/);
+  const trimmed = String(value).trim();
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^\d{4}$/.test(trimmed)) {
+    return `${trimmed}-01-01`;
+  }
+
+  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
   return match ? match[1] : "";
 };
 
@@ -261,6 +271,14 @@ export default function Page() {
     setForm(getEmptyForm());
   };
 
+  const closeEditServiceModal = () => {
+    setIsCompanyDropdownOpen(false);
+    setCompanySearchTerm("");
+    setEdit(false);
+    setEditId(null);
+    setForm(getEmptyForm());
+  };
+
   useEffect(() => {
     if (trigger === "ADD_SERVICE") {
       setIsCompanyDropdownOpen(false);
@@ -375,80 +393,7 @@ export default function Page() {
     }));
   };
 
-  const validateEditServiceForm = () => {
-    const exp = String(form.experience || "");
-    if (!form.serviceType.trim()) {
-      toast.error("Service Type is required");
-      return false;
-    }
-
-    if (!form.company.trim()) {
-      toast.error("Company is required");
-      return false;
-    }
-
-    if (!exp.trim()) {
-      toast.error("Years of Experience is required");
-      return false;
-    }
-
-    if (isNaN(form.experience) || Number(form.experience) <= 0) {
-      toast.error("Enter a valid experience (number > 0)");
-      return false;
-    }
-
-    if (form.fromYear && form.fromYear.length !== 4) {
-      toast.error("From Year must be a 4-digit year");
-      return false;
-    }
-
-    // NEW: Ignore toYear validation if currently working
-    if (!form.isCurrentlyWorking) {
-      if (form.toYear && form.toYear.length !== 4) {
-        toast.error("To Year must be a 4-digit year");
-        return false;
-      }
-
-      if (
-        form.fromYear &&
-        form.toYear &&
-        Number(form.toYear) < Number(form.fromYear)
-      ) {
-        toast.error("To Year cannot be earlier than From Year");
-        return false;
-      }
-    }
-
-    if (
-      form.numberOfClients &&
-      (isNaN(form.numberOfClients) || Number(form.numberOfClients) < 0)
-    ) {
-      toast.error("Enter a valid number of clients");
-      return false;
-    }
-
-    if (
-      form.numberOfClimes &&
-      (isNaN(form.numberOfClimes) || Number(form.numberOfClimes) < 0)
-    ) {
-      toast.error("Enter a valid number of climes");
-      return false;
-    }
-
-    if (!form.services.length) {
-      toast.error("At least one service is required");
-      return false;
-    }
-
-    for (let i = 0; i < form.services.length; i++) {
-      if (!form.services[i].trim()) {
-        toast.error(`Service point ${i + 1} cannot be empty`);
-        return false;
-      }
-    }
-
-    return true;
-  };
+  const validateEditServiceForm = () => validateForm();
 
   const handleEditSubmit = async () => {
     if (!validateEditServiceForm()) return;
@@ -475,9 +420,7 @@ export default function Page() {
       if (!res.ok) throw new Error(data.error);
 
       toast.success("Updated successfully");
-      setEdit(false);
-
-      setForm(getEmptyForm());
+      closeEditServiceModal();
 
       fetchServices();
     } catch (err) {
@@ -512,7 +455,7 @@ export default function Page() {
   };
 
   return (
-    <div className="px-4 sm:px-6 lg:px-[90px] pt-4 sm:pt-6 md:pt-[30px] min-h-full">
+    <div className="px-4 sm:px-6 lg:px-[90px] pt-4  pb-8 sm:pt-6 md:pt-[30px] min-h-full">
       {/* Info */}
       <div className="mb-[20px] text-[clamp(10px,1vw,14px)] rounded-lg border border-[#DBE1E0] bg-[#E0F4F3] px-3 sm:px-4 md:pl-[30px] py-3 md:py-[14px] flex gap-[15px] items-center">
         <LuClockAlert />
@@ -527,13 +470,19 @@ export default function Page() {
           loading={loadingServices}
           setEditData={(service) => {
             setEditId(service.id);
+            setIsCompanyDropdownOpen(false);
+            setCompanySearchTerm("");
             setForm({
               serviceType: service.service_type,
               company: service.company,
               companyLogoUrl: service.company_logo_url || "",
-              experience: service.experience_years,
-              fromYear: extractYear(service.from_year),
-              toYear: extractYear(service.to_year),
+              experience:
+                service.experience_years === null ||
+                service.experience_years === undefined
+                  ? ""
+                  : String(service.experience_years),
+              fromYear: normalizeDateInputValue(service.from_year),
+              toYear: normalizeDateInputValue(service.to_year),
               isCurrentlyWorking: !service.to_year, // NEW: Checks the box if DB to_year is null
               numberOfClients:
                 service.no_of_clients === null ||
@@ -886,8 +835,8 @@ export default function Page() {
 
       {/* EDIT MODAL */}
       {isEdit && (
-        <ModalWrapper onClose={() => setEdit(false)}>
-          <div className="bg-white w-[calc(100vw-2rem)] sm:w-full max-w-lg overflow-y-auto no-scrollbar flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-[85vh]">
+        <ModalWrapper onClose={closeEditServiceModal}>
+          <div className="bg-white w-[92vw] sm:w-[85vw] md:w-[70vw] lg:w-[50vw] max-w-lg overflow-y-scroll max-h-[543px] flex flex-col rounded-[2rem] shadow-xl border border-gray-100 h-auto no-scrollbar z-9999">
             <div className="px-8 py-5 flex justify-between items-center border-b border-gray-100">
               <div className="flex items-center gap-3">
                 <span className="text-orange-500 text-lg">✏️</span>
@@ -896,36 +845,121 @@ export default function Page() {
                 </h2>
               </div>
               <button
-                onClick={() => setEdit(false)}
+                onClick={closeEditServiceModal}
                 className="bg-slate-50 p-1.5 rounded-full text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
               >
                 <MdClose size={22} />
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 md:p-6 lg:p-7 flex flex-col gap-4">
+            <div className="p-4 sm:p-5 md:p-6 lg:p-7 flex flex-col gap-3 sm:gap-4 md:gap-5">
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">
                   Service Type <span className="text-red-500">*</span>
                 </label>
-                <input
-                  value={form.serviceType}
-                  onChange={(e) => handleChange("serviceType", e.target.value)}
-                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all placeholder:text-gray-400"
-                  placeholder="Life Insurance "
-                />
+                <div className="relative">
+                  <select
+                    value={form.serviceType}
+                    onChange={(e) => handleServiceTypeChange(e.target.value)}
+                    className={`w-full appearance-none py-3.5 pl-5 pr-14 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all ${
+                      form.serviceType ? "text-slate-900" : "text-gray-400"
+                    }`}
+                  >
+                    <option value="">Select service type</option>
+                    {SERVICE_TYPE_OPTIONS.map((option) => (
+                      <option key={option} value={option} className="text-slate-900">
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-5 flex items-center text-gray-400">
+                    <MdKeyboardArrowDown size={22} />
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="font-bold text-slate-800 text-[0.95rem]">
                   Company <span className="text-red-500">*</span>
                 </label>
-                <input
-                  value={form.company}
-                  onChange={(e) => handleChange("company", e.target.value)}
-                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
-                  placeholder="LIC of India"
-                />
+                {isOtherServiceType ? (
+                  <input
+                    value={form.company}
+                    onChange={(e) => handleChange("company", e.target.value)}
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    placeholder="Enter company name"
+                  />
+                ) : (
+                  <div className="relative" ref={companyDropdownRef}>
+                    <input
+                      value={isCompanyDropdownOpen ? companySearchTerm : form.company}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setCompanySearchTerm(value);
+                        handleChange("company", value);
+                        setIsCompanyDropdownOpen(true);
+                      }}
+                      onFocus={() => {
+                        if (!form.serviceType) return;
+                        setCompanySearchTerm(form.company);
+                        setIsCompanyDropdownOpen(true);
+                      }}
+                      disabled={!form.serviceType}
+                      className={`w-full py-3.5 pl-5 pr-12 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all ${
+                        form.company ? "text-slate-900" : "text-gray-400"
+                      } ${!form.serviceType ? "cursor-not-allowed opacity-60" : ""}`}
+                      placeholder={
+                        form.serviceType
+                          ? "Search or select company"
+                          : "Select service type first"
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!form.serviceType) return;
+                        if (!isCompanyDropdownOpen) {
+                          setCompanySearchTerm("");
+                        }
+                        setIsCompanyDropdownOpen((prev) => !prev);
+                      }}
+                      disabled={!form.serviceType}
+                      className="absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <MdKeyboardArrowDown
+                        size={22}
+                        className={`transition-transform ${
+                          isCompanyDropdownOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {isCompanyDropdownOpen && form.serviceType && (
+                      <div className="absolute z-20 mt-2 max-h-56 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+                        {filteredCompanyOptions.length ? (
+                          filteredCompanyOptions.map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              onClick={() => {
+                                handleChange("company", option);
+                                setCompanySearchTerm(option);
+                                setIsCompanyDropdownOpen(false);
+                              }}
+                              className="w-full px-5 py-3 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                              {option}
+                            </button>
+                          ))
+                        ) : (
+                          <p className="px-5 py-3 text-sm text-gray-400">
+                            No companies found
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -973,41 +1007,34 @@ export default function Page() {
                 </div>
               </div>
 
+              <h className="text-sm font-semibold -mb-3">Duration</h>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-800 text-[0.95rem]">
-                    From Year
+                    From
                   </label>
                   <input
+                    type="date"
                     value={form.fromYear}
-                    onChange={(e) =>
-                      handleChange("fromYear", e.target.value.replace(/\D/g, "").slice(0, 4))
-                    }
-                    inputMode="numeric"
-                    maxLength={4}
-                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
-                    placeholder="e.g. 2018"
+                    onChange={(e) => handleChange("fromYear", e.target.value)}
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-800 text-[0.95rem]">
-                    To Year
+                    To
                   </label>
-                  {/* NEW: Disable logic for Edit Modal */}
                   <input
+                    type="date"
                     value={form.isCurrentlyWorking ? "" : form.toYear}
                     disabled={form.isCurrentlyWorking}
-                    onChange={(e) =>
-                      handleChange("toYear", e.target.value.replace(/\D/g, "").slice(0, 4))
-                    }
-                    inputMode="numeric"
-                    maxLength={4}
-                    className={`w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] outline-none transition-all ${form.isCurrentlyWorking
+                    onChange={(e) => handleChange("toYear", e.target.value)}
+                    className={`w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] outline-none transition-all ${
+                      form.isCurrentlyWorking
                         ? "bg-slate-100 cursor-not-allowed text-gray-400"
                         : "focus:border-[#0D6060]"
-                      }`}
-                    placeholder="e.g. 2024"
+                    }`}
                   />
                 </div>
               </div>
@@ -1045,14 +1072,14 @@ export default function Page() {
                       )
                     }
                     inputMode="numeric"
-                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                     placeholder="e.g. 250"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label className="font-bold text-slate-800 text-[0.95rem]">
-                    Number Of Climes
+                    Number Of Claims
                   </label>
                   <input
                     value={form.numberOfClimes}
@@ -1063,7 +1090,7 @@ export default function Page() {
                       )
                     }
                     inputMode="numeric"
-                    className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                    className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                     placeholder="e.g. 120"
                   />
                 </div>
@@ -1074,7 +1101,7 @@ export default function Page() {
                   Key Services Offered <span className="text-red-500">*</span>
                 </label>
 
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-3">
                   {form.services.map((item, index) => (
                     <div key={index} className="flex items-center gap-3">
                       <input
@@ -1082,15 +1109,15 @@ export default function Page() {
                         onChange={(e) =>
                           handleServiceChange(index, e.target.value)
                         }
-                        className="flex-1 py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
+                        className="flex-1 py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all"
                         placeholder="e.g. Term Insurance Plans"
                       />
                       <button
                         type="button"
                         onClick={() => removeServicePoint(index)}
-                        className="p-1.5 rounded-lg border border-red-100 bg-red-50 text-red-400 hover:text-red-600 transition-all shrink-0 cursor-pointer"
+                        className="p-2 rounded-lg border border-red-100 bg-red-50 text-red-400 hover:text-red-600 transition-all shrink-0 cursor-pointer"
                       >
-                        <MdClose size={16} />
+                        <MdClose size={18} />
                       </button>
                     </div>
                   ))}
@@ -1099,9 +1126,9 @@ export default function Page() {
                 <button
                   type="button"
                   onClick={addServicePoint}
-                  className="flex items-center gap-2 text-[#0D6060] font-bold text-sm mt-1 w-fit hover:opacity-80 transition-opacity cursor-pointer"
+                  className="flex items-center gap-2 text-[#0D6060] font-bold text-xs mt-1 w-fit hover:opacity-80 transition-opacity cursor-pointer"
                 >
-                  <FaPlus size={12} />
+                  <FaPlus size={14} />
                   Add Point
                 </button>
               </div>
@@ -1116,14 +1143,14 @@ export default function Page() {
                     handleChange("shortSummary", e.target.value)
                   }
                   rows={3}
-                  className="w-full py-3 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all resize-none"
+                  className="w-full py-3.5 px-5 rounded-xl border border-gray-200 bg-[#FAFCFB] focus:border-[#0D6060] outline-none transition-all resize-none"
                   placeholder="Write a short summary about this service"
                 />
               </div>
 
               <button
                 disabled={isUpdating}
-                className={`w-full mt-2 bg-[#0a4d4a] hover:bg-[#073a38] text-white py-3.5 rounded-2xl font-bold text-lg transition-transform shadow-lg shadow-emerald-900/10 cursor-pointer ${isUpdating ? "opacity-70 cursor-not-allowed" : "active:scale-[0.98]"
+                className={`w-full mt-2 bg-[#0a4d4a] hover:bg-[#073a38] text-white py-4 rounded-2xl font-bold text-sm transition-transform shadow-lg shadow-emerald-900/10 cursor-pointer ${isUpdating ? "opacity-70 cursor-not-allowed" : "active:scale-[0.98]"
                   }`}
                 onClick={handleEditSubmit}
               >

@@ -847,7 +847,7 @@ export default function PublicProfileScreen({
             )}
           </div>
 
-          <div className="flex flex-col gap-4 lg:justify- w-full lg:w-[320px]">
+          <div className="flex flex-col gap-4 w-full lg:w-[320px]">
             {loading ? (
               <div className="w-full px-[17px] py-[23px] flex flex-col gap-[15px] rounded-2xl bg-white shadow-soft">
                 <div className="flex items-center gap-[15px]">
