@@ -29,7 +29,10 @@ export async function GET() {
     if (error) {
       throw error;
     }
-
+console.log({
+          ...advisorUser,
+          ...(profile ?? {}),
+        })
     return NextResponse.json(
       {
         success: true,
