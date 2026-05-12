@@ -7,6 +7,7 @@ import { FaArrowRight, FaArrowLeft } from "react-icons/fa";
 import { AdvisorCard } from "./home-features/advisor-card";
 import RegistrationModal from "../auth/RegistrationModal";
 import LoginModal from "../auth/LoginModal";
+import AnimatedCounter from "@/components/ui/AnimatedCounter";
 //  import { motion, animate, useMotionValue } from "framer-motion";
 // import { useEffect, useState } from "react";
 
@@ -14,104 +15,26 @@ const Hero = ({ advisor }) => {
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [countData, setCountData] = useState([
+    {
+      count: 0,
+      title: "Verified Advisors",
+    },
+    {
+      count: 0,
+      title: "Cities Covered",
+    },
+    {
+      count: 0,
+      title: "Verified Reviews",
+    },
+  ]);
   const nextSlide = () => {
     setCurrentIndex((prev) => (prev + 1) % advisor.length);
   };
   const prevSlide = () => {
     setCurrentIndex((prev) => (prev - 1 + advisor.length) % advisor.length);
   };
-  const formatWithPlus = (num) => {
-    if (num >= 1000) return Math.floor(num / 100) * 100 + "+";
-    if (num >= 100) return Math.floor(num / 10) * 10 + "+";
-    return num + "+";
-  };
-
-
-  const CountUp = ({ value }) => {
-    const motionValue = useMotionValue(0);
-    const [display, setDisplay] = useState(0);
-
-    useEffect(() => {
-      const controls = animate(motionValue, value, {
-        duration: 3, // seconds
-        onUpdate: (v) => setDisplay(Math.floor(v)), // update displayed
-      });
-
-      return () => controls.stop();
-    }, [value, motionValue]);
-    return (
-      <p className="text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)">
-        {formatWithPlus(display)}
-      </p>
-    );
-  };
-
-  const DIGIT_HEIGHT = 40; // adjust based on font size
-
-  const RollingDigit = ({ digit }) => {
-    const y = useMotionValue(0);
-    const [currentDigit, setCurrentDigit] = useState(0);
-
-    useEffect(() => {
-      const controls = animate(currentDigit, digit, {
-        duration: 1.5,
-        ease: "easeOut",
-        onUpdate: (latest) => {
-          setCurrentDigit(latest);
-        },
-      });
-
-      return () => controls.stop();
-    }, [digit]);
-
-    return (
-      <div className="h-[40px] overflow-hidden">
-        <motion.div
-          style={{ y: -(currentDigit * DIGIT_HEIGHT) }}
-          className="flex flex-col"
-        >
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-            <div
-              key={n}
-              className="h-[40px] text-md md:text-xl flex items-center justify-center  lg:text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
-            >
-              {n}
-            </div>
-          ))}
-        </motion.div>
-      </div>
-    );
-  };
-
-  const RollingNumber = ({ value }) => {
-    const digits = String(value).split("");
-
-    return (
-      <div className="flex items-center">
-        {digits.map((d, i) => (
-          <RollingDigit key={i} digit={Number(d)} />
-        ))}
-        <span className="ml-1 text-sm md:text-2xl xl:text-3xl font-semibold text-(--ct-as-badges-accents,#F59E0B) text-[#F59E0B]">
-          +
-        </span>
-      </div>
-    );
-  };
-
-  const CountData = [
-    {
-      count: 1000,
-      title: "Verified Advisors",
-    },
-    {
-      count: 5000,
-      title: "Cities Covered",
-    },
-    {
-      count: 100,
-      title: "Verified reviews",
-    },
-  ];
   useEffect(() => {
   if (advisor.length <= 1) return;
   
@@ -121,6 +44,46 @@ const Hero = ({ advisor }) => {
   
   return () => clearInterval(interval);
 }, [advisor.length])
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadLandingStats = async () => {
+      try {
+        const response = await fetch("/api/public/landing-stats", {
+          cache: "no-store",
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result?.success || ignore) {
+          return;
+        }
+
+        setCountData([
+          {
+            count: Number(result.data?.verifiedAdvisors || 0),
+            title: "Verified Advisors",
+          },
+          {
+            count: Number(result.data?.citiesCovered || 0),
+            title: "Cities Covered",
+          },
+          {
+            count: Number(result.data?.verifiedReviews || 0),
+            title: "Verified Reviews",
+          },
+        ]);
+      } catch (error) {
+        console.error("Failed to load landing stats:", error);
+      }
+    };
+
+    loadLandingStats();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   return (
     <section
@@ -143,7 +106,7 @@ const Hero = ({ advisor }) => {
               transition={{ duration: 1.2, repeat: Infinity }}
             />
             <p className="font-poppins text-[9px] md:text-[12px] lg:text-[14px] whitespace-nowrap text-left text-[var(--primary-900,#0A4A4A)] font-semibold p-0 md:p-1">
-              India's First Credibility Platform for Insurance Advisors
+              India&apos;s First Credibility Platform for Insurance Advisors
             </p>
           </span>
           <span className="flex flex-col gap-1 md:gap-3 text-(--primary-900,#0A4A4A) text-[30px] sm:text-[55px]  md:text-[64px] font-cormorant font-bold leading-8 sm:leading-16 lg:leading-14">
@@ -243,17 +206,20 @@ const Hero = ({ advisor }) => {
       </div>
       {/* Count Bar */}
       <div className="grid  w-full grid-cols-3 items-center mt-20 sm:mt-16 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
-        {CountData.map((item, index) => (
+        {countData.map((item, index) => (
           <div
             key={index}
             className="flex flex-col md:flex-row items-center justify-center md:gap-4 py-2"
           >
-            <RollingNumber value={item.count} />
+            <AnimatedCounter
+              value={item.count}
+              className="text-3xl font-bold text-(--ct-as-badges-accents,#F59E0B)"
+            />
 
             <p className="text-[10px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
               {item.title}
             </p>
-            {index !== CountData.length - 1 && (
+            {index !== countData.length - 1 && (
               <span className="hidden md:block  w-0.5 h-12 bg-[#919191]"></span>
             )}
           </div>

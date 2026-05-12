@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthUserContext";
 import { AdvisorCard } from "@/app/components/home-features/advisor-card";
+import AnimatedCounter from "@/components/ui/AnimatedCounter";
 
 const FILTER_OPTIONS = [
   { key: "all", label: "All Advisors" },
@@ -19,6 +20,20 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
   const [searchService, setSearchService] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [isServiceMenuOpen, setIsServiceMenuOpen] = useState(false);
+  const [countData, setCountData] = useState([
+    {
+      count: 0,
+      title: "Verified Advisors",
+    },
+    {
+      count: 0,
+      title: "Cities Covered",
+    },
+    {
+      count: 0,
+      title: "Verified Reviews",
+    },
+  ]);
   const serviceMenuRef = useRef(null);
   const { user } = useAuth();
 
@@ -45,6 +60,46 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
 
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadLandingStats = async () => {
+      try {
+        const response = await fetch("/api/public/landing-stats", {
+          cache: "no-store",
+        });
+        const result = await response.json();
+
+        if (!response.ok || !result?.success || ignore) {
+          return;
+        }
+
+        setCountData([
+          {
+            count: Number(result.data?.verifiedAdvisors || 0),
+            title: "Verified Advisors",
+          },
+          {
+            count: Number(result.data?.citiesCovered || 0),
+            title: "Cities Covered",
+          },
+          {
+            count: Number(result.data?.verifiedReviews || 0),
+            title: "Verified Reviews",
+          },
+        ]);
+      } catch (error) {
+        console.error("Failed to load landing stats:", error);
+      }
+    };
+
+    loadLandingStats();
+
+    return () => {
+      ignore = true;
     };
   }, []);
 
@@ -296,32 +351,26 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
       <div className="w-full bg-[#083D3D]/60 border-t border-white/5 md:px-[120px]">
         <div className="mx-auto py-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-y-8 md:gap-y-0 text-center md:text-left xl:px-[150px]">
-            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:border-r border-white/10 px-4">
-              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
-                250+
-              </span>
-              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
-                Verified Advisors
-              </span>
-            </div>
-
-            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:justify-center md:border-r border-white/10 px-4">
-              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
-                30+
-              </span>
-              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
-                Cities Covered
-              </span>
-            </div>
-
-            <div className="flex flex-col md:flex-row items-center md:items-center gap-2 md:justify-end px-4">
-              <span className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins">
-                5,991+
-              </span>
-              <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
-                Verified Reviews
-              </span>
-            </div>
+            {countData.map((item, index) => (
+              <div
+                key={item.title}
+                className={`flex flex-col md:flex-row items-center md:items-center gap-2 px-4 ${
+                  index === 0
+                    ? "md:border-r border-white/10"
+                    : index === 1
+                      ? "md:justify-center md:border-r border-white/10"
+                      : "md:justify-end"
+                }`}
+              >
+                <AnimatedCounter
+                  value={item.count}
+                  className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins"
+                />
+                <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
+                  {item.title}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
