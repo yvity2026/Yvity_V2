@@ -5,6 +5,7 @@ import { FaArrowRight, FaCheck } from "react-icons/fa";
 import { RxCross2 } from "react-icons/rx";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { openLoginModal } from "@/lib/ui/openLoginModal";
 
 const Pricing = () => {
   const container = {
@@ -205,6 +206,7 @@ const Pricing = () => {
                   ))}
                 </ul>
                 <button
+                  onClick={openLoginModal}
                   className={`w-full text-sm font-semibold flex items-center justify-center gap-2 rounded-full transition-all duration-500 ease-in-out ${item.buttonStyle}`}
                 >
                   {item.buttonText}

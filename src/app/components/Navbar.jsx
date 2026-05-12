@@ -162,6 +162,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import LoginModal from "../auth/LoginModal";
 import RegistrationModal from "../auth/RegistrationModal";
+import { OPEN_LOGIN_MODAL_EVENT } from "@/lib/ui/openLoginModal";
 
 const Navitems = [
   { name: "Home", link: "home" },
@@ -192,6 +193,20 @@ const Navbar = ({ initialLoginOpen = false }) => {
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
       window.history.replaceState(null, "", nextUrl);
     }
+  }, []);
+
+  useEffect(() => {
+    const handleOpenLoginModal = () => {
+      setIsOpen(false);
+      setIsSignupOpen(false);
+      setIsLoginOpen(true);
+    };
+
+    window.addEventListener(OPEN_LOGIN_MODAL_EVENT, handleOpenLoginModal);
+
+    return () => {
+      window.removeEventListener(OPEN_LOGIN_MODAL_EVENT, handleOpenLoginModal);
+    };
   }, []);
 
   return (
@@ -235,7 +250,7 @@ const Navbar = ({ initialLoginOpen = false }) => {
                 Login
               </button>
               <button
-                onClick={() => setIsSignupOpen(true)}
+                onClick={() => setIsLoginOpen(true)}
                 className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer"
               >
                 Create Profile
@@ -300,7 +315,7 @@ const Navbar = ({ initialLoginOpen = false }) => {
                 Login
               </button>
               <button
-                onClick={() => setIsSignupOpen(true)}
+                onClick={() => setIsLoginOpen(true)}
                 className="w-full mt-3 h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer"
               >
                 Create Profile
