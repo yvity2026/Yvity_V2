@@ -10,9 +10,17 @@ import Hero from "./components/Hero";
 import Pricing from "./components/Pricing";
 import Getstarted from "./components/Getstarted";
 import { getLandingAdvisors } from "@/lib/landing/advisors";
+import { redirect } from "next/navigation";
+import { getUser } from "@/lib/auth/Getuser";
 
 export default async function Home({ searchParams }) {
   await connection();
+
+  const sessionUser = await getUser();
+
+  if (sessionUser?.id) {
+    redirect("/dashboard");
+  }
 
   const params = await searchParams;
   const shouldOpenLogin = params?.login === "true";
