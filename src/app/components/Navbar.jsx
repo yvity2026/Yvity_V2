@@ -250,7 +250,7 @@ const Navbar = ({ initialLoginOpen = false }) => {
                 Login
               </button>
               <button
-                onClick={() => setIsLoginOpen(true)}
+                onClick={() => setIsSignupOpen(true)}
                 className="h-6 text-xs lg:text-sm lg:h-9.5 flex justify-center items-center px-3 py-1.7 lg:px-5.5 lg:py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer"
               >
                 Create Profile
@@ -315,7 +315,7 @@ const Navbar = ({ initialLoginOpen = false }) => {
                 Login
               </button>
               <button
-                onClick={() => setIsLoginOpen(true)}
+                onClick={() => setIsSignupOpen(true)}
                 className="w-full mt-3 h-9.5 flex justify-center items-center px-5.5 py-3.5 rounded-3xl gap-2.5 leading-normal bg-[#F49F0F] hover:bg-[#FFAE26] hover:shadow-[2px_2px_4px_2px_rgba(217,119,6,0.25)] cursor-pointer"
               >
                 Create Profile
