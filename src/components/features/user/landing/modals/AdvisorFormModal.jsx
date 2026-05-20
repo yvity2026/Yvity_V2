@@ -1334,15 +1334,15 @@ const AdvisorFormModal = ({
             />
           </div>
 
-          <h2 className="rounded-lg font-cormorant text-[32px] font-bold">
+          <h2 className="rounded-lg font-cormorant text-[32px] font-bold leading-10">
             Insurance Advisor Profile
           </h2>
-          <p className="rounded-lg font-poppins text-[16px] text-[A9A9A9]">
+          <p className="rounded-lg font-poppins text-[16px] text-[A9A9A9] -mb-2">
             Fill your advisor details-this is your public profile
           </p>
         </div>
 
-        <div className="no-scrollbar flex-1 overflow-y-auto bg-[#F9F8F6] pl-[45px] pt-[21px] pr-[55px]">
+        <div className="no-scrollbar flex-1 overflow-y-auto bg-[#F9F8F6] px-2 md:pl-[45px] pt-[21px] md:pr-[45px]">
           {currentStep === 1 ? (
             <div className="space-y-4">
               <button
@@ -1352,7 +1352,7 @@ const AdvisorFormModal = ({
                 <HiOutlineArrowLeft /> Change role
               </button>
 
-              <div className="rounded-lg border-l-4 border-[#0D4D4D] bg-[#EBF3F3] py-4 pl-[20px] pr-[104px] text-xs text-[#0D4D4D]">
+              <div className="rounded-lg border-l-4 border-[#0D4D4D] bg-[#EBF3F3] py-4 pl-[20px] md:pr-[104px] text-xs text-[#0D4D4D]">
                 Insurance Advisor profile. This will be your public credibility
                 profile on YVITY.
               </div>
@@ -1583,7 +1583,7 @@ const AdvisorFormModal = ({
                   />
                   <label
                     htmlFor="draftCurrentlyWorking"
-                    className="text-sm font-medium text-slate-700 cursor-pointer select-none"
+                    className="text-xs md:text-sm font-medium text-slate-700 cursor-pointer select-none"
                   >
                     Currently working here / Ongoing
                   </label>
@@ -1614,13 +1614,13 @@ const AdvisorFormModal = ({
 
                   <div className="flex flex-col gap-3">
                     {serviceData.keyServices.map((item, index) => (
-                      <div key={index} className="flex items-center gap-3">
+                      <div key={index} className="flex items-center gap-1 md:gap-3">
                         <input
                           value={item}
                           onChange={(e) =>
                             handleKeyServiceChange(index, e.target.value)
                           }
-                          className="flex-1 rounded-xl border border-gray-200 bg-white p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                          className="flex-1 rounded-lg border border-gray-200 bg-white p-1 md:p-3 outline-none focus:ring-2 ring-[#0D4D4D]/20"
                           placeholder="e.g. Term Insurance Plans"
                         />
                         <button
@@ -1696,7 +1696,7 @@ const AdvisorFormModal = ({
                     }))
                   }
                   placeholder="e.g. 10+ years helping families secure their future with life and health insurance..."
-                  className="min-h-[100px] w-full rounded-xl border border-[#E6E6E6] bg-[#FDFCFB] p-3 font-poppins text-[clamp(10px,1vw,14px)] font-normal leading-[24px] text-[#6B7280] outline-none focus:ring-2 ring-[#0D4D4D]/20"
+                  className="min-h-[100px] w-full rounded-xl border border-[#E6E6E6] bg-[#FDFCFB] p-3 font-poppins text-xs font-normal leading-[24px] text-[#6B7280] outline-none focus:ring-2 ring-[#0D4D4D]/20"
                 />
               </div>
             </div>

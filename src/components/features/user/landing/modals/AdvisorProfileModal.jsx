@@ -73,16 +73,16 @@ const AdvisorProfileModal = ({ isOpen, onClose, onContinue, form, roles }) => {
             />
           </div>
 
-          <h2 className="text-[32px] font-cormorant">
+          <h2 className="text-[32px] font-cormorant leading-10">
             Insurance Advisor Profile
           </h2>
-          <p className="text-[#A9A9A9] font-poppins text-[16px]">
+          <p className="text-[#A9A9A9] font-poppins text-[16px] -mb-2">
             Fill your advisor details—this is your public profile
           </p>
         </div>
 
         {/* SCROLLABLE Roles List */}
-        <div className="p-6 space-y-4 mt-3 overflow-y-auto custom-scrollbar flex-1 bg-white rounded-t-[2rem] no-scrollbar">
+        <div className="p-4 md:p-5 space-y-4 mt-3 overflow-y-auto custom-scrollbar flex-1 bg-white rounded-t-[2rem] no-scrollbar">
           {roles.map((role) => {
             const IconComponent = iconMap[role.iconName] || IoBusiness;
             return (
@@ -90,7 +90,7 @@ const AdvisorProfileModal = ({ isOpen, onClose, onContinue, form, roles }) => {
                 key={role.id}
                 onClick={() => role.isAvailable && setSelectedRoleId(role.id)}
                 className={`
-                  relative flex items-start gap-4 p-5 rounded-2xl border-2 transition-all cursor-pointer
+                  relative flex items-start gap-4 p-3 md:p-5 rounded-2xl border-2 transition-all cursor-pointer
                   ${!role.isAvailable ? "bg-gray-50 opacity-80" : "bg-[#FAF9F4]"}
                   ${selectedRoleId === role.id && role.isAvailable ? "border-orange-400 ring-1 ring-orange-400" : "border-transparent"}
                 `}
@@ -120,7 +120,7 @@ const AdvisorProfileModal = ({ isOpen, onClose, onContinue, form, roles }) => {
         {/* FIXED Footer Action */}
         <div className="p-6 pt-4 pb-8 bg-white border-t border-gray-100 shrink-0">
           <button
-            className="w-full bg-[#0D4D4D] hover:bg-[#0A3D3D] text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all cursor-pointer"
+            className="w-full bg-[#0D4D4D] hover:bg-[#0A3D3D] text-white font-bold py-3 md:py-4 px-6 rounded-xl flex items-center justify-center gap-3 transition-all cursor-pointer"
             onClick={() => {
               if (!validateRoleSelection()) return;
 

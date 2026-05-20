@@ -350,23 +350,23 @@ const AdvisorSearchFilter = ({ onSearchChange, advisors = [] }) => {
 
       <div className="w-full bg-[#083D3D]/60 border-t border-white/5 md:px-[120px]">
         <div className="mx-auto py-3">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-y-8 md:gap-y-0 text-center md:text-left xl:px-[150px]">
+          <div className="grid grid-cols-3 gap-x-2 text-center xl:px-[150px]">
             {countData.map((item, index) => (
               <div
                 key={item.title}
-                className={`flex flex-col md:flex-row items-center md:items-center gap-2 px-4 ${
+                className={`flex flex-row items-center justify-center gap-2 px-2 sm:px-4 ${
                   index === 0
-                    ? "md:border-r border-white/10"
+                    ? "border-r border-white/10"
                     : index === 1
-                      ? "md:justify-center md:border-r border-white/10"
-                      : "md:justify-end"
+                      ? "justify-center border-r border-white/10"
+                      : "justify-center"
                 }`}
               >
                 <AnimatedCounter
                   value={item.count}
                   className="text-[clamp(18px,3vw,24px)] font-bold text-[#F59E0B] text-center font-poppins"
                 />
-                <span className="text-[clamp(10px,1vw,14px)] font-normal text-[#F8F6F1] font-poppins">
+                <span className="text-[clamp(9px,1vw,14px)] font-normal leading-tight text-[#F8F6F1] font-poppins">
                   {item.title}
                 </span>
               </div>

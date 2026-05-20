@@ -1,5 +1,10 @@
 "use client";
-import { animate, useMotionValue, motion, AnimatePresence } from "framer-motion";
+import {
+  animate,
+  useMotionValue,
+  motion,
+  AnimatePresence,
+} from "framer-motion";
 import { div } from "framer-motion/client";
 import { MoveRight } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -36,14 +41,14 @@ const Hero = ({ advisor }) => {
     setCurrentIndex((prev) => (prev - 1 + advisor.length) % advisor.length);
   };
   useEffect(() => {
-  if (advisor.length <= 1) return;
-  
-  const interval = setInterval(() => {
-    setCurrentIndex((prev) => (prev + 1) % advisor.length);
-  }, 4000); // Wait 4 seconds between slides
-  
-  return () => clearInterval(interval);
-}, [advisor.length])
+    if (advisor.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % advisor.length);
+    }, 4000); // Wait 4 seconds between slides
+
+    return () => clearInterval(interval);
+  }, [advisor.length]);
 
   useEffect(() => {
     let ignore = false;
@@ -130,7 +135,30 @@ const Hero = ({ advisor }) => {
               <FaArrowRight />
             </span>
           </button>
+
+          {/* Count Bar */}
+          <div className="grid md:hidden w-full grid-cols-3 items-center mt-2 sm:mt-16 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+            {countData.map((item, index) => (
+              <div
+                key={index}
+                className="flex flex-col md:flex-row items-center justify-center md:gap-4 py-2"
+              >
+                <AnimatedCounter
+                  value={item.count}
+                  className="text-[clamp(18px,3vw,24px)] font-bold text-(--ct-as-badges-accents,#F59E0B)"
+                />
+
+                <p className="text-[10px] font-poppins md:text-xs lg:text-sm text-(--Pearl-Whitepage-background,#F8F6F1)">
+                  {item.title}
+                </p>
+                {index !== countData.length - 1 && (
+                  <span className="hidden md:block  w-0.5 h-12 bg-[#919191]"></span>
+                )}
+              </div>
+            ))}
+          </div>
         </motion.div>
+
         {/* Right side pannel */}
         {/* <div className="xl:pr-25 md:mx-auto h-full lg:col-span-5"> */}
         {/* <div className="h-full z-0 relative">   Dup*/}
@@ -138,74 +166,66 @@ const Hero = ({ advisor }) => {
         {/* </div>  Dup */}
         {/* </div> */}
         {/* Right side pannel */}
-{advisor?.length > 0 && (
-  <motion.div
-    className="p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5 overflow-visible"
-    initial={{ x: 100, opacity: 0 }}
-    whileInView={{ x: 0, opacity: 1 }}
-    transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-    viewport={{ once: true, margin: "-100px" }}
-  >
-    <div className="relative w-full max-w-md mx-auto px-4 sm:px-6">
-      {/* <button
-        onClick={prevSlide}
-        className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-white bg-opacity-50 hover:bg-opacity-75 rounded-full p-2 transition-all duration-300"
-      >
-        <FaArrowLeft className="text-gray-700" />
-      </button> */}
-      <div className="relative flex items-center justify-center min-h-[500px]">
-        <AnimatePresence mode="wait">
+        {advisor?.length > 0 && (
           <motion.div
-            key={currentIndex}
-            className="w-full"
-            initial={{ opacity: 0, x: 100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
-            transition={{
-              type: "spring",
-              stiffness: 300,
-              damping: 30,
-              duration: 0.5,
-            }}
+            className="p-0 xl:pr-12.5 xl:pl-12.5 flex justify-center items-center mx-auto h-full w-full lg:col-span-5 overflow-visible"
+            initial={{ x: 100, opacity: 0 }}
+            whileInView={{ x: 0, opacity: 1 }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
+            viewport={{ once: true, margin: "-100px" }}
           >
-            <motion.div
-              animate={{
-                scale: [1, 1.03, 1],
-              }}
-              transition={{
-                duration: 0.5,
-                delay: 0.2,
-                ease: "easeOut",
-                times: [0, 0.5, 1],
-              }}
-            >
-              <AdvisorCard {...advisor[currentIndex]} isButtonHover={true} />
-            </motion.div>
+            <div className="relative w-full max-w-md mx-auto px-4 sm:px-6">
+             
+              <div className="relative flex items-center justify-center min-h-[500px]">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentIndex}
+                    className="w-full"
+                    initial={{ opacity: 0, x: 100 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -100 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 300,
+                      damping: 30,
+                      duration: 0.5,
+                    }}
+                  >
+                    <motion.div
+                      animate={{
+                        scale: [1, 1.03, 1],
+                      }}
+                      transition={{
+                        duration: 0.5,
+                        delay: 0.2,
+                        ease: "easeOut",
+                        times: [0, 0.5, 1],
+                      }}
+                    >
+                      <AdvisorCard
+                        {...advisor[currentIndex]}
+                        isButtonHover={true}
+                      />
+                    </motion.div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+             
+              <div className="flex justify-center space-x-2 mt-4 mb-3">
+                {advisor.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentIndex(index)}
+                    className={`h-3 rounded-full transition-all duration-300 ${index === currentIndex ? "w-6 bg-[#0A4A4A]" : "w-3 bg-gray-300"}`}
+                  />
+                ))}
+              </div>
+            </div>
           </motion.div>
-        </AnimatePresence>
-      </div>
-      {/* <button
-        onClick={nextSlide}
-        className="absolute right-2 top-1/2 transform -translate-y-1/2 z-10 bg-white bg-opacity-50 hover:bg-opacity-75 rounded-full p-2 transition-all duration-300"
-      >
-        <FaArrowRight className="text-gray-700" />
-      </button> */}
-      <div className="flex justify-center space-x-2 mt-4">
-        {advisor.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentIndex(index)}
-            className={`h-3 rounded-full transition-all duration-300 ${index === currentIndex ? 'w-6 bg-[#0A4A4A]' : 'w-3 bg-gray-300'}`}
-          />
-        ))}
-      </div>
-    </div>
-  </motion.div>
-)}
-
+        )}
       </div>
       {/* Count Bar */}
-      <div className="grid  w-full grid-cols-3 items-center mt-20 sm:mt-16 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
+      <div className="hidden md:grid w-full grid-cols-3 items-center mt-20 sm:mt-16 md:mb-0 md:pl-6 lg:px-20.5 xl:px-[270px] bg-(--primary-900,#0A4A4A) font-poppins">
         {countData.map((item, index) => (
           <div
             key={index}
