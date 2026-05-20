@@ -67,13 +67,13 @@ export async function PATCH(request) {
       );
     }
 
-    const license = trimString(body.services?.[0]?.license);
-    if (!/^\d{7}$/.test(license)) {
-      return NextResponse.json(
-        { success: false, message: "License number must be exactly 7 digits" },
-        { status: 400 },
-      );
-    }
+    // const license = trimString(body.services?.[0]?.license);
+    // if (!/^\d{7}$/.test(license)) {
+    //   return NextResponse.json(
+    //     { success: false, message: "License number must be exactly 7 digits" },
+    //     { status: 400 },
+    //   );
+    // }
 
     const supabase = createAdminClient();
 

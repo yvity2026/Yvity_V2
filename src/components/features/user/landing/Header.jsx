@@ -643,11 +643,7 @@ const Header = () => {
                 };
 
                 setProfileFormData(updated);
-
-                const success = await handleProfileSetupSubmit(updated);
-                if (success) {
-                  setActiveModal(MODALS.PLAN);
-                }
+                setActiveModal(MODALS.PLAN);
               }}
               onBack={() => setActiveModal(MODALS.PROFILE)}
             />
@@ -676,6 +672,11 @@ const Header = () => {
                       setSelectedPlan(null);
                       setProfileFormData({});
                     }, 2000);
+                    return;
+                  }
+
+                  const success = await handleProfileSetupSubmit(profileFormData);
+                  if (!success) {
                     return;
                   }
 

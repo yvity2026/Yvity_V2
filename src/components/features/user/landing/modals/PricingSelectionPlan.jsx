@@ -10,6 +10,7 @@ const PricingModal = ({
   userEmail,
   userName,
   userMobile,
+  form,
   onSuccess,
   onPaymentSuccess,
   onPaymentError,
@@ -135,6 +136,15 @@ const handleFreePlan = async () => {
   try {
     const res = await fetch("/api/plan/activate-free", {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        advisor_role_id: form?.advisor_role_id,
+        services: form?.services,
+        bio: form?.bio,
+        designation: form?.designation || form?.services?.[0]?.designation,
+      }),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -150,8 +160,8 @@ const handleFreePlan = async () => {
       success: true,
     };
 
-    onSuccess?.(successPayload);
-    onPaymentSuccess?.(successPayload);
+    await onSuccess?.(successPayload);
+    await onPaymentSuccess?.(successPayload);
 
     if (!onPaymentSuccess) {
       onClose();
@@ -227,12 +237,12 @@ const handleFreePlan = async () => {
             );
 
             if (onSuccess) {
-              onSuccess({
+              await onSuccess({
                 plan: plan.id,
                 success: true,
               });
             }
-            onPaymentSuccess?.({
+            await onPaymentSuccess?.({
               plan: plan.id,
               success: true,
               razorpay_order_id: response.razorpay_order_id,

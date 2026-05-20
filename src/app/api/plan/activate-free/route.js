@@ -1,5 +1,6 @@
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 import { activateAdvisorPlan } from "@/lib/advisor/activateAdvisorPlan";
+import { saveAdvisorOnboardingProfile } from "@/lib/advisor/saveAdvisorOnboardingProfile";
 import { generateToken } from "@/lib/auth/jwt/GenerateToken";
 import { evaluatePlanChange, getPlanChangeMessage } from "@/lib/plan/subscriptionRules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -8,8 +9,9 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(req) {
   try {
+    const body = await req.json().catch(() => null);
     const user = await ValidateUser();
 
     if (!user?.id) {
@@ -17,6 +19,33 @@ export async function POST() {
     }
 
     const supabase = createAdminClient();
+
+    if (
+      body?.advisor_role_id &&
+      Array.isArray(body?.services) &&
+      body.services.length > 0 &&
+      String(body?.bio || "").trim()
+    ) {
+      const { error: saveError } = await saveAdvisorOnboardingProfile({
+        supabase,
+        userId: user.id,
+        userName: user.name,
+        advisorRoleId: body.advisor_role_id,
+        services: body.services,
+        bio: body.bio,
+        designation: body.designation,
+        certificateUrl: body.certificate_url,
+      });
+
+      if (saveError) {
+        console.error("Failed to save advisor onboarding profile:", saveError);
+        return NextResponse.json(
+          { error: saveError.message || "Failed to save profile details" },
+          { status: 500 },
+        );
+      }
+    }
+
     const { data: profile, error: profileError } = await supabase
       .from("advisor_profiles")
       .select("subscription_plan, subscription_activated_at, subscription_expires_at, plan_active")

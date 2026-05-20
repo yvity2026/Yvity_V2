@@ -257,9 +257,10 @@ const page = () => {
     // IRDAI - exactly 7 digits
     if (!formdata.irdai_number.trim()) {
       newErrors.irdai_number = "License number is required";
-    } else if (!/^\d{7}$/.test(formdata.irdai_number.trim())) {
-      newErrors.irdai_number = "License number must be exactly 7 digits";
-    }
+    } 
+    // else if (!/^\d{7}$/.test(formdata.irdai_number.trim())) {
+    //   newErrors.irdai_number = "License number must be exactly 7 digits";
+    // }
 
     setErrors(newErrors);
 
