@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ValidateUser } from "@/lib/auth/ValidateUser";
 import { createAdminClient } from "@/lib/supabase/server";
 
-const isValidLicense = (value) => /^\d{7}$/.test(String(value || "").trim());
+//const isValidLicense = (value) => /^\d{7}$/.test(String(value || "").trim());
 
 const updateServicesWithLicense = (services, licenseNumber) => {
   if (!Array.isArray(services)) return [];
@@ -27,15 +27,15 @@ export async function PATCH(req) {
     const licenseNumber = String(body.license_number || "").trim();
     const certificateUrl = String(body.certificate_url || "").trim();
 
-    if (!isValidLicense(licenseNumber)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "IRDAI license number must be exactly 7 digits",
-        },
-        { status: 400 },
-      );
-    }
+    // if (!isValidLicense(licenseNumber)) {
+    //   return NextResponse.json(
+    //     {
+    //       success: false,
+    //       message: "IRDAI license number must be exactly 7 digits",
+    //     },
+    //     { status: 400 },
+    //   );
+    // }
 
     if (!certificateUrl) {
       return NextResponse.json(
