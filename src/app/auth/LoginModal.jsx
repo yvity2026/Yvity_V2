@@ -240,7 +240,7 @@ const LoginModal = ({ isOpen, onClose, onSwitchToRegister }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 md:p-4 font-poppins">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-6 md:p-4 font-poppins">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}

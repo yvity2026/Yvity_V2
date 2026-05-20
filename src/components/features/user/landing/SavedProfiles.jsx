@@ -19,16 +19,16 @@ const SavedProfiles = () => {
   const isEmpty = !isLoading && !error && profiles.length === 0;
 
   return (
-    <section className="w-full bg-[#F9F8F3] py-16 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 min-h-[400px]">
+    <section className="w-full bg-[#F9F8F3] py-8 md:py-10 sm:px-5 md:px-4 lg:px-6 xl:px-10 2xl:px-9 min-h-[400px]">
       <div className="mx-auto">
         
         {/* Title */}
-        <h2 className="xl:text-[48px] md:text-4xl font-cormorant text-[#111827] font-bold mb-10 leading-[50px]">
+        <h2 className="xl:text-[48px] md:text-4xl font-cormorant text-[#111827] font-bold ml-2 mb-10 leading-[50px]">
           My Saved <span className="text-[#F59E0B] italic font-bold">Profiles</span>
         </h2>
 
         {/* Content Container */}
-        <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 min-h-[300px] p-8">
+        <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 min-h-[300px] px-2 md:px-3 py-4 w-full">
           {isLoading ? (
             <div className="flex items-center justify-center min-h-[240px] text-[#6b7280]">
               Loading saved profiles...
@@ -59,7 +59,7 @@ const SavedProfiles = () => {
             </div>
           ) : (
             /* Grid for Saved Cards */
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 w-full p-1 md:p-2">
               {profiles.map((advisor) => (
                 <AdvisorCard key={advisor.id} {...advisor} />
               ))}
